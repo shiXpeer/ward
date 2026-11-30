@@ -6326,7 +6326,8 @@ private enum PackageFilter: String, CaseIterable, Identifiable {
 private struct FixRequest: Identifiable {
     let id = UUID()
     let actions: [HomebrewAction]
-    var history = false
+    var result: LastFixRun?
+    var history: Bool { result != nil }
 }
 
 private enum AppInstallKind {
@@ -6866,14 +6867,17 @@ struct ReportView: View {
                 }
         }
         .sheet(item: $fixRequest) { request in
+            let displayOutcomes = request.result?.outcomes ?? batchOutcomes
+            let displayVersions = request.result?.versions ?? batchVersions
+            let displayLog = request.result?.log ?? fixLog
             let total = request.actions.count
-            let completed = batchOutcomes.count
+            let completed = displayOutcomes.count
             let finished = request.history || (completed == total && !batchRunning)
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Homebrew updates", systemImage: "shippingbox")
                         .font(.title2.weight(.semibold))
-                    if request.history, let lastFix {
+                    if let lastFix = request.result {
                         Text(lastFix.date, format: .dateTime.day().month().hour().minute())
                             .font(.callout).foregroundStyle(.secondary)
                     }
@@ -6882,9 +6886,9 @@ struct ReportView: View {
                             .font(.callout.monospacedDigit())
                             .foregroundStyle(.secondary)
                         if finished {
-                            let verified = batchOutcomes.filter { if case .verified = $0 { return true }; return false }.count
-                            let unavailable = batchOutcomes.filter { if case .noUpgrade = $0 { return true }; return false }.count
-                            let errors = batchOutcomes.filter { if case .failed = $0 { return true }; return false }.count
+                            let verified = displayOutcomes.filter { if case .verified = $0 { return true }; return false }.count
+                            let unavailable = displayOutcomes.filter { if case .noUpgrade = $0 { return true }; return false }.count
+                            let errors = displayOutcomes.filter { if case .failed = $0 { return true }; return false }.count
                             let unresolved = completed - verified - unavailable - errors
                             let summary: [String?] = [verified > 0 ? "\(verified) verified fixed" : nil,
                                                       unavailable > 0 ? "\(unavailable) no update" : nil,
@@ -6907,7 +6911,7 @@ struct ReportView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(Array(request.actions.enumerated()), id: \.offset) { index, item in
-                            let outcome = batchOutcomes.indices.contains(index) ? batchOutcomes[index] : nil
+                            let outcome = displayOutcomes.indices.contains(index) ? displayOutcomes[index] : nil
                             let active = batchRunning && index == completed
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -6928,8 +6932,8 @@ struct ReportView: View {
                                     return item.alreadyChanged ? "Recheck findings" : (item.olderCopy ? "Old copy cleanup" : "Package upgrade")
                                 }())
                                     .font(.callout.weight(.medium))
-                                if batchVersions.indices.contains(index), !batchVersions[index].isEmpty {
-                                    Text(batchVersions[index]).font(.callout.monospaced()).foregroundStyle(.secondary)
+                                if displayVersions.indices.contains(index), !displayVersions[index].isEmpty {
+                                    Text(displayVersions[index]).font(.callout.monospaced()).foregroundStyle(.secondary)
                                 }
                                 HStack(spacing: 12) {
                                     Text(item.command)
@@ -6969,7 +6973,7 @@ struct ReportView: View {
                             .wardGlass(radius: 12)
                         }
 
-                        if !fixLog.isEmpty {
+                        if !displayLog.isEmpty {
                             VStack(alignment: .leading, spacing: 0) {
                                 Button { batchLogExpanded.toggle() } label: {
                                     HStack {
@@ -6985,7 +6989,7 @@ struct ReportView: View {
                                 .accessibilityHint(batchLogExpanded ? "Collapse log" : "Expand log")
                                 if batchLogExpanded {
                                     Divider().padding(.horizontal, 12)
-                                    Text(fixLog).font(.caption.monospaced())
+                                    Text(displayLog).font(.caption.monospaced())
                                         .textSelection(.enabled)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(12)
@@ -7000,10 +7004,10 @@ struct ReportView: View {
                 if !historyError.isEmpty { Text(historyError).font(.callout).foregroundStyle(.orange) }
                 Divider()
                 HStack(spacing: 10) {
-                    if !fixLog.isEmpty {
+                    if !displayLog.isEmpty {
                         Button("Copy log", systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(fixLog, forType: .string)
+                            NSPasteboard.general.setString(displayLog, forType: .string)
                         }
                         .wardGlassButton()
                     }
@@ -7220,13 +7224,11 @@ struct ReportView: View {
             Spacer()
             if let lastFix {
                 Button("Last Fix", systemImage: "clock.arrow.circlepath") {
-                    batchOutcomes = lastFix.outcomes
-                    while batchOutcomes.count < lastFix.actions.count {
-                        batchOutcomes.append(.failed("Previous run interrupted. Run a fresh scan."))
+                    var recovered = lastFix
+                    while recovered.outcomes.count < recovered.actions.count {
+                        recovered.outcomes.append(.failed("Previous run interrupted. Run a fresh scan."))
                     }
-                    batchVersions = lastFix.versions
-                    fixLog = lastFix.log
-                    fixRequest = FixRequest(actions: lastFix.actions, history: true)
+                    fixRequest = FixRequest(actions: recovered.actions, result: recovered)
                 }
                 .wardGlassButton()
                 .disabled(model.busy)
