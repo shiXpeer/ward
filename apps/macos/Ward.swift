@@ -768,6 +768,13 @@ private struct WardPreferences: Codable {
     @Published var beacons: [Beacon] = []
     @Published var devices: [Device] = []
     @Published var selection: String? = "home"
+    @Published private(set) var menuNavigationRevision = 0
+
+    func navigateFromStatusMenu(to page: String) {
+        if let path = LocalRoute.path(for: page) { devicePath = path }
+        selection = page
+        menuNavigationRevision += 1
+    }
     @Published var pageTravel: CGFloat = 0
     @Published var activeFeed: UUID? {
         didSet { UserDefaults.standard.set(activeFeed?.uuidString, forKey: "activeBeacon") }
@@ -1419,6 +1426,7 @@ private struct WardPreferences: Codable {
         }
     }
     fileprivate func upgrade(_ action: HomebrewAction, report: Report,
+                             evidence: @escaping @MainActor ([String], [String]?) -> Void = { _, _ in },
                              log: @escaping @MainActor @Sendable (String) -> Void) async throws {
         guard !busy, verifiedFormulas[[action.formula, action.version]] == nil else {
             throw WardError("This upgrade is unavailable.")
@@ -1451,6 +1459,7 @@ private struct WardPreferences: Codable {
         guard before.database?.revision == revision else {
             throw WardError("The database changed. Scan This Mac again before upgrading.")
         }
+        evidence((before.components ?? []).map(\.version), nil)
         var after = before
         if action.alreadyChanged {
             guard before.components?.contains(where: { $0.version == action.version }) == false else {
@@ -1471,10 +1480,10 @@ private struct WardPreferences: Codable {
             if action.olderCopy {
                 activity = "Checking the cleanup plan…"
                 let preview = try await Self.runHomebrew(action, arguments: ["cleanup", "-n", action.formula], log: log)
-                let expected = "Would remove: \(prefix)/Cellar/\(action.formula)/\(action.version)"
-                let removals = preview.lines.filter { $0.hasPrefix("Would remove:") }
-                guard preview.status == 0, removals.count == 1,
-                      removals.first.map({ $0 == expected || $0.hasPrefix(expected + " (") }) == true else {
+                guard preview.status == 0,
+                      safeHomebrewCleanupPlan(preview.lines, prefix: prefix, formula: action.formula,
+                                              version: action.version,
+                                              home: FileManager.default.homeDirectoryForCurrentUser.path) else {
                     throw WardError("The cleanup plan must remove only the selected old version. See command output.")
                 }
                 let active = URL(fileURLWithPath: prefix + "/opt/" + action.formula).resolvingSymlinksInPath()
@@ -1500,6 +1509,7 @@ private struct WardPreferences: Codable {
             }
             activity = "Rechecking \(action.formula)…"
             after = try await Self.verifyFormula(agent, verifyArgs)
+            evidence((before.components ?? []).map(\.version), (after.components ?? []).map(\.version))
             log("Installed after: " + (after.components ?? []).map(\.version).joined(separator: ", "))
             guard Set(after.components?.map(\.version) ?? []) != Set(before.components?.map(\.version) ?? []) else {
                 let detail = noUpgradeAvailable
@@ -1599,8 +1609,15 @@ private struct WardPreferences: Codable {
             process.standardInput = FileHandle.nullDevice
             let output = Pipe()
             process.standardOutput = output
-            if !captureJSON { process.standardError = output }
+            let errors = captureJSON ? Pipe() : nil
+            process.standardError = errors ?? output
             try process.run()
+            let errorReader = errors.map { pipe in
+                Task {
+                    for try await line in pipe.fileHandleForReading.bytes.lines { await log(line) }
+                }
+            }
+            try errors?.fileHandleForWriting.close()
             try output.fileHandleForWriting.close()
             var json = ""
             var jsonOverflow = false
@@ -1617,11 +1634,13 @@ private struct WardPreferences: Codable {
                 if trimmed == "Warning: \(action.formula) \(action.version) already installed" {
                     matches.insert(trimmed)
                 }
-                if trimmed == action.formula || (trimmed.hasPrefix("Would remove:") && matches.count < 2) {
-                    matches.insert(trimmed)
+                if trimmed == action.formula || trimmed.hasPrefix("Would remove:") {
+                    if matches.count < 32 { matches.insert(trimmed) }
+                    else { matches.insert("Would remove: [too many entries]") }
                 }
                 await log(line)
             }
+            try await errorReader?.value
             process.waitUntilExit()
             await log("Exit code: \(process.terminationStatus)")
             return (process.terminationStatus, matches, jsonOverflow ? "" : json)
@@ -1848,7 +1867,7 @@ private struct WardMainWindow: View {
                 model.startLaunchChecks()
                 if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
                 appDelegate.connectStatusMenu(to: model) { page in
-                    model.selection = page
+                    model.navigateFromStatusMenu(to: page)
                     if let window = NSApp.windows.first(where: { $0.title == "Shixpeer Ward" && $0.canBecomeKey }) {
                         window.makeKeyAndOrderFront(nil)
                     } else {
@@ -2404,6 +2423,12 @@ struct Dashboard: View {
         .background { SplitSeam() }
         .toolbar(removing: .sidebarToggle)
         .tint(.indigo)
+        .onChange(of: model.menuNavigationRevision) { _, _ in
+            if let target = section(for: model.selection) {
+                menuSection = target
+                menuDrill = true
+            }
+        }
         .onChange(of: model.selection) { _, newValue in
             if let routed = LocalRoute.path(for: newValue) {
                 if newValue == "local" {
@@ -6301,6 +6326,7 @@ private enum PackageFilter: String, CaseIterable, Identifiable {
 private struct FixRequest: Identifiable {
     let id = UUID()
     let actions: [HomebrewAction]
+    var history = false
 }
 
 private enum AppInstallKind {
@@ -6441,7 +6467,7 @@ private struct DetailRequest: Identifiable {
     let findings: [Report.Finding]
 }
 
-private struct HomebrewAction: Identifiable, Sendable {
+private struct HomebrewAction: Identifiable, Sendable, Codable {
     let executable: String
     let formula: String
     let olderCopy: Bool
@@ -6500,39 +6526,86 @@ private struct DeviceSectionBanner: View {
     }
 }
 
-struct ReportView: View {
-    @EnvironmentObject private var model: WardModel
-    private enum BatchOutcome {
-        case verified
-        case noUpgrade(String)
-        case open(String)
-        case failed(String)
+private func safeHomebrewCleanupPlan(_ lines: Set<String>, prefix: String, formula: String,
+                                     version: String, home: String) -> Bool {
+    let keg = prefix + "/Cellar/" + formula + "/" + version
+    let cache = home + "/Library/Caches/Homebrew/"
+    let allowed = Set([keg, cache + formula + "--" + version, cache + formula + "_bottle_manifest--" + version])
+    let removals = lines.filter { $0.hasPrefix("Would remove:") }.map {
+        String($0.dropFirst("Would remove: ".count)).components(separatedBy: " (")[0]
+    }
+    return removals.contains(keg) && removals.allSatisfy { allowed.contains($0) }
+}
 
-        var label: String {
-            switch self {
-            case .verified: return "Verified fixed"
-            case .noUpgrade: return "No Homebrew upgrade available"
-            case .open: return "Finding still open"
-            case .failed: return "Could not verify"
-            }
-        }
+private enum BatchOutcome: Codable {
+    case verified
+    case noUpgrade(String)
+    case open(String)
+    case failed(String)
 
-        var tint: Color {
-            switch self {
-            case .verified: return .mint
-            case .noUpgrade, .open: return .orange
-            case .failed: return .red
-            }
-        }
-
-        var detail: String? {
-            switch self {
-            case .verified: return nil
-            case .noUpgrade(let detail), .open(let detail), .failed(let detail): return detail
-            }
+    var label: String {
+        switch self {
+        case .verified: return "Verified fixed"
+        case .noUpgrade: return "No Homebrew upgrade available"
+        case .open: return "Finding still open"
+        case .failed: return "Error · not verified"
         }
     }
 
+    var tint: Color {
+        switch self {
+        case .verified: return .mint
+        case .noUpgrade, .open: return .orange
+        case .failed: return .red
+        }
+    }
+
+    var detail: String? {
+        switch self {
+        case .verified: return nil
+        case .noUpgrade(let detail), .open(let detail), .failed(let detail): return detail
+        }
+    }
+}
+
+
+private struct LastFixRun: Codable {
+    var date = Date()
+    var actions: [HomebrewAction]
+    var outcomes: [BatchOutcome]
+    var log: String
+    var versions: [String]
+    static var file: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".shixpeer.ward/macos/last-fix.json")
+    }
+    static func load(from url: URL = file) -> LastFixRun? {
+        guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= 262_144,
+              let data = try? Data(contentsOf: url), var run = try? JSONDecoder().decode(Self.self, from: data),
+              !run.actions.isEmpty, run.actions.count <= 128, run.outcomes.count <= run.actions.count,
+              run.versions.count == run.actions.count else { return nil }
+        while run.outcomes.count < run.actions.count {
+            run.outcomes.append(.failed("The previous run was interrupted. Run a fresh scan before trying again."))
+        }
+        return run
+    }
+    func save(to url: URL = file) throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                    attributes: [.posixPermissions: 0o700])
+        let data = try JSONEncoder().encode(self)
+        guard data.count <= 262_144 else { throw WardError("Fix result exceeds the local history limit.") }
+        try data.write(to: url, options: .atomic)
+        try manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+}
+
+struct ReportView: View {
+    @EnvironmentObject private var model: WardModel
+
+    @State private var lastFix = LastFixRun.load()
+    @State private var batchVersions: [String] = []
+    @State private var expandedFixOptions: Set<String> = []
+    @State private var historyError = ""
     @State private var batchLogExpanded = false
     @State private var batchRunning = false
     @State private var batchOutcomes: [BatchOutcome] = []
@@ -6736,6 +6809,9 @@ struct ReportView: View {
                 }
             }
         }
+        .onChange(of: model.menuNavigationRevision) { _, _ in
+            if model.selection == "local:applications" { selectedAppFilter = .updates }
+        }
         .sheet(item: $action) { remedy in
             VStack(alignment: .leading, spacing: 12) {
                 Text((remedy.alreadyChanged ? "Recheck " : "Fix ") + remedy.formula).font(.title2.bold())
@@ -6792,15 +6868,31 @@ struct ReportView: View {
         .sheet(item: $fixRequest) { request in
             let total = request.actions.count
             let completed = batchOutcomes.count
-            let finished = completed == total && !batchRunning
+            let finished = request.history || (completed == total && !batchRunning)
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Homebrew updates", systemImage: "shippingbox")
                         .font(.title2.weight(.semibold))
+                    if request.history, let lastFix {
+                        Text(lastFix.date, format: .dateTime.day().month().hour().minute())
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                     if batchRunning || finished {
                         Text("\(completed.formatted()) of \(total.formatted()) processed")
                             .font(.callout.monospacedDigit())
                             .foregroundStyle(.secondary)
+                        if finished {
+                            let verified = batchOutcomes.filter { if case .verified = $0 { return true }; return false }.count
+                            let unavailable = batchOutcomes.filter { if case .noUpgrade = $0 { return true }; return false }.count
+                            let errors = batchOutcomes.filter { if case .failed = $0 { return true }; return false }.count
+                            let unresolved = completed - verified - unavailable - errors
+                            let summary: [String?] = [verified > 0 ? "\(verified) verified fixed" : nil,
+                                                      unavailable > 0 ? "\(unavailable) no update" : nil,
+                                                      unresolved > 0 ? "\(unresolved) findings remain" : nil,
+                                                      "\(errors) errors"]
+                            Text(summary.compactMap { $0 }.joined(separator: " · "))
+                                .font(.callout.weight(.medium))
+                        }
                         ProgressView(value: Double(completed), total: Double(max(total, 1)))
                             .tint(.indigo)
                     } else {
@@ -6822,9 +6914,22 @@ struct ReportView: View {
                                     Text(item.formula).font(.headline)
                                     Text(item.version).font(.caption.monospaced()).foregroundStyle(.secondary)
                                     Spacer()
-                                    Text(outcome?.label ?? (active ? "Running…" : "Queued"))
+                                    Text({
+                                        if case .verified = outcome {
+                                            return item.alreadyChanged ? "Rechecked · fixed" : (item.olderCopy ? "Old copy removed · verified" : "Updated · verified")
+                                        }
+                                        return outcome?.label ?? (active ? "Running…" : "Queued")
+                                    }())
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(outcome?.tint ?? (active ? Color.indigo : Color.secondary))
+                                }
+                                Text({
+                                    if case .noUpgrade = outcome { return "Upgrade skipped" }
+                                    return item.alreadyChanged ? "Recheck findings" : (item.olderCopy ? "Old copy cleanup" : "Package upgrade")
+                                }())
+                                    .font(.callout.weight(.medium))
+                                if batchVersions.indices.contains(index), !batchVersions[index].isEmpty {
+                                    Text(batchVersions[index]).font(.callout.monospaced()).foregroundStyle(.secondary)
                                 }
                                 HStack(spacing: 12) {
                                     Text(item.command)
@@ -6840,7 +6945,22 @@ struct ReportView: View {
                                 if let detail = outcome?.detail {
                                     Text(detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                                 }
-                                if case .noUpgrade = outcome { homebrewFixOptions(item) }
+                                if case .noUpgrade = outcome {
+                                    Button {
+                                        if expandedFixOptions.contains(item.id) { expandedFixOptions.remove(item.id) }
+                                        else { expandedFixOptions.insert(item.id) }
+                                    } label: {
+                                        HStack {
+                                            Text("Patch links and options")
+                                            Spacer()
+                                            Image(systemName: expandedFixOptions.contains(item.id) ? "chevron.down" : "chevron.right")
+                                        }
+                                        .contentShape(Rectangle())
+                                        .padding(.vertical, 4)
+                                    }
+                                    .buttonStyle(.plain).wardPointer()
+                                    if expandedFixOptions.contains(item.id) { homebrewFixOptions(item) }
+                                }
                                 if active && !model.activity.isEmpty {
                                     Text(model.activity).font(.caption).foregroundStyle(.secondary)
                                 }
@@ -6877,6 +6997,7 @@ struct ReportView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
+                if !historyError.isEmpty { Text(historyError).font(.callout).foregroundStyle(.orange) }
                 Divider()
                 HStack(spacing: 10) {
                     if !fixLog.isEmpty {
@@ -6902,7 +7023,8 @@ struct ReportView: View {
             .frame(width: 660, height: 480)
             .interactiveDismissDisabled(batchRunning)
             .onAppear {
-                batchOutcomes = []
+                if !request.history { batchOutcomes = []; batchVersions = [] }
+                expandedFixOptions = []
                 batchLogExpanded = false
             }
         }
@@ -7010,23 +7132,42 @@ struct ReportView: View {
         fixLog = ""
         batchOutcomes = []
         batchRunning = true
+        historyError = ""
+        batchVersions = Array(repeating: "Not checked yet", count: actions.count)
+        let started = Date()
+        func persist() {
+            let run = LastFixRun(date: started, actions: actions, outcomes: batchOutcomes, log: fixLog, versions: batchVersions)
+            lastFix = run
+            do { try run.save() } catch { historyError = "Could not save the result: " + error.localizedDescription }
+        }
+        persist()
         Task {
             defer { batchRunning = false }
-            for remedy in actions {
+            for (index, remedy) in actions.enumerated() {
                 fixLog = String((fixLog + "\n— \(remedy.formula) \(remedy.version) —\n").suffix(32_768))
                 do {
-                    try await model.upgrade(remedy, report: report) { line in
+                    try await model.upgrade(remedy, report: report, evidence: { before, after in
+                        let prior = before.sorted().joined(separator: ", ")
+                        if let after {
+                            let current = after.sorted().joined(separator: ", ")
+                            batchVersions[index] = Set(before) == Set(after) ? "Unchanged: " + current : prior + " → " + current
+                        } else {
+                            batchVersions[index] = "Before: " + prior + " · Result not verified"
+                        }
+                    }) { line in
                         fixLog = String((fixLog + line + "\n").suffix(32_768))
                     }
                     batchOutcomes.append(.verified)
                     fixLog = String((fixLog + "Verified fixed.\n").suffix(32_768))
                 } catch let open as FindingStaysOpen {
                     batchOutcomes.append(open.noUpgradeAvailable ? .noUpgrade(open.localizedDescription) : .open(open.localizedDescription))
+                    if open.noUpgradeAvailable { batchVersions[index] = "Unchanged: " + remedy.version }
                     fixLog = String((fixLog + open.localizedDescription + "\n").suffix(32_768))
                 } catch {
                     batchOutcomes.append(.failed(error.localizedDescription))
                     fixLog = String((fixLog + error.localizedDescription + "\n").suffix(32_768))
                 }
+                persist()
             }
         }
     }
@@ -7077,6 +7218,19 @@ struct ReportView: View {
             Text(fixableIDs.isEmpty ? "No Homebrew fix for these items" : "\(selectedFixCount) selected")
                 .font(.callout).foregroundStyle(.secondary)
             Spacer()
+            if let lastFix {
+                Button("Last Fix", systemImage: "clock.arrow.circlepath") {
+                    batchOutcomes = lastFix.outcomes
+                    while batchOutcomes.count < lastFix.actions.count {
+                        batchOutcomes.append(.failed("Previous run interrupted. Run a fresh scan."))
+                    }
+                    batchVersions = lastFix.versions
+                    fixLog = lastFix.log
+                    fixRequest = FixRequest(actions: lastFix.actions, history: true)
+                }
+                .wardGlassButton()
+                .disabled(model.busy)
+            }
         }
         .padding(.leading, findingRowInset)
         .onAppear {

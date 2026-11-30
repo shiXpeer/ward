@@ -19,6 +19,39 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        let keg = "Would remove: /opt/homebrew/Cellar/krb5/1.22.2_2 (163 files, 5.2MB)"
+        let cache = "Would remove: /Users/fixture/Library/Caches/Homebrew/krb5--1.22.2_2 (1.3MB)"
+        let manifest = "Would remove: /Users/fixture/Library/Caches/Homebrew/krb5_bottle_manifest--1.22.2_2 (37.5KB)"
+        func safe(_ lines: Set<String>) -> Bool {
+            safeHomebrewCleanupPlan(lines, prefix: "/opt/homebrew", formula: "krb5", version: "1.22.2_2", home: "/Users/fixture")
+        }
+        precondition(safe([keg]) && safe([keg, cache, manifest]))
+        precondition(!safe([cache, manifest]) && !safe([]))
+        for extra in ["Would remove: /opt/homebrew/Cellar/krb5/1.22.2", "Would remove: /tmp/unrelated",
+                      "Would remove: /Users/fixture/Library/Caches/Homebrew/ffmpeg--1.22.2_2",
+                      "Would remove: [too many entries]", "Would remove: /opt/homebrew/Cellar/krb5/1.22.2_2/../1.22.2"] {
+            precondition(!safe([keg, extra]))
+        }
+        let fixDirectory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: fixDirectory) }
+        let fixFile = fixDirectory.appendingPathComponent("result.json")
+        let fixAction = HomebrewAction(executable: "/opt/homebrew/bin/brew", formula: "krb5", olderCopy: true,
+                                      version: "1.22.2_2", alreadyChanged: false)
+        let interrupted = LastFixRun(actions: [fixAction], outcomes: [], log: "started", versions: ["Not verified"])
+        try interrupted.save(to: fixFile)
+        let recovered = LastFixRun.load(from: fixFile)!
+        precondition(recovered.actions.count == 1 && recovered.outcomes.count == 1)
+        if case .failed = recovered.outcomes[0] {} else { preconditionFailure("Interrupted run must not be successful") }
+        let permissions = try FileManager.default.attributesOfItem(atPath: fixFile.path)[.posixPermissions] as! NSNumber
+        precondition(permissions.intValue == 0o600)
+        let complete = LastFixRun(actions: [fixAction], outcomes: [.noUpgrade("No newer build")], log: "kept", versions: ["Unchanged"])
+        try complete.save(to: fixFile)
+        if case .noUpgrade(let detail) = LastFixRun.load(from: fixFile)!.outcomes[0] {
+            precondition(detail == "No newer build")
+        } else { preconditionFailure("Lost result") }
+        try Data("invalid".utf8).write(to: fixFile)
+        precondition(LastFixRun.load(from: fixFile) == nil)
+        print("PASS: formula-scoped cleanup rejects unrelated removals; bounded Fix history preserves errors and interrupted runs")
         let sourceURL = URL(string: "https://updates.example/latest?channel=stable")!
         let metadata = try OfficialWardBackend.metadataRequest(sourceURL, range: "bytes=0-27")
         precondition(metadata.url?.host == "ward.shixpeer.com" && metadata.httpMethod == "POST")
