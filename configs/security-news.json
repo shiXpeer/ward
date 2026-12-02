@@ -230,19 +230,6 @@
   ],
   "feeds": [
     {
-      "id": "microsoft-security-rss",
-      "publisher": "Microsoft Security Blog",
-      "url": "https://www.microsoft.com/en-us/security/blog/feed/",
-      "hosts": [
-        "www.microsoft.com"
-      ],
-      "categories": {
-        "malware": "attack",
-        "supply chain attack": "attack",
-        "credential theft": "attack"
-      }
-    },
-    {
       "id": "bleepingcomputer",
       "publisher": "BleepingComputer",
       "url": "https://www.bleepingcomputer.com/feed/",
@@ -277,7 +264,5110 @@
             "vulnerabilities",
             " bug ",
             "flaw",
-            "security updates"
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-the-record",
+      "publisher": "The Record",
+      "url": "https://therecord.media/feed",
+      "hosts": [
+        "therecord.media",
+        "www.therecord.media"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cyberscoop",
+      "publisher": "CyberScoop",
+      "url": "https://cyberscoop.com/feed/",
+      "hosts": [
+        "cyberscoop.com",
+        "www.cyberscoop.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-securityweek",
+      "publisher": "SecurityWeek",
+      "url": "https://www.securityweek.com/feed/",
+      "hosts": [
+        "securityweek.com",
+        "www.securityweek.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-the-hacker-news",
+      "publisher": "The Hacker News",
+      "url": "https://feeds.feedburner.com/TheHackersNews",
+      "hosts": [
+        "feeds.feedburner.com",
+        "thehackernews.com",
+        "www.feeds.feedburner.com",
+        "www.thehackernews.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-dark-reading",
+      "publisher": "Dark Reading",
+      "url": "https://www.darkreading.com/rss.xml",
+      "hosts": [
+        "darkreading.com",
+        "www.darkreading.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-help-net-security",
+      "publisher": "Help Net Security",
+      "url": "https://www.helpnetsecurity.com/feed/",
+      "hosts": [
+        "helpnetsecurity.com",
+        "www.helpnetsecurity.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-infosecurity-magazine",
+      "publisher": "Infosecurity Magazine",
+      "url": "https://www.infosecurity-magazine.com/rss/news/",
+      "hosts": [
+        "infosecurity-magazine.com",
+        "www.infosecurity-magazine.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-security-affairs",
+      "publisher": "Security Affairs",
+      "url": "https://securityaffairs.com/feed",
+      "hosts": [
+        "securityaffairs.com",
+        "www.securityaffairs.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-krebsonsecurity",
+      "publisher": "KrebsOnSecurity",
+      "url": "https://krebsonsecurity.com/feed/",
+      "hosts": [
+        "krebsonsecurity.com",
+        "www.krebsonsecurity.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-schneier-on-security",
+      "publisher": "Schneier on Security",
+      "url": "https://www.schneier.com/blog/atom.xml",
+      "hosts": [
+        "schneier.com",
+        "www.schneier.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-databreaches-net",
+      "publisher": "DataBreaches.net",
+      "url": "https://databreaches.net/feed/",
+      "hosts": [
+        "databreaches.net",
+        "www.databreaches.net"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-the-register-security",
+      "publisher": "The Register Security",
+      "url": "https://www.theregister.com/security/headlines.atom",
+      "hosts": [
+        "api.theregister.com",
+        "theregister.com",
+        "www.api.theregister.com",
+        "www.theregister.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-ars-technica-security",
+      "publisher": "Ars Technica Security",
+      "url": "https://arstechnica.com/security/feed/",
+      "hosts": [
+        "arstechnica.com",
+        "www.arstechnica.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-wired-security",
+      "publisher": "WIRED Security",
+      "url": "https://www.wired.com/feed/category/security/latest/rss",
+      "hosts": [
+        "wired.com",
+        "www.wired.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cybernews",
+      "publisher": "Cybernews",
+      "url": "https://cybernews.com/feed/",
+      "hosts": [
+        "cybernews.com",
+        "www.cybernews.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cybersecurity-dive",
+      "publisher": "Cybersecurity Dive",
+      "url": "https://www.cybersecuritydive.com/feeds/news/",
+      "hosts": [
+        "cybersecuritydive.com",
+        "www.cybersecuritydive.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-graham-cluley",
+      "publisher": "Graham Cluley",
+      "url": "https://grahamcluley.com/feed/",
+      "hosts": [
+        "grahamcluley.com",
+        "www.grahamcluley.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-risky-business",
+      "publisher": "Risky Business",
+      "url": "https://risky.biz/feeds/risky-business-news/",
+      "hosts": [
+        "risky.biz",
+        "www.risky.biz"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sans-internet-storm-center",
+      "publisher": "SANS Internet Storm Center",
+      "url": "https://isc.sans.edu/rssfeed.xml",
+      "hosts": [
+        "isc.sans.edu",
+        "www.isc.sans.edu"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-heise-security",
+      "publisher": "Heise Security",
+      "url": "https://www.heise.de/security/rss/news-atom.xml",
+      "hosts": [
+        "heise.de",
+        "www.heise.de"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-the-dfir-report",
+      "publisher": "The DFIR Report",
+      "url": "https://thedfirreport.com/feed/",
+      "hosts": [
+        "thedfirreport.com",
+        "www.thedfirreport.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-troy-hunt",
+      "publisher": "Troy Hunt",
+      "url": "https://www.troyhunt.com/rss/",
+      "hosts": [
+        "troyhunt.com",
+        "www.troyhunt.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-welivesecurity",
+      "publisher": "WeLiveSecurity",
+      "url": "https://www.welivesecurity.com/en/rss/feed/",
+      "hosts": [
+        "welivesecurity.com",
+        "www.welivesecurity.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-malwarebytes",
+      "publisher": "Malwarebytes",
+      "url": "https://www.malwarebytes.com/blog/feed/index.xml",
+      "hosts": [
+        "malwarebytes.com",
+        "www.malwarebytes.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cisa-advisories",
+      "publisher": "CISA Advisories",
+      "url": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+      "hosts": [
+        "cisa.gov",
+        "www.cisa.gov"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-eu-advisories",
+      "publisher": "CERT-EU Advisories",
+      "url": "https://cert.europa.eu/publications/security-advisories-rss",
+      "hosts": [
+        "cert.europa.eu",
+        "www.cert.europa.eu"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-eu-threat-intelligence",
+      "publisher": "CERT-EU Threat Intelligence",
+      "url": "https://cert.europa.eu/publications/threat-intelligence-rss",
+      "hosts": [
+        "cert.europa.eu",
+        "www.cert.europa.eu"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-fr-alerts",
+      "publisher": "CERT-FR Alerts",
+      "url": "https://www.cert.ssi.gouv.fr/alerte/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-fr-advisories",
+      "publisher": "CERT-FR Advisories",
+      "url": "https://www.cert.ssi.gouv.fr/avis/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-fr-cti",
+      "publisher": "CERT-FR CTI",
+      "url": "https://www.cert.ssi.gouv.fr/cti/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-jpcert-cc",
+      "publisher": "JPCERT/CC",
+      "url": "https://blogs.jpcert.or.jp/en/atom.xml",
+      "hosts": [
+        "blogs.jpcert.or.jp",
+        "www.blogs.jpcert.or.jp"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-jvn",
+      "publisher": "JVN",
+      "url": "https://jvn.jp/en/rss/jvn.rdf",
+      "hosts": [
+        "jvn.jp",
+        "www.jvn.jp"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-cc-vulnerability-notes",
+      "publisher": "CERT/CC Vulnerability Notes",
+      "url": "https://www.kb.cert.org/vulfeed/",
+      "hosts": [
+        "kb.cert.org",
+        "www.kb.cert.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-uk-ncsc-reports",
+      "publisher": "UK NCSC Reports",
+      "url": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
+      "hosts": [
+        "ncsc.gov.uk",
+        "www.ncsc.gov.uk"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-canadian-centre-for-cyber-security",
+      "publisher": "Canadian Centre for Cyber Security",
+      "url": "https://www.cyber.gc.ca/webservice/en/rss/alerts",
+      "hosts": [
+        "cyber.gc.ca",
+        "www.cyber.gc.ca"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-bund",
+      "publisher": "CERT-Bund",
+      "url": "https://wid.cert-bund.de/content/public/securityAdvisory/rss",
+      "hosts": [
+        "wid.cert-bund.de",
+        "www.wid.cert-bund.de"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-se",
+      "publisher": "CERT-SE",
+      "url": "https://www.cert.se/feed.rss",
+      "hosts": [
+        "cert.se",
+        "www.cert.se"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-ua",
+      "publisher": "CERT-UA",
+      "url": "https://cert.gov.ua/api/articles/rss",
+      "hosts": [
+        "cert.gov.ua",
+        "www.cert.gov.ua"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "microsoft-security-rss",
+      "publisher": "Microsoft Security Blog",
+      "url": "https://www.microsoft.com/en-us/security/blog/feed/",
+      "hosts": [
+        "www.microsoft.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-apple-security-research",
+      "publisher": "Apple Security Research",
+      "url": "https://security.apple.com/blog/feed.rss",
+      "hosts": [
+        "security.apple.com",
+        "www.security.apple.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-apple-releases",
+      "publisher": "Apple Releases",
+      "url": "https://developer.apple.com/news/releases/rss/releases.rss",
+      "hosts": [
+        "developer.apple.com",
+        "www.developer.apple.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-google-security-blog",
+      "publisher": "Google Security Blog",
+      "url": "https://security.googleblog.com/feeds/posts/default",
+      "hosts": [
+        "feeds.feedburner.com",
+        "security.googleblog.com",
+        "www.feeds.feedburner.com",
+        "www.security.googleblog.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-google-project-zero",
+      "publisher": "Google Project Zero",
+      "url": "https://googleprojectzero.blogspot.com/feeds/posts/default",
+      "hosts": [
+        "googleprojectzero.blogspot.com",
+        "projectzero.google",
+        "www.googleprojectzero.blogspot.com",
+        "www.projectzero.google"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-chrome-releases",
+      "publisher": "Chrome Releases",
+      "url": "https://chromereleases.googleblog.com/feeds/posts/default",
+      "hosts": [
+        "chromereleases.googleblog.com",
+        "feeds.feedburner.com",
+        "www.chromereleases.googleblog.com",
+        "www.feeds.feedburner.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-mozilla-security",
+      "publisher": "Mozilla Security",
+      "url": "https://blog.mozilla.org/security/feed/",
+      "hosts": [
+        "blog.mozilla.org",
+        "www.blog.mozilla.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cisco-talos",
+      "publisher": "Cisco Talos",
+      "url": "https://blog.talosintelligence.com/rss/",
+      "hosts": [
+        "blog.talosintelligence.com",
+        "www.blog.talosintelligence.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cisco-psirt",
+      "publisher": "Cisco PSIRT",
+      "url": "https://tools.cisco.com/security/center/psirtrss20/CiscoSecurityAdvisory.xml",
+      "hosts": [
+        "sec.cloudapps.cisco.com",
+        "tools.cisco.com",
+        "www.sec.cloudapps.cisco.com",
+        "www.tools.cisco.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-palo-alto-unit-42",
+      "publisher": "Palo Alto Unit 42",
+      "url": "https://unit42.paloaltonetworks.com/feed/",
+      "hosts": [
+        "unit42.paloaltonetworks.com",
+        "www.unit42.paloaltonetworks.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-palo-alto-advisories",
+      "publisher": "Palo Alto Advisories",
+      "url": "https://security.paloaltonetworks.com/rss.xml",
+      "hosts": [
+        "security.paloaltonetworks.com",
+        "www.security.paloaltonetworks.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-fortinet-psirt",
+      "publisher": "Fortinet PSIRT",
+      "url": "https://filestore.fortinet.com/fortiguard/rss/ir.xml",
+      "hosts": [
+        "filestore.fortinet.com",
+        "www.filestore.fortinet.com",
+        "fortiguard.fortinet.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-check-point-research",
+      "publisher": "Check Point Research",
+      "url": "https://research.checkpoint.com/feed/",
+      "hosts": [
+        "research.checkpoint.com",
+        "www.research.checkpoint.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-securelist",
+      "publisher": "Securelist",
+      "url": "https://securelist.com/feed/",
+      "hosts": [
+        "securelist.com",
+        "www.securelist.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sentinellabs",
+      "publisher": "SentinelLabs",
+      "url": "https://www.sentinelone.com/labs/feed/",
+      "hosts": [
+        "sentinelone.com",
+        "www.sentinelone.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-crowdstrike",
+      "publisher": "CrowdStrike",
+      "url": "https://www.crowdstrike.com/en-us/blog/feed/",
+      "hosts": [
+        "crowdstrike.com",
+        "www.crowdstrike.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-rapid7",
+      "publisher": "Rapid7",
+      "url": "https://www.rapid7.com/blog/rss/",
+      "hosts": [
+        "rapid7.com",
+        "www.rapid7.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-tenable-research",
+      "publisher": "Tenable Research",
+      "url": "https://www.tenable.com/blog/feed",
+      "hosts": [
+        "tenable.com",
+        "www.tenable.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-qualys",
+      "publisher": "Qualys",
+      "url": "https://blog.qualys.com/feed",
+      "hosts": [
+        "blog.qualys.com",
+        "www.blog.qualys.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-watchtowr-labs",
+      "publisher": "WatchTowr Labs",
+      "url": "https://labs.watchtowr.com/rss/",
+      "hosts": [
+        "labs.watchtowr.com",
+        "www.labs.watchtowr.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-wiz-research",
+      "publisher": "Wiz Research",
+      "url": "https://www.wiz.io/feed/rss.xml",
+      "hosts": [
+        "wiz.io",
+        "www.wiz.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-orca-security",
+      "publisher": "Orca Security",
+      "url": "https://orca.security/resources/blog/feed/",
+      "hosts": [
+        "orca.security",
+        "www.orca.security"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sysdig",
+      "publisher": "Sysdig",
+      "url": "https://www.sysdig.com/blog/rss.xml",
+      "hosts": [
+        "sysdig.com",
+        "www.sysdig.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-datadog-security-labs",
+      "publisher": "Datadog Security Labs",
+      "url": "https://securitylabs.datadoghq.com/rss/feed.xml",
+      "hosts": [
+        "securitylabs.datadoghq.com",
+        "www.securitylabs.datadoghq.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-aws-security",
+      "publisher": "AWS Security",
+      "url": "https://aws.amazon.com/blogs/security/feed/",
+      "hosts": [
+        "aws.amazon.com",
+        "www.aws.amazon.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cloudflare",
+      "publisher": "Cloudflare",
+      "url": "https://blog.cloudflare.com/tag/security/rss/",
+      "hosts": [
+        "blog.cloudflare.com",
+        "www.blog.cloudflare.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-okta-security",
+      "publisher": "Okta Security",
+      "url": "https://sec.okta.com/rss.xml",
+      "hosts": [
+        "sec.okta.com",
+        "www.sec.okta.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-1password-blog",
+      "publisher": "1Password Blog",
+      "url": "https://blog.1password.com/index.xml",
+      "hosts": [
+        "1password.com",
+        "blog.1password.com",
+        "www.1password.com",
+        "www.blog.1password.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-jetbrains-security",
+      "publisher": "JetBrains Security",
+      "url": "https://blog.jetbrains.com/security/feed/",
+      "hosts": [
+        "blog.jetbrains.com",
+        "www.blog.jetbrains.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-docker-blog",
+      "publisher": "Docker Blog",
+      "url": "https://www.docker.com/blog/feed/",
+      "hosts": [
+        "docker.com",
+        "www.docker.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-github-security",
+      "publisher": "GitHub Security",
+      "url": "https://github.blog/security/feed/",
+      "hosts": [
+        "blog.github.com",
+        "github.blog",
+        "www.blog.github.com",
+        "www.github.blog"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-gitlab-security",
+      "publisher": "GitLab Security",
+      "url": "https://about.gitlab.com/security-releases.xml",
+      "hosts": [
+        "about.gitlab.com",
+        "docs.gitlab.com",
+        "www.about.gitlab.com",
+        "www.docs.gitlab.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-ivanti",
+      "publisher": "Ivanti",
+      "url": "https://www.ivanti.com/blog/rss",
+      "hosts": [
+        "ivanti.com",
+        "www.ivanti.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-ubuntu-security-notices",
+      "publisher": "Ubuntu Security Notices",
+      "url": "https://ubuntu.com/security/notices/rss.xml",
+      "hosts": [
+        "ubuntu.com",
+        "www.ubuntu.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-debian-security",
+      "publisher": "Debian Security",
+      "url": "https://www.debian.org/security/dsa-long",
+      "hosts": [
+        "debian.org",
+        "www.debian.org",
+        "lists.debian.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-red-hat-security",
+      "publisher": "Red Hat Security",
+      "url": "https://www.redhat.com/en/rss/blog/channel/security",
+      "hosts": [
+        "redhat.com",
+        "www.redhat.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-freebsd-security",
+      "publisher": "FreeBSD Security",
+      "url": "https://www.freebsd.org/security/feed.xml",
+      "hosts": [
+        "freebsd.org",
+        "www.freebsd.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-trail-of-bits",
+      "publisher": "Trail of Bits",
+      "url": "https://blog.trailofbits.com/feed/",
+      "hosts": [
+        "blog.trailofbits.com",
+        "www.blog.trailofbits.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-bishop-fox",
+      "publisher": "Bishop Fox",
+      "url": "https://bishopfox.com/blog/rss.xml",
+      "hosts": [
+        "bishopfox.com",
+        "www.bishopfox.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-portswigger-research",
+      "publisher": "PortSwigger Research",
+      "url": "https://portswigger.net/research/rss",
+      "hosts": [
+        "portswigger.net",
+        "www.portswigger.net"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-projectdiscovery",
+      "publisher": "ProjectDiscovery",
+      "url": "https://blog.projectdiscovery.io/rss/",
+      "hosts": [
+        "blog.projectdiscovery.io",
+        "projectdiscovery.io",
+        "www.blog.projectdiscovery.io",
+        "www.projectdiscovery.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sonar-research",
+      "publisher": "Sonar Research",
+      "url": "https://www.sonarsource.com/blog/rss.xml",
+      "hosts": [
+        "sonarsource.com",
+        "www.sonarsource.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-snyk",
+      "publisher": "Snyk",
+      "url": "https://snyk.io/blog/feed/",
+      "hosts": [
+        "snyk.io",
+        "www.snyk.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-jfrog-security",
+      "publisher": "JFrog Security",
+      "url": "https://jfrog.com/blog/tag/security/feed/",
+      "hosts": [
+        "jfrog.com",
+        "www.jfrog.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-reversinglabs",
+      "publisher": "ReversingLabs",
+      "url": "https://www.reversinglabs.com/blog/rss.xml",
+      "hosts": [
+        "reversinglabs.com",
+        "www.reversinglabs.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-stepsecurity",
+      "publisher": "StepSecurity",
+      "url": "https://www.stepsecurity.io/blog/rss.xml",
+      "hosts": [
+        "stepsecurity.io",
+        "www.stepsecurity.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-horizon3-ai",
+      "publisher": "Horizon3.ai",
+      "url": "https://horizon3.ai/feed/",
+      "hosts": [
+        "horizon3.ai",
+        "www.horizon3.ai"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-huntress",
+      "publisher": "Huntress",
+      "url": "https://www.huntress.com/blog/rss.xml",
+      "hosts": [
+        "huntress.com",
+        "www.huntress.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-specterops",
+      "publisher": "SpecterOps",
+      "url": "https://specterops.io/feed/",
+      "hosts": [
+        "specterops.io",
+        "www.specterops.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-assetnote",
+      "publisher": "Assetnote",
+      "url": "https://www.assetnote.io/resources/research/rss.xml",
+      "hosts": [
+        "assetnote.io",
+        "www.assetnote.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-outflank",
+      "publisher": "Outflank",
+      "url": "https://www.outflank.nl/blog/feed/",
+      "hosts": [
+        "outflank.nl",
+        "www.outflank.nl"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-black-hills-information-security",
+      "publisher": "Black Hills Information Security",
+      "url": "https://www.blackhillsinfosec.com/feed/",
+      "hosts": [
+        "blackhillsinfosec.com",
+        "www.blackhillsinfosec.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-objective-see",
+      "publisher": "Objective-See",
+      "url": "https://objective-see.org/rss.xml",
+      "hosts": [
+        "objective-see.org",
+        "www.objective-see.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-moonlock",
+      "publisher": "Moonlock",
+      "url": "https://moonlock.com/feed",
+      "hosts": [
+        "moonlock.com",
+        "www.moonlock.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-citizen-lab",
+      "publisher": "Citizen Lab",
+      "url": "https://citizenlab.ca/feed/",
+      "hosts": [
+        "citizenlab.ca",
+        "www.citizenlab.ca"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-amnesty-security-lab",
+      "publisher": "Amnesty Security Lab",
+      "url": "https://securitylab.amnesty.org/feed/",
+      "hosts": [
+        "securitylab.amnesty.org",
+        "www.securitylab.amnesty.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-eff-deeplinks",
+      "publisher": "EFF Deeplinks",
+      "url": "https://www.eff.org/rss/updates.xml",
+      "hosts": [
+        "eff.org",
+        "www.eff.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-citizen-lab-publications",
+      "publisher": "Citizen Lab Publications",
+      "url": "https://citizenlab.ca/category/research/feed/",
+      "hosts": [
+        "citizenlab.ca",
+        "www.citizenlab.ca"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-google-online-security",
+      "publisher": "Google Online Security",
+      "url": "https://blog.google/technology/safety-security/rss/",
+      "hosts": [
+        "blog.google",
+        "www.blog.google"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-openssf",
+      "publisher": "OpenSSF",
+      "url": "https://openssf.org/feed/",
+      "hosts": [
+        "openssf.org",
+        "www.openssf.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-rustsec",
+      "publisher": "RustSec",
+      "url": "https://rustsec.org/feed.xml",
+      "hosts": [
+        "rustsec.org",
+        "www.rustsec.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-polska-en-feed",
+      "publisher": "CERT Polska EN feed",
+      "url": "https://cert.pl/en/rss.xml",
+      "hosts": [
+        "cert.pl",
+        "www.cert.pl"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-polska-pl-feed",
+      "publisher": "CERT Polska PL feed",
+      "url": "https://cert.pl/rss.xml",
+      "hosts": [
+        "cert.pl",
+        "www.cert.pl"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-croatia",
+      "publisher": "CERT Croatia",
+      "url": "https://www.cert.hr/feed/",
+      "hosts": [
+        "cert.hr",
+        "www.cert.hr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sophos-blog",
+      "publisher": "Sophos Blog",
+      "url": "https://www.sophos.com/en-us/blog/feed",
+      "hosts": [
+        "sophos.com",
+        "www.sophos.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-proofpoint-blog",
+      "publisher": "Proofpoint Blog",
+      "url": "https://www.proofpoint.com/us/blog.xml",
+      "hosts": [
+        "proofpoint.com",
+        "www.proofpoint.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-trustedsec-feed",
+      "publisher": "TrustedSec Feed",
+      "url": "https://trustedsec.com/feed.rss",
+      "hosts": [
+        "trustedsec.com",
+        "www.trustedsec.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-endor-labs-research",
+      "publisher": "Endor Labs Research",
+      "url": "https://www.endorlabs.com/learn/rss.xml",
+      "hosts": [
+        "endorlabs.com",
+        "www.endorlabs.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-intrinsec",
+      "publisher": "Intrinsec",
+      "url": "https://www.intrinsec.com/feed/",
+      "hosts": [
+        "intrinsec.com",
+        "www.intrinsec.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-group-ib",
+      "publisher": "Group-IB",
+      "url": "https://www.group-ib.com/blog/feed/",
+      "hosts": [
+        "group-ib.com",
+        "www.group-ib.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-positive-security",
+      "publisher": "Positive Security",
+      "url": "https://positive.security/blog/rss.xml",
+      "hosts": [
+        "positive.security",
+        "www.positive.security"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-censys",
+      "publisher": "Censys",
+      "url": "https://censys.com/feed/",
+      "hosts": [
+        "censys.com",
+        "www.censys.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-greynoise",
+      "publisher": "GreyNoise",
+      "url": "https://www.greynoise.io/blog/rss.xml",
+      "hosts": [
+        "greynoise.io",
+        "www.greynoise.io"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-red-canary",
+      "publisher": "Red Canary",
+      "url": "https://redcanary.com/blog/feed/",
+      "hosts": [
+        "redcanary.com",
+        "www.redcanary.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-recorded-future-research",
+      "publisher": "Recorded Future Research",
+      "url": "https://www.recordedfuture.com/feed",
+      "hosts": [
+        "recordedfuture.com",
+        "www.recordedfuture.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-sublime-security",
+      "publisher": "Sublime Security",
+      "url": "https://sublime.security/blog/rss.xml",
+      "hosts": [
+        "sublime.security",
+        "www.sublime.security"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-quarkslab",
+      "publisher": "Quarkslab",
+      "url": "https://blog.quarkslab.com/feeds/all.rss.xml",
+      "hosts": [
+        "blog.quarkslab.com",
+        "www.blog.quarkslab.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-opensec",
+      "publisher": "OpenSec",
+      "url": "https://opensec.in/blog/feed.xml",
+      "hosts": [
+        "opensec.in",
+        "www.opensec.in"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-vulnerability-lookup-recent",
+      "publisher": "Vulnerability-Lookup recent",
+      "url": "https://vulnerability.circl.lu/recent/all.atom",
+      "hosts": [
+        "vulnerability.circl.lu",
+        "www.vulnerability.circl.lu"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-cc-vince",
+      "publisher": "CERT/CC VINCE",
+      "url": "https://kb.cert.org/vuls/atomfeed/",
+      "hosts": [
+        "kb.cert.org",
+        "www.kb.cert.org"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory"
           ]
         }
       ]

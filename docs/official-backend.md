@@ -110,3 +110,46 @@ the edge rate limit applies. These are untrusted event counts, not unique users
 or authenticated evidence. Never automatically publish a rule based on a report.
 Ward 0.5.0 uses the earlier metadata proxy protocol; one client upgrade is needed
 for server-side parsing, subscriptions and opt-in diagnostics.
+
+## Security news collection
+
+`configs/security-news.json` enables 119 nonempty publisher RSS/Atom/RDF feeds
+from the audited catalog in `docs/research/security-news-sources.md`. JSON advisory
+APIs remain separate scanner inputs/adapters, not raw news cards. Empty or failed
+publishers produce source-specific warnings; they do not imply a healthy empty feed.
+
+The former eight-feed configuration limit is replaced by a 256-source safety
+ceiling and the existing 256 KiB config bound. Collection uses eight workers,
+15 seconds per feed and a three-minute overall budget, with at most 2 MiB per
+response and 20 recent eligible articles per feed. Sources are merged in config
+order rather than completion order, so timing cannot change the preferred story.
+RSS, Atom category terms/content and RDF/DC dates are supported. Entries are
+sorted before the per-feed cap so old-first feeds do not hide their latest posts.
+
+Deduplication removes tracking/AMP URL variations, normalizes exact headlines,
+and groups the exact CVE set for vulnerability stories within 14 days. Different
+attacks involving the same CVE remain separate. Shared advisory indexes are not
+article identities. Reviewed stories take precedence and keep their stable IDs,
+commands and selectors; up to three distinct original links are retained. Feed
+text never becomes executable policy or a verified exploitation claim.
+
+The signed publication keeps up to 100 stories within the unchanged v1 256 KiB
+catalog budget. Selection reserves reviewed checks and gives other publishers
+space before filling remaining slots by recency. Logs show configured feeds,
+collected records, merged duplicates, selected stories and per-source warnings.
+The existing image-host allowlist and signed-image cache remain independent.
+
+`ward-news` is a separate, network-isolated Docker service refreshing news every
+30 minutes (`news-run`). It has access to public artifacts and the signing key,
+not the raw scanner source state, and exposes no listener or host port. Its
+`refresh-news` operation verifies the current signed manifest, then takes the
+same `.export.lock` as database publication and atomically replaces only news
+and the monotonic revision. Database created/expiry times, source checked_at,
+objects, generation and diagnostic/product policy remain unchanged. Expired,
+missing or wrongly signed database publications cannot be revived by news.
+A complete upstream outage or cancellation leaves the existing manifest intact.
+
+This decouples timely news from potentially lengthy full CVE normalization.
+The regular database publisher still includes news when it publishes a new
+snapshot; both writers serialize through the same artifact lock. The news
+container does not imply database synchronization succeeded or extend validity.

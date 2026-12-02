@@ -32,6 +32,14 @@ services:
     restart: unless-stopped
     mem_limit: 32g
     cpus: 4
+  ward-news:
+    <<: *runtime
+    command: [news-run, -news, /etc/ward/security-news.json, -out, /public, -signing-key, /signing/signing.key, -sync-interval, 30m]
+    volumes: [public:/public, "signing:/signing:ro"]
+    depends_on: {ward-init: {condition: service_completed_successfully}}
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
   ward-edge:
     image: nginx:alpine
     entrypoint: [nginx, "-g", "daemon off;"]

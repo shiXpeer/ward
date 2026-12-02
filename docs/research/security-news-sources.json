@@ -13,7 +13,8 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 12:18:56 -0500"
+      "first_entry_date": "Wed, 02 Dec 2026 12:18:56 -0500",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -26,7 +27,8 @@
       "format": "rss",
       "entries": 5,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 18:30:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 18:30:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -39,7 +41,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 21:13:17 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 21:13:17 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -52,7 +55,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 14:40:38 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 14:40:38 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -65,7 +69,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 21:00:43 +0530"
+      "first_entry_date": "Wed, 02 Dec 2026 21:00:43 +0530",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -78,7 +83,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:46:10 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 14:46:10 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -91,7 +97,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 14:42:58 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 14:42:58 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -104,7 +111,8 @@
       "format": "rss",
       "entries": 250,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 16:00:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 16:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -113,7 +121,8 @@
       "http_status": 200,
       "final_url": "https://www.scworld.com/",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "News",
@@ -126,7 +135,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 15:04:57 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 15:04:57 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -139,7 +149,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 15:17:48 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 15:17:48 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -152,7 +163,8 @@
       "format": "feed",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T12:05:09Z"
+      "first_entry_date": "2026-12-02T12:05:09Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -165,7 +177,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 16:05:32 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 16:05:32 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -178,7 +191,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 17:00:00 +0100"
+      "first_entry_date": "Wed, 02 Dec 2026 17:00:00 +0100",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -191,7 +205,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 19:17:08 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 19:17:08 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -204,7 +219,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 17:52:13 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 17:52:13 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -217,7 +233,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:00:18 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 14:00:18 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -230,7 +247,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 11:13:32 -0500"
+      "first_entry_date": "Wed, 02 Dec 2026 11:13:32 -0500",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -243,7 +261,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": false,
-      "first_entry_date": "Thu, 26 Nov 2026 15:28:04 +0000"
+      "first_entry_date": "Thu, 26 Nov 2026 15:28:04 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -256,7 +275,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 13:55:31 +1100"
+      "first_entry_date": "Wed, 02 Dec 2026 13:55:31 +1100",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -269,7 +289,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 02:00:02 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 02:00:02 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -282,7 +303,8 @@
       "format": "feed",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "2026-12-02T16:20:00.000Z"
+      "first_entry_date": "2026-12-02T16:20:00.000Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -295,7 +317,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Mon, 24 Aug 2026 14:28:41 +0000"
+      "first_entry_date": "Mon, 24 Aug 2026 14:28:41 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -308,7 +331,8 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Mon, 30 Nov 2026 04:14:45 GMT"
+      "first_entry_date": "Mon, 30 Nov 2026 04:14:45 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -321,7 +345,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": false,
-      "first_entry_date": "Thu, 19 Nov 2026 08:00:00 +0000"
+      "first_entry_date": "Thu, 19 Nov 2026 08:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "News",
@@ -334,7 +359,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 13:30:46 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 13:30:46 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -347,7 +373,8 @@
       "format": "rss",
       "entries": 30,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 26 12:00:00 +0000"
+      "first_entry_date": "Wed, 02 Dec 26 12:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -360,7 +387,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 18 Nov 2026 18:30:42 CET"
+      "first_entry_date": "Wed, 18 Nov 2026 18:30:42 CET",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -373,7 +401,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 15:10:00 CET"
+      "first_entry_date": "Tue, 01 Dec 2026 15:10:00 CET",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -386,7 +415,8 @@
       "format": "rss",
       "entries": 40,
       "image_metadata": false,
-      "first_entry_date": "Fri, 24 Jul 2015 00:00:00 +0000"
+      "first_entry_date": "Fri, 24 Jul 2015 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -399,7 +429,8 @@
       "format": "rss",
       "entries": 40,
       "image_metadata": false,
-      "first_entry_date": "Wed, 25 Nov 2026 00:00:00 +0000"
+      "first_entry_date": "Wed, 25 Nov 2026 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -412,21 +443,24 @@
       "format": "rss",
       "entries": 40,
       "image_metadata": false,
-      "first_entry_date": "Wed, 30 Aug 2023 00:00:00 +0000"
+      "first_entry_date": "Wed, 30 Aug 2023 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
       "name": "CERT Polska",
       "url": "https://cert.pl/en/posts/index.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
       "name": "CERT Polska PL",
       "url": "https://cert.pl/posts/index.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
@@ -439,7 +473,8 @@
       "format": "feed",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "2026-10-21T02:00:00Z"
+      "first_entry_date": "2026-10-21T02:00:00Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -452,7 +487,8 @@
       "format": "RDF",
       "entries": 20,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T12:00:30+09:00"
+      "first_entry_date": "2026-12-02T12:00:30+09:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -465,7 +501,8 @@
       "format": "feed",
       "entries": 15,
       "image_metadata": false,
-      "first_entry_date": "2026-11-16T16:17:31.751246+00:00"
+      "first_entry_date": "2026-11-16T16:17:31.751246+00:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -478,7 +515,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 12:00:00 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 12:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -491,21 +529,24 @@
       "format": "feed",
       "entries": 50,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T18:28:52Z"
+      "first_entry_date": "2026-12-02T18:28:52Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
       "name": "Australian Cyber Security Centre",
       "url": "https://www.cyber.gov.au/rss.xml",
       "result": "network_error",
-      "error": "TimeoutError: The read operation timed out"
+      "error": "TimeoutError: The read operation timed out",
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
       "name": "CERT-NZ",
       "url": "https://www.cert.govt.nz/rss/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
@@ -518,14 +559,16 @@
       "format": "rss",
       "entries": 250,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 12:58:08 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 12:58:08 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
       "name": "CERT.at",
       "url": "https://www.cert.at/en/rss/all",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
@@ -538,7 +581,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Mon, 30 Nov 2026 09:00:00 +0100"
+      "first_entry_date": "Mon, 30 Nov 2026 09:00:00 +0100",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -551,14 +595,16 @@
       "format": "rss",
       "entries": 9,
       "image_metadata": false,
-      "first_entry_date": "Wed, 30 Sep 2026 06:41:30 GMT"
+      "first_entry_date": "Wed, 30 Sep 2026 06:41:30 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
       "name": "ENISA",
       "url": "https://www.enisa.europa.eu/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -571,7 +617,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 22:34:57 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 22:34:57 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -580,7 +627,8 @@
       "http_status": 200,
       "final_url": "https://www.microsoft.com/en-us/msrc/blog",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -593,7 +641,8 @@
       "format": "rss",
       "entries": 14,
       "image_metadata": false,
-      "first_entry_date": "Tue, 23 May 2023 00:00:00 GMT"
+      "first_entry_date": "Tue, 23 May 2023 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -606,7 +655,8 @@
       "format": "rss",
       "entries": 273,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 10:00:00 PST"
+      "first_entry_date": "Wed, 02 Dec 2026 10:00:00 PST",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -619,7 +669,8 @@
       "format": "feed",
       "entries": 25,
       "image_metadata": true,
-      "first_entry_date": "2026-04-23T17:38:00.001-04:00"
+      "first_entry_date": "2026-04-23T17:38:00.001-04:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -632,7 +683,8 @@
       "format": "feed",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "2026-11-23T00:00:00-08:00"
+      "first_entry_date": "2026-11-23T00:00:00-08:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -641,7 +693,8 @@
       "http_status": 200,
       "final_url": "https://cloud.google.com/blog/topics/threat-intelligence/rss",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -654,7 +707,8 @@
       "format": "feed",
       "entries": 25,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T08:13:32.789-08:00"
+      "first_entry_date": "2026-12-02T08:13:32.789-08:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -667,7 +721,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Tue, 10 Nov 2026 18:36:02 +0000"
+      "first_entry_date": "Tue, 10 Nov 2026 18:36:02 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -680,7 +735,8 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 11:00:00 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 11:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -693,7 +749,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": false,
-      "first_entry_date": "2026-12-01 19:55:40.0"
+      "first_entry_date": "2026-12-01 19:55:40.0",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -706,7 +763,8 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 15:00:42 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 15:00:42 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -719,14 +777,16 @@
       "format": "rss",
       "entries": 25,
       "image_metadata": false,
-      "first_entry_date": "2026-12-01T22:30:00.000Z"
+      "first_entry_date": "2026-12-01T22:30:00.000Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
       "name": "FortiGuard Labs",
       "url": "https://www.fortinet.com/blog/threat-research.feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -739,7 +799,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": false,
-      "first_entry_date": "Wed, 18 Nov 2026 00:00:00 -0700"
+      "first_entry_date": "Wed, 18 Nov 2026 00:00:00 -0700",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -752,14 +813,16 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Mon, 30 Nov 2026 14:54:33 +0000"
+      "first_entry_date": "Mon, 30 Nov 2026 14:54:33 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
       "name": "Sophos Research",
       "url": "https://news.sophos.com/en-us/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -772,14 +835,16 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 10:00:35 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 10:00:35 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
       "name": "Trend Micro Research",
       "url": "https://www.trendmicro.com/en_us/research.html/rss.xml",
       "result": "http_error",
-      "http_status": 403
+      "http_status": 403,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -792,7 +857,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:00:03 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 14:00:03 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -805,7 +871,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Dec 02, 2026 00:00:00-0600"
+      "first_entry_date": "Dec 02, 2026 00:00:00-0600",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -814,14 +881,16 @@
       "http_status": 200,
       "final_url": "https://www.elastic.co/security-labs/rss/feed.xml",
       "content_type": "application/xml; charset=utf-8",
-      "result": "over_size_limit"
+      "result": "over_size_limit",
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
       "name": "Proofpoint Threat Insight",
       "url": "https://www.proofpoint.com/us/threat-insight/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -834,7 +903,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:31:13 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 14:31:13 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -847,7 +917,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 09:00:00 -0500"
+      "first_entry_date": "Wed, 02 Dec 2026 09:00:00 -0500",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -860,7 +931,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 17:29:09 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 17:29:09 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -873,7 +945,8 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Thu, 05 Nov 2026 21:19:58 GMT"
+      "first_entry_date": "Thu, 05 Nov 2026 21:19:58 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -886,7 +959,8 @@
       "format": "rss",
       "entries": 738,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 13:00:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 13:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -899,14 +973,16 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 18:07:26 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 18:07:26 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
       "name": "Aqua Nautilus",
       "url": "https://www.aquasec.com/blog/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -919,7 +995,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Wed, 25 Nov 2026 00:00:00 GMT"
+      "first_entry_date": "Wed, 25 Nov 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -932,7 +1009,8 @@
       "format": "rss",
       "entries": 30,
       "image_metadata": false,
-      "first_entry_date": "2026-12-01T00:00:00Z"
+      "first_entry_date": "2026-12-01T00:00:00Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -945,7 +1023,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 18:33:39 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 18:33:39 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -958,7 +1037,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:00:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 14:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -971,7 +1051,8 @@
       "format": "rss",
       "entries": 95,
       "image_metadata": false,
-      "first_entry_date": "Wed, 18 Nov 2026 00:00:00 GMT"
+      "first_entry_date": "Wed, 18 Nov 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -984,7 +1065,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 00:00:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -997,7 +1079,8 @@
       "format": "rss",
       "entries": 12,
       "image_metadata": true,
-      "first_entry_date": "Fri, 27 Nov 2026 13:56:11 +0000"
+      "first_entry_date": "Fri, 27 Nov 2026 13:56:11 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -1010,7 +1093,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 14:07:23 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 14:07:23 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -1023,7 +1107,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Mon, 30 Nov 2026 17:30:00 +0000"
+      "first_entry_date": "Mon, 30 Nov 2026 17:30:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -1036,21 +1121,24 @@
       "format": "feed",
       "entries": 115,
       "image_metadata": false,
-      "first_entry_date": "2026-11-25T00:00:00Z"
+      "first_entry_date": "2026-11-25T00:00:00Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
       "name": "Atlassian Security",
       "url": "https://confluence.atlassian.com/security/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
       "name": "VMware/Broadcom Advisories",
       "url": "https://www.vmware.com/security/advisories.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -1063,7 +1151,8 @@
       "format": "rss",
       "entries": 19,
       "image_metadata": false,
-      "first_entry_date": "Mon, 30 Nov 2026 13:00:11 Z"
+      "first_entry_date": "Mon, 30 Nov 2026 13:00:11 Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -1072,7 +1161,8 @@
       "http_status": 200,
       "final_url": "https://www.zoom.com/error/404/?cms_guid=false",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Linux",
@@ -1085,14 +1175,16 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 15:21:22 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 15:21:22 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Linux",
       "name": "Ubuntu Blog Security",
       "url": "https://ubuntu.com/blog/topics/security/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Linux",
@@ -1105,7 +1197,8 @@
       "format": "RDF",
       "entries": 30,
       "image_metadata": false,
-      "first_entry_date": "2026-12-01"
+      "first_entry_date": "2026-12-01",
+      "enabled_in_news_config": true
     },
     {
       "category": "Linux",
@@ -1118,21 +1211,24 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Mon, 23 Nov 2026 00:00:00 +0000"
+      "first_entry_date": "Mon, 23 Nov 2026 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Linux",
       "name": "SUSE Security",
       "url": "https://www.suse.com/support/update/announcement/rss/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Linux",
       "name": "Alpine Security",
       "url": "https://security.alpinelinux.org/updates.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Linux",
@@ -1145,14 +1241,16 @@
       "format": "rss",
       "entries": 80,
       "image_metadata": false,
-      "first_entry_date": "Tue, 17 Nov 2026 00:00:00 +0000"
+      "first_entry_date": "Tue, 17 Nov 2026 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Linux",
       "name": "OpenBSD Errata",
       "url": "https://www.openbsd.org/errata.html",
       "result": "network_error",
-      "error": "URLError: <urlopen error [SSL: TLSV1_ALERT_DECODE_ERROR] tlsv1 alert decode error (_ssl.c:1147)>"
+      "error": "URLError: <urlopen error [SSL: TLSV1_ALERT_DECODE_ERROR] tlsv1 alert decode error (_ssl.c:1147)>",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1165,7 +1263,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 13:30:00 -0500"
+      "first_entry_date": "Tue, 01 Dec 2026 13:30:00 -0500",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1178,14 +1277,16 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": false,
-      "first_entry_date": "Wed, 25 Nov 2026 06:00:00 -0800"
+      "first_entry_date": "Wed, 25 Nov 2026 06:00:00 -0800",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "NCC Group",
       "url": "https://www.nccgroup.com/us/research-blog/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1198,7 +1299,8 @@
       "format": "rss",
       "entries": 40,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 14:30:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 14:30:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1211,7 +1313,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": false,
-      "first_entry_date": "Tue, 10 Nov 2026 12:25:00 GMT"
+      "first_entry_date": "Tue, 10 Nov 2026 12:25:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1224,14 +1327,16 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 14:00:00 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 14:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "GitHub Security Lab",
       "url": "https://securitylab.github.com/research/feed.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1240,7 +1345,8 @@
       "http_status": 200,
       "final_url": "https://semgrep.dev/blog/feed.xml",
       "content_type": "text/html; charset=UTF-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1253,21 +1359,24 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 05:00:00 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 05:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Socket",
       "url": "https://socket.dev/blog/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Endor Labs",
       "url": "https://www.endorlabs.com/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1280,7 +1389,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Tue, 17 Nov 2026 14:19:30 +0000"
+      "first_entry_date": "Tue, 17 Nov 2026 14:19:30 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1293,14 +1403,16 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 17:15:16 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 17:15:16 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Phylum",
       "url": "https://blog.phylum.io/rss/",
       "result": "network_error",
-      "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'blog.phylum.io'. (_ssl.c:1147)>"
+      "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'blog.phylum.io'. (_ssl.c:1147)>",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1313,7 +1425,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 18:59:36 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 18:59:36 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1326,7 +1439,8 @@
       "format": "rss",
       "entries": 0,
       "image_metadata": false,
-      "first_entry_date": null
+      "first_entry_date": null,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1339,7 +1453,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 13:00:00 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 13:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1352,28 +1467,32 @@
       "format": "rss",
       "entries": 773,
       "image_metadata": true,
-      "first_entry_date": "2026-12-01T21:00:00Z"
+      "first_entry_date": "2026-12-01T21:00:00Z",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Huntress Researchers",
       "url": "https://www.huntress.com/blog/tag/threat-intelligence/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Hunting for Malice",
       "url": "https://www.huntress.com/blog/tag/tradecraft/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "TrustedSec",
       "url": "https://trustedsec.com/blog/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1386,21 +1505,24 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Wed, 25 Nov 2026 23:26:21 +0000"
+      "first_entry_date": "Wed, 25 Nov 2026 23:26:21 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "MDSec",
       "url": "https://www.mdsec.co.uk/feed/",
       "result": "network_error",
-      "error": "TimeoutError: The read operation timed out"
+      "error": "TimeoutError: The read operation timed out",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Synacktiv",
       "url": "https://www.synacktiv.com/en/feed/last-blog-articles",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1413,7 +1535,8 @@
       "format": "rss",
       "entries": 78,
       "image_metadata": true,
-      "first_entry_date": "Mon, 24 Mar 2025 08:22:08 GMT"
+      "first_entry_date": "Mon, 24 Mar 2025 08:22:08 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1426,7 +1549,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 11 Nov 2026 17:38:46 +0000"
+      "first_entry_date": "Wed, 11 Nov 2026 17:38:46 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1439,14 +1563,16 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 18 Nov 2026 21:57:58 +0000"
+      "first_entry_date": "Wed, 18 Nov 2026 21:57:58 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "HackerOne",
       "url": "https://www.hackerone.com/blog.rss",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1455,7 +1581,8 @@
       "http_status": 200,
       "final_url": "https://www.bugcrowd.com/",
       "content_type": "text/html; charset=UTF-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1464,7 +1591,8 @@
       "http_status": 200,
       "final_url": "https://www.zerodayinitiative.com/blog?format=rss",
       "content_type": "application/rss+xml; charset=UTF-8",
-      "result": "over_size_limit"
+      "result": "over_size_limit",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1477,21 +1605,24 @@
       "format": "rss",
       "entries": 137,
       "image_metadata": false,
-      "first_entry_date": "Sun, 18 Oct 2026 00:00:00 +0000"
+      "first_entry_date": "Sun, 18 Oct 2026 00:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Intego Mac Security",
       "url": "https://www.intego.com/mac-security-blog/feed/",
       "result": "http_error",
-      "http_status": 403
+      "http_status": 403,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Jamf Threat Labs",
       "url": "https://www.jamf.com/blog/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1504,14 +1635,16 @@
       "format": "rss",
       "entries": 9,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 18:32:49 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 18:32:49 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "iVerify",
       "url": "https://iverify.io/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1524,7 +1657,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 25 Nov 2026 18:54:06 +0000"
+      "first_entry_date": "Wed, 25 Nov 2026 18:54:06 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1537,7 +1671,8 @@
       "format": "rss",
       "entries": 12,
       "image_metadata": false,
-      "first_entry_date": "Thu, 01 Oct 2026 00:01:00 +0000"
+      "first_entry_date": "Thu, 01 Oct 2026 00:01:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1550,7 +1685,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 20:39:48 +0000"
+      "first_entry_date": "Tue, 01 Dec 2026 20:39:48 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1563,7 +1699,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Thu, 14 Aug 2025 19:53:15 +0000"
+      "first_entry_date": "Thu, 14 Aug 2025 19:53:15 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1576,7 +1713,8 @@
       "format": "rss",
       "entries": 20,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 16:00:00 +0000"
+      "first_entry_date": "Wed, 02 Dec 2026 16:00:00 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1589,7 +1727,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Mon, 30 Nov 2026 13:00:30 +0000"
+      "first_entry_date": "Mon, 30 Nov 2026 13:00:30 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1598,14 +1737,16 @@
       "http_status": 200,
       "final_url": "https://www.openwall.com/lists/oss-security/",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "LWN Security",
       "url": "https://lwn.net/headlines/security",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1618,7 +1759,8 @@
       "format": "feed",
       "entries": 29,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T12:00:00+00:00"
+      "first_entry_date": "2026-12-02T12:00:00+00:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1628,7 +1770,8 @@
       "final_url": "https://vuln.go.dev/index/vulns.json",
       "content_type": "application/json",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1637,7 +1780,8 @@
       "http_status": 200,
       "final_url": "https://mail.python.org/archives/list/security-announce@python.org/latest",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1647,7 +1791,8 @@
       "final_url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
       "content_type": "application/json",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1657,7 +1802,8 @@
       "final_url": "https://api.first.org/data/v1/epss?limit=1",
       "content_type": "application/json; charset=utf-8",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1667,7 +1813,8 @@
       "final_url": "https://haveibeenpwned.com/api/v3/breaches",
       "content_type": "application/json",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1677,7 +1824,8 @@
       "final_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1",
       "content_type": "application/json",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1686,7 +1834,8 @@
       "http_status": 200,
       "final_url": "https://osv.dev/",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1696,7 +1845,8 @@
       "final_url": "https://api.github.com/advisories?per_page=1",
       "content_type": "application/json; charset=utf-8",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1705,14 +1855,16 @@
       "http_status": 200,
       "final_url": "https://github.com/CVEProject/cvelistV5",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
       "name": "Vulnerability-Lookup",
       "url": "https://vulnerability.circl.lu/recent/atom",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -1721,7 +1873,8 @@
       "http_status": 200,
       "final_url": "https://github.com/cisagov/vulnrichment",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
@@ -1734,7 +1887,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 16:55:00 +0100"
+      "first_entry_date": "Tue, 01 Dec 2026 16:55:00 +0100",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -1747,28 +1901,32 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 16:55:00 +0100"
+      "first_entry_date": "Tue, 01 Dec 2026 16:55:00 +0100",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
       "name": "CERT Austria all",
       "url": "https://www.cert.at/en/tagesberichte/rss",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
       "name": "NCSC New Zealand",
       "url": "https://www.ncsc.govt.nz/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
       "name": "NCSC Finland",
       "url": "https://www.kyberturvallisuuskeskus.fi/en/feed/rss",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "CERT",
@@ -1781,7 +1939,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Thu, 19 Nov 2026 14:30:38 +0000"
+      "first_entry_date": "Thu, 19 Nov 2026 14:30:38 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "CERT",
@@ -1790,7 +1949,8 @@
       "http_status": 200,
       "final_url": "https://www.incibe.es/incibe-cert/alerta-temprana/avisos-seguridad/feed",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -1803,7 +1963,8 @@
       "format": "rss",
       "entries": 9,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 00:00:00 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Vendor",
@@ -1812,21 +1973,24 @@
       "http_status": 200,
       "final_url": "https://api.msrc.microsoft.com/update-guide/rss",
       "content_type": "application/rss+xml",
-      "result": "over_size_limit"
+      "result": "over_size_limit",
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
       "name": "Microsoft MSRC current blog",
       "url": "https://www.microsoft.com/en-us/msrc/blog/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
       "name": "Aqua Blog",
       "url": "https://www.aquasec.com/blog/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Vendor",
@@ -1839,7 +2003,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Wed, 02 Dec 2026 15:48:10 -0800"
+      "first_entry_date": "Wed, 02 Dec 2026 15:48:10 -0800",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1848,14 +2013,16 @@
       "http_status": 200,
       "final_url": "https://www.nccgroup.com/research/",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Synacktiv Publications",
       "url": "https://www.synacktiv.com/en/feed",
       "result": "http_error",
-      "http_status": 403
+      "http_status": 403,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1868,7 +2035,8 @@
       "format": "feed",
       "entries": 0,
       "image_metadata": false,
-      "first_entry_date": null
+      "first_entry_date": null,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1881,28 +2049,32 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 00:00:00 -0500"
+      "first_entry_date": "Tue, 01 Dec 2026 00:00:00 -0500",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Jamf Blog Feed",
       "url": "https://www.jamf.com/blog/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Jamf Resources",
       "url": "https://www.jamf.com/resources/rss/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Socket Blog Feed",
       "url": "https://socket.dev/blog/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1915,14 +2087,16 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 12:00:00 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 12:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "HackerOne Blog",
       "url": "https://www.hackerone.com/blog/feed",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1931,21 +2105,24 @@
       "http_status": 200,
       "final_url": "https://www.bugcrowd.com/",
       "content_type": "text/html; charset=UTF-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "SEKOIA",
       "url": "https://blog.sekoia.io/feed/",
       "result": "http_error",
-      "http_status": 403
+      "http_status": 403,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Orange Cyberdefense CERT",
       "url": "https://www.cert-orange-cyberdefense.com/feed/",
       "result": "network_error",
-      "error": "URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+      "error": "URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -1958,7 +2135,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Tue, 24 Nov 2026 15:38:34 +0000"
+      "first_entry_date": "Tue, 24 Nov 2026 15:38:34 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1971,7 +2149,8 @@
       "format": "rss",
       "entries": 375,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 08:38:19"
+      "first_entry_date": "Tue, 01 Dec 2026 08:38:19",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -1984,21 +2163,24 @@
       "format": "rss",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "Fri, 27 Nov 2026 11:00:00 GMT"
+      "first_entry_date": "Fri, 27 Nov 2026 11:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Doyensec",
       "url": "https://blog.doyensec.com/feed.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Cure53",
       "url": "https://cure53.de/feed.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2011,7 +2193,8 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": true,
-      "first_entry_date": "Wed, 18 Nov 2026 23:18:49 +0000"
+      "first_entry_date": "Wed, 18 Nov 2026 23:18:49 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -2024,7 +2207,8 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Mon, 23 Nov 2026 00:00:00 GMT"
+      "first_entry_date": "Mon, 23 Nov 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -2033,7 +2217,8 @@
       "http_status": 200,
       "final_url": "https://www.darktrace.com/forensic-acquisition-investigation",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2046,14 +2231,16 @@
       "format": "rss",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "Thu, 20 Aug 2026 20:09:55 +0000"
+      "first_entry_date": "Thu, 20 Aug 2026 20:09:55 +0000",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "ReliaQuest",
       "url": "https://www.reliaquest.com/blog/feed/",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2066,7 +2253,8 @@
       "format": "rss",
       "entries": 50,
       "image_metadata": true,
-      "first_entry_date": "Tue, 01 Dec 2026 00:00:00 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 00:00:00 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -2075,35 +2263,40 @@
       "http_status": 200,
       "final_url": "https://www.withsecure.com/en/resources-hub/w-labs/",
       "content_type": "text/html; charset=UTF-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "F-Secure",
       "url": "https://www.f-secure.com/en/articles/rss",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "ZeroFox",
       "url": "https://www.zerofox.com/blog/feed/",
       "result": "http_error",
-      "http_status": 403
+      "http_status": 403,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Abnormal Security",
       "url": "https://abnormal.ai/blog/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
       "name": "Push Security",
       "url": "https://pushsecurity.com/blog/rss.xml",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2116,14 +2309,16 @@
       "format": "rss",
       "entries": 100,
       "image_metadata": true,
-      "first_entry_date": "Wed, 02 Dec 2026 11:36:55 GMT"
+      "first_entry_date": "Wed, 02 Dec 2026 11:36:55 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Socket Security Research",
       "url": "https://socket.dev/blog/rss",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2136,7 +2331,8 @@
       "format": "feed",
       "entries": 15,
       "image_metadata": true,
-      "first_entry_date": "2026-12-01T00:00:00+01:00"
+      "first_entry_date": "2026-12-01T00:00:00+01:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
@@ -2145,7 +2341,8 @@
       "http_status": 200,
       "final_url": "https://calif.io/rss.xml",
       "content_type": "text/html; charset=utf-8",
-      "result": "web_page"
+      "result": "web_page",
+      "enabled_in_news_config": false
     },
     {
       "category": "Research",
@@ -2158,14 +2355,16 @@
       "format": "rss",
       "entries": 3,
       "image_metadata": false,
-      "first_entry_date": "Tue, 01 Dec 2026 17:10:09 GMT"
+      "first_entry_date": "Tue, 01 Dec 2026 17:10:09 GMT",
+      "enabled_in_news_config": true
     },
     {
       "category": "Research",
       "name": "Watchful Eye Mac",
       "url": "https://www.virusbulletin.com/rss/vbblog",
       "result": "http_error",
-      "http_status": 404
+      "http_status": 404,
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -2178,7 +2377,8 @@
       "format": "feed",
       "entries": 10,
       "image_metadata": false,
-      "first_entry_date": "2026-12-02T19:02:03.889102+00:00"
+      "first_entry_date": "2026-12-02T19:02:03.889102+00:00",
+      "enabled_in_news_config": true
     },
     {
       "category": "Structured",
@@ -2188,7 +2388,8 @@
       "final_url": "https://vulnerability.circl.lu/api/last",
       "content_type": "application/json",
       "result": "json_verified",
-      "format": "json"
+      "format": "json",
+      "enabled_in_news_config": false
     },
     {
       "category": "Structured",
@@ -2201,7 +2402,8 @@
       "format": "feed",
       "entries": 15,
       "image_metadata": false,
-      "first_entry_date": "2026-11-16T16:17:31.751246+00:00"
+      "first_entry_date": "2026-11-16T16:17:31.751246+00:00",
+      "enabled_in_news_config": true
     }
   ],
   "checked_completed_at_utc": "2026-12-02T19:04:42.571130+00:00",
@@ -2211,6 +2413,6 @@
     "first_entry_date is the date of the first returned item, not necessarily the newest; feeds may be unsorted.",
     "image_metadata indicates image-related markup only, not a verified usable or licensed cover image.",
     "Only public publisher endpoints were queried; no personal email, account, installed inventory or credentials were submitted.",
-    "No candidate was added to the production ingestion configuration."
+    "119 nonempty XML feeds are now enabled in configs/security-news.json; enabled does not assert current upstream availability."
   ]
 }
