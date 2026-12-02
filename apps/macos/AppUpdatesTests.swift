@@ -122,6 +122,21 @@ import zlib
         precondition(!checkableNews.supportsCheck(threat, platform: "linux"))
         precondition(!checkableNews.supportsCheck(threat, now: diagnosticTime.addingTimeInterval(7200)))
         precondition(!diagnosticPublication.supportsCheck(threat))
+        let editorial = try JSONDecoder().decode(ThreatArticle.self, from: Data("""
+        {"source":"fixture-news","id":"story","headline":"A plain headline","dek":"A short explanation","kind":"breach","publisher":"Fixture","published":"2026-12-01T00:00:00Z","subjects":[{"kind":"application_prefix","value":"com.fixture."}],"manual_checks":[{"label":"Version","command":"fixture --version"}]}
+        """.utf8))
+        precondition(editorial.headline == "A plain headline" && editorial.dek == "A short explanation")
+        precondition(editorial.categoryTitle == "Data breach")
+        precondition(editorial.manual_checks?.first?.command == "fixture --version")
+        precondition(!editorial.related(to: threatDevice.report))
+        precondition(!checkableNews.supportsCheck(editorial), "A manual command must not create an automatic check")
+        var relatedReportJSON = try JSONSerialization.jsonObject(with: threatReportData) as! [String: Any]
+        var relatedInventory = relatedReportJSON["inventory"] as! [String: Any]
+        relatedInventory["applications"] = [["identifier": "com.fixture.Editor", "name": "Anything", "version": "1.0"]]
+        relatedReportJSON["inventory"] = relatedInventory
+        let relatedReport: Report = try Wire.decode(JSONSerialization.data(withJSONObject: relatedReportJSON))
+        precondition(editorial.related(to: relatedReport), "Relevance must use signed selectors, not device-specific names")
+        print("PASS: editorial headlines, breach stories, exact local relevance and copy-only commands")
         print("PASS: news checks appear only for an unambiguous supported signed recipe, correct identity/platform and live publication")
         let workerStart = Date()
         do {

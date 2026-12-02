@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Versioned source facts. These contain no commands, host identities or executable recipes.
+// Versioned news and source facts. Manual commands are display/copy only, never executable policy.
 struct ThreatPublication: Decodable {
     let revision: Int64
     let created_at, expires_at: String
@@ -31,6 +31,26 @@ struct ThreatCatalog: Decodable {
 }
 struct ThreatArticle: Decodable, Identifiable {
     let source, idValue: String
+    var headline, dek, kind, publisher, published, advice: String?
+    var subjects: [Subject]?
+    var manual_checks: [ManualCheck]?
+    struct Subject: Decodable { let kind, value: String }
+    struct ManualCheck: Decodable { let label, command: String }
+    var categoryTitle: String {
+        switch kind { case "attack": return "Attack"; case "breach": return "Data breach"; case "vulnerability": return "Security update"; case "research": return "Research"; default: return "News" }
+    }
+    func related(to report: Report) -> Bool {
+        (subjects ?? []).contains { subject in
+            switch subject.kind {
+            case "application_id": return report.inventory.applications.contains { $0.identifier == subject.value }
+            case "application_prefix": return subject.value.hasSuffix(".") && report.inventory.applications.contains { $0.identifier.hasPrefix(subject.value) }
+            case "package": return report.inventory.packages.contains { $0.name == subject.value }
+            case "os": return report.inventory.host.os == subject.value || (report.inventory.containers ?? []).contains { $0.os == subject.value }
+            case "distribution": return report.inventory.host.release?["ID"] == subject.value || (report.inventory.containers ?? []).contains { $0.release?["ID"] == subject.value }
+            default: return false
+            }
+        }
+    }
     let aliases: [String]?
     let summary, severity, modified: String?
     let known_exploited: Bool?
@@ -39,6 +59,7 @@ struct ThreatArticle: Decodable, Identifiable {
     var identities: Set<String> { Set([idValue] + (aliases ?? [])) }
     enum CodingKeys: String, CodingKey {
         case source, idValue = "id", aliases, summary, severity, modified, known_exploited, references
+        case headline, dek, kind, publisher, published, advice, subjects, manual_checks
     }
 }
 
@@ -116,47 +137,42 @@ struct ThreatEvidenceIndex {
 struct ThreatsPage: View {
     @ObservedObject var model: WardModel
     let openDevice: (String) -> Void
-    @AppStorage("ward.news.relatedOnly") private var relatedOnly = false
+    @State private var filter = "all"
+    @State private var copiedCommand = ""
     @State private var search = ""
     @State private var reading: ThreatArticle?
     private var devices: [Device] {
         model.devices.filter { device in device.id == "local" || model.servers.contains(where: { $0.id == device.id }) }
     }
-    private var articles: [ThreatArticle] { model.threatPublication?.catalog?.items ?? [] }
+    // Raw CVE records remain in Findings, not in the editorial news feed.
+    private var articles: [ThreatArticle] { (model.threatPublication?.catalog?.items ?? []).filter { $0.headline?.isEmpty == false } }
+    private func related(_ item: ThreatArticle, index: ThreatEvidenceIndex) -> Bool {
+        !index.observations(for: item).isEmpty || devices.contains { item.related(to: $0.report) }
+    }
     private func clean(_ text: String) -> String {
         text.replacingOccurrences(of: "`", with: "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
-    private func shortened(_ text: String, limit: Int) -> String {
-        guard text.count > limit else { return text }
-        let prefix = String(text.prefix(limit))
-        return (prefix.lastIndex(of: " ").map { String(prefix[..<$0]) } ?? prefix) + "…"
+    private func headline(_ item: ThreatArticle) -> String { item.headline ?? "Security news" }
+    private func excerpt(_ item: ThreatArticle) -> String { item.dek ?? "" }
+    private func tint(_ item: ThreatArticle) -> Color {
+        switch item.kind { case "attack": return .orange; case "breach": return .pink; case "vulnerability": return .indigo; default: return .teal }
     }
-    private func headline(_ item: ThreatArticle) -> String {
-        guard let summary = item.summary, !summary.isEmpty else { return item.idValue }
-        return shortened(clean(summary).components(separatedBy: ". ").first ?? clean(summary), limit: 180)
-    }
-    private func excerpt(_ item: ThreatArticle) -> String {
-        let text = clean(item.summary ?? "")
-        let sentences = text.components(separatedBy: ". ")
-        let rest = sentences.count > 1 ? sentences.dropFirst().joined(separator: ". ") : text
-        return shortened(rest, limit: 240)
-    }
-    private func tint(_ item: ThreatArticle) -> Color { item.known_exploited == true ? .pink : .indigo }
     private func result(_ item: ThreatArticle) -> ThreatDiagnosticResult? {
         model.diagnosticResults.first { $0.source == item.source && $0.advisory_id == item.idValue }
     }
     var body: some View {
         let index = ThreatEvidenceIndex(devices: devices)
         let filtered = articles.filter { item in
-            (!relatedOnly || !index.observations(for: item).isEmpty) &&
-            (search.isEmpty || [item.idValue, item.summary ?? "", item.source].joined(separator: " ").localizedCaseInsensitiveContains(search))
+            (filter != "related" || related(item, index: index)) &&
+            (filter != "checkable" || model.threatPublication?.supportsCheck(item) == true) &&
+            (search.isEmpty || [item.headline ?? "", item.dek ?? "", item.idValue, item.summary ?? "", item.publisher ?? item.source].joined(separator: " ").localizedCaseInsensitiveContains(search))
         }
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Security news").font(.largeTitle.bold())
-                        Text("The latest advisories. What matters to you, highlighted.").foregroundStyle(.secondary)
+                        Text("Attacks, data breaches and security updates. Stories related to your devices are highlighted.").foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button {
@@ -174,9 +190,12 @@ struct ThreatsPage: View {
                 }.padding(24).frame(maxWidth: .infinity, alignment: .leading).wardBanner(tint: .indigo)
                 HStack(spacing: 14) {
                     TextField("Search news", text: $search).textFieldStyle(.roundedBorder)
-                    Menu { Toggle("Only related to my devices", isOn: $relatedOnly) } label: {
-                        Label(relatedOnly ? "For my devices" : "All news", systemImage: "line.3.horizontal.decrease")
-                    }.menuStyle(.borderlessButton).fixedSize()
+                }
+                HStack(spacing: 10) {
+                    newsFilter("All news", value: "all")
+                    newsFilter("For my devices", value: "related")
+                    newsFilter("Ready to check", value: "checkable", count: articles.filter { model.threatPublication?.supportsCheck($0) == true }.count)
+                    Spacer()
                 }
                 if !model.threatFeedIssue.isEmpty {
                     Label("News could not be refreshed. Try again shortly.", systemImage: "info.circle")
@@ -184,10 +203,10 @@ struct ThreatsPage: View {
                 }
                 if filtered.isEmpty {
                     ContentUnavailableView("No stories to show", systemImage: "newspaper",
-                        description: Text(relatedOnly ? "Try All news to see the rest of the feed." : "Refresh the feed or try a different search."))
+                        description: Text(filter == "checkable" ? "No supported checks in the current feed. Other stories are still available in All news." : "Try All news, refresh the feed or change the search."))
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
-                    ForEach(filtered) { item in newsCard(item, related: !index.observations(for: item).isEmpty) }
+                    ForEach(filtered) { item in newsCard(item, related: related(item, index: index)) }
                 }
             }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -195,38 +214,37 @@ struct ThreatsPage: View {
         .onChange(of: model.busy) { _, busy in if !busy { Task { await model.refreshThreats() } } }
         .sheet(item: $reading) { item in story(item, observations: index.observations(for: item)) }
     }
+    private func newsFilter(_ title: String, value: String, count: Int? = nil) -> some View {
+        Button { filter = value } label: {
+            HStack(spacing: 6) {
+                if value == "checkable" { Image(systemName: "checkmark.shield") }
+                Text(title)
+                if let count { Text(count.formatted()).foregroundStyle(.secondary) }
+            }.font(.callout.weight(.semibold)).padding(.horizontal, 14).padding(.vertical, 8)
+                .background(filter == value ? Color.indigo.opacity(0.55) : Color.primary.opacity(0.08), in: Capsule())
+        }.buttonStyle(.plain)
+    }
     private func cover(_ item: ThreatArticle, related: Bool) -> some View {
-        LinearGradient(colors: [tint(item).opacity(0.55), .purple.opacity(0.22), .black.opacity(0.12)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-        .frame(height: 126)
-        .overlay(alignment: .bottomLeading) {
-            ZStack(alignment: .bottomLeading) {
-            Circle().strokeBorder(.white.opacity(0.09), lineWidth: 18).frame(width: 160, height: 160).offset(x: 200, y: -25)
-            Circle().strokeBorder(.white.opacity(0.07), lineWidth: 1).frame(width: 220, height: 220).offset(x: 170, y: -55)
-            Image(systemName: item.known_exploited == true ? "waveform.path.ecg" : "newspaper")
-                .font(.system(size: 40, weight: .light)).foregroundStyle(.white.opacity(0.8)).padding(20)
-            VStack {
-                HStack {
-                    Text(item.known_exploited == true ? "ATTACK REPORT" : "SECURITY ADVISORY")
-                        .font(.caption2.weight(.bold)).tracking(1.2).foregroundStyle(.white.opacity(0.8))
+        LinearGradient(colors: [tint(item).opacity(0.55), .purple.opacity(0.15)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .frame(height: 88)
+            .overlay {
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(item.categoryTitle.uppercased()).font(.caption.weight(.bold)).tracking(1)
+                        if related { Label("Related to your devices", systemImage: "sparkle").font(.caption) }
+                    }
                     Spacer()
-                }
-                Spacer()
-                if related {
-                    HStack { Spacer(); Label("Related to you", systemImage: "sparkle")
-                        .font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(.black.opacity(0.22), in: Capsule()).foregroundStyle(.white) }
-                }
-            }.padding(16)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.clipped()
+                    Image(systemName: item.kind == "attack" ? "bolt.shield" : item.kind == "breach" ? "lock.open" : item.kind == "vulnerability" ? "shield.lefthalf.filled" : "newspaper")
+                        .font(.system(size: 32, weight: .light)).foregroundStyle(.white.opacity(0.65))
+                }.padding(18).foregroundStyle(.white.opacity(0.9))
+            }
     }
     private func byline(_ item: ThreatArticle) -> some View {
         HStack(spacing: 8) {
-            Text(item.source).font(.caption.weight(.semibold))
+            Text(item.publisher ?? item.source).font(.caption.weight(.semibold))
             Spacer()
-            if let modified = item.modified, let date = ThreatPublication.date(modified) {
-                Text("Updated " + date.formatted(date: .abbreviated, time: .omitted)).font(.caption)
+            if let published = item.published ?? item.modified, let date = ThreatPublication.date(published) {
+                Text(date.formatted(date: .abbreviated, time: .omitted)).font(.caption)
             }
         }.foregroundStyle(.secondary)
     }
@@ -273,9 +291,34 @@ struct ThreatsPage: View {
                     Text(headline(item)).font(.title2.weight(.semibold)).textSelection(.enabled)
                     Text(clean(item.summary ?? "Description not supplied by this source."))
                         .font(.body).lineSpacing(5).textSelection(.enabled)
-                    if !observations.isEmpty {
-                        Label("This story may relate to software in your device reports.", systemImage: "sparkle")
+                    if !observations.isEmpty || devices.contains(where: { item.related(to: $0.report) }) {
+                        Label("Your reports mention related software. This does not confirm that your device is affected.", systemImage: "sparkle")
                             .font(.callout).foregroundStyle(.secondary)
+                    }
+                    if let advice = item.advice, !advice.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("What to do").font(.headline)
+                            Text(advice).font(.body).textSelection(.enabled)
+                        }
+                    }
+                    if let checks = item.manual_checks, !checks.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Manual checks").font(.headline)
+                            ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack {
+                                        Text(check.label).font(.callout.weight(.medium))
+                                        Spacer()
+                                        Button(copiedCommand == check.command ? "Copied" : "Copy") {
+                                            NSPasteboard.general.clearContents()
+                                            NSPasteboard.general.setString(check.command, forType: .string)
+                                            copiedCommand = check.command
+                                        }.wardGlassButton()
+                                    }
+                                    Text(check.command).font(.callout.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                                }.padding(12).frame(maxWidth: .infinity, alignment: .leading).wardGlass(radius: 12)
+                            }
+                        }
                     }
                     ForEach(Array((item.references ?? []).prefix(3).enumerated()), id: \.offset) { _, value in
                         if let url = URL(string: value), url.scheme == "https", url.user == nil {
