@@ -2770,7 +2770,7 @@ struct Dashboard: View {
                     ContentUnavailableView("Ready to scan", systemImage: "laptopcomputer.and.arrow.down",
                                            description: Text("Scan this Mac or import a server’s report.json."))
                 }
-                if model.busy {
+                if model.busy && model.checkingThreatID == nil {
                     ActivityStatus(activity: model.activity, visible: true)
                         .padding(.horizontal, showsLocalMac ? 24 : 0)
                 }

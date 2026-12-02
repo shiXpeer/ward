@@ -41,6 +41,7 @@ struct ThreatCatalog: Decodable {
 struct ThreatArticle: Decodable, Identifiable {
     let source, idValue: String
     var image: NewsImageDescriptor?
+    var products: [NewsProduct]?
     var headline, dek, kind, publisher, published, advice: String?
     var subjects: [Subject]?
     var manual_checks: [ManualCheck]?
@@ -50,7 +51,7 @@ struct ThreatArticle: Decodable, Identifiable {
         switch kind { case "attack": return "Attack"; case "breach": return "Data breach"; case "vulnerability": return "Security update"; case "research": return "Research"; default: return "News" }
     }
     func related(to report: Report) -> Bool {
-        (subjects ?? []).contains { subject in
+        ((subjects ?? []) + (products ?? []).flatMap { $0.subjects ?? [] }).contains { subject in
             switch subject.kind {
             case "application_id": return report.inventory.applications.contains { $0.identifier == subject.value }
             case "application_prefix": return subject.value.hasSuffix(".") && report.inventory.applications.contains { $0.identifier.hasPrefix(subject.value) }
@@ -69,7 +70,7 @@ struct ThreatArticle: Decodable, Identifiable {
     var identities: Set<String> { Set([idValue] + (aliases ?? [])) }
     enum CodingKeys: String, CodingKey {
         case source, idValue = "id", aliases, summary, severity, modified, known_exploited, references
-        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image
+        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image, products
     }
 }
 
@@ -270,6 +271,7 @@ struct ThreatsPage: View {
             cover(item, related: related)
             VStack(alignment: .leading, spacing: 12) {
                 byline(item)
+                NewsProductsView(item: item, devices: devices, expanded: false)
                 Text(headline(item)).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
                         .lineLimit(3).frame(maxWidth: .infinity, minHeight: 78, maxHeight: 78, alignment: .topLeading)
                         .contentShape(Rectangle())
@@ -386,6 +388,7 @@ private struct NewsStoryView: View {
     }
     private func storyContent(wide: Bool) -> some View {
         VStack(alignment: .leading, spacing: 22) {
+            NewsProductsView(item: item, devices: model.devices.filter { device in device.id == "local" || model.servers.contains(where: { $0.id == device.id }) }, expanded: true)
             if let dek = item.dek {
                 Text(dek).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -457,6 +460,8 @@ private struct NewsStoryView: View {
 private struct NewsCheckPanel: View {
     @ObservedObject var model: WardModel
     let item: ThreatArticle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var animateCheck = false
     private var checking: Bool { model.checkingThreatID == item.id }
     private var saved: ThreatDiagnosticResult? { model.diagnosticResults.first { $0.id == item.id } }
     private var current: Bool {
@@ -497,46 +502,62 @@ private struct NewsCheckPanel: View {
             Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
                 .font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(.indigo)
             Text("Check this issue on your Mac").font(.title3.weight(.semibold))
-            Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.").font(.callout).foregroundStyle(.secondary)
-            if checking {
-                Button("Cancel check", role: .destructive) { model.cancelThreatCheck() }.wardGlassButton().wardPointer()
-            } else {
-                Button { Task { await model.checkThreat(item) } } label: {
-                    Label(saved == nil ? "Start check" : "Check again", systemImage: "play.fill")
-                        .font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .foregroundStyle(.white).background(Color.indigo, in: RoundedRectangle(cornerRadius: 12))
-                }.buttonStyle(.plain).wardPointer()
-                    .disabled(model.busy || model.checkingAppVersions || model.loadingThreats)
-            }
+            Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.")
+                .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 40, alignment: .topLeading)
+            Button {
+                if checking { model.cancelThreatCheck() }
+                else { Task { await model.checkThreat(item) } }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: checking ? "arrow.triangle.2.circlepath" : "play.fill")
+                        .rotationEffect(.degrees(checking && animateCheck ? 360 : 0))
+                        .animation(checking && !reduceMotion ? .linear(duration: 1.4).repeatForever(autoreverses: false) : .default, value: animateCheck)
+                        .id(checking)
+                    Text(checking ? "Cancel check" : (saved == nil ? "Start check" : "Check again"))
+                }.font(.body.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .foregroundStyle(.white).background(Color.indigo, in: RoundedRectangle(cornerRadius: 12))
+            }.buttonStyle(.plain).wardPointer()
+                .disabled(!checking && (model.busy || model.checkingAppVersions || model.loadingThreats))
             Text(checking || (current && saved != nil) ? "Check activity" : "What Ward will do").font(.headline)
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(plan, id: \.id) { step in
                     let status = state(step.id)
                     HStack(alignment: .top, spacing: 10) {
-                        if status == "running" { ProgressView().controlSize(.small).frame(width: 18, height: 18) }
-                        else { Image(systemName: symbol(status)).foregroundStyle(tint(status)).frame(width: 18, height: 18) }
+                        Image(systemName: status == "running" ? "arrow.triangle.2.circlepath" : symbol(status))
+                            .foregroundStyle(status == "running" ? Color.indigo : tint(status)).frame(width: 18, height: 18)
+                            .rotationEffect(.degrees(status == "running" && animateCheck ? 360 : 0))
+                            .animation(status == "running" && !reduceMotion ? .linear(duration: 1.4).repeatForever(autoreverses: false) : .easeOut(duration: 0.2), value: animateCheck)
+                            .animation(status == "running" && !reduceMotion ? .linear(duration: 1.4).repeatForever(autoreverses: false) : .easeOut(duration: 0.2), value: status)
+                            .contentTransition(.symbolEffect(.replace))
+                            .id(status)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(ThreatCheckEvent.title(step.kind)).font(.callout.weight(.medium))
-                            if status != "pending" {
-                                Text(status == "skipped" ? "Not needed or not run in this check" : ThreatCheckEvent.outcome(status)).font(.caption).foregroundStyle(tint(status))
-                            }
+                            Text(status == "pending" ? "Waiting" : status == "skipped" ? "Not needed or not run in this check" : ThreatCheckEvent.outcome(status))
+                                .font(.caption).foregroundStyle(tint(status)).lineLimit(2)
+                                .frame(height: 26, alignment: .topLeading).opacity(status == "pending" ? 0 : 1)
                         }
-                    }.frame(minHeight: 40, alignment: .top)
+                    }.frame(height: 48, alignment: .top)
                 }
             }
-            if checking {
-                ProgressView(value: Double(plan.filter { !["pending", "running"].contains(state($0.id)) }.count), total: Double(max(1, plan.count))).controlSize(.small)
-            }
-            if !checking, let saved {
-                Divider()
-                Label(saved.title, systemImage: current ? symbol(saved.status) : "clock.arrow.circlepath").font(.headline).foregroundStyle(current ? tint(saved.status) : .orange)
-                Text(current ? saved.plainSummary : "Previous result. Run again for the current database and software.").font(.callout).foregroundStyle(.secondary)
-                if let date = saved.finished { Text(date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary) }
-            }
+            Divider()
+            VStack(alignment: .leading, spacing: 10) {
+                if checking {
+                    Label("Checking this Mac", systemImage: "waveform.path.ecg").foregroundStyle(.indigo)
+                        .symbolEffect(.variableColor, options: .repeating, isActive: !reduceMotion)
+                    Text("The steps above update as each observation finishes.").font(.callout).foregroundStyle(.secondary)
+                } else if let saved {
+                    Label(saved.title, systemImage: current ? symbol(saved.status) : "clock.arrow.circlepath").foregroundStyle(current ? tint(saved.status) : .orange)
+                    Text(current ? saved.plainSummary : "Previous result. Run again for the current database and software.").font(.callout).foregroundStyle(.secondary)
+                    if let date = saved.finished { Text(date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary) }
+                } else {
+                    Label("Ready to check", systemImage: "checkmark.shield").foregroundStyle(.secondary)
+                    Text("Start when you are ready. Results will appear here.").font(.callout).foregroundStyle(.secondary)
+                }
+            }.font(.headline).frame(height: 100, alignment: .topLeading)
             if model.diagnosticRunID == item.id && !model.diagnosticIssue.isEmpty {
                 Label(model.diagnosticIssue, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.orange)
             }
-            if let saved, !checking {
+            if let saved {
                 DisclosureGroup("Technical details") {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(saved.evidence.enumerated()), id: \.offset) { _, evidence in
@@ -544,10 +565,152 @@ private struct NewsCheckPanel: View {
                         }
                         Text("Only the listed conditions were checked. This does not investigate past attacks.").font(.caption).foregroundStyle(.secondary)
                     }.padding(.top, 8)
-                }.font(.callout)
-            }
+                }.font(.callout).disabled(checking)
+            } else { Color.clear.frame(height: 22).accessibilityHidden(true) }
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading).wardGlass(radius: 18)
             .background(.indigo.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
-            .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.indigo.opacity(0.45)) }
+            .overlay {
+                RoundedRectangle(cornerRadius: 18).strokeBorder(.indigo.opacity(checking && animateCheck ? 0.9 : 0.45), lineWidth: 1)
+                    .shadow(color: .indigo.opacity(checking && animateCheck ? 0.25 : 0), radius: 8)
+                    .animation(checking && !reduceMotion ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true) : .default, value: animateCheck)
+                    .id(checking)
+            }
+            .onChange(of: checking, initial: true) { _, value in animateCheck = value && !reduceMotion }
+    }
+}
+
+struct NewsProduct: Decodable {
+    let name, kind: String
+    var subjects: [ThreatArticle.Subject]?
+}
+struct NewsProductTarget: Identifiable {
+    let id, name, kind: String
+    var applicationID: String?
+    var device: String?
+    var symbol: String {
+        switch kind { case "application": return "app.fill"; case "os": return "desktopcomputer"; case "package": return "shippingbox.fill"; case "service": return "network"; case "container": return "shippingbox"; case "platform": return "globe"; default: return "shield" }
+    }
+}
+
+extension ThreatArticle {
+    var productTargets: [NewsProductTarget] {
+        let named = (products ?? []).map { NewsProductTarget(id: "product:" + $0.name, name: $0.name, kind: $0.kind,
+            applicationID: $0.subjects?.first(where: { $0.kind == "application_id" })?.value) }
+        if !named.isEmpty { return named }
+        var seen = Set<String>()
+        return (subjects ?? []).compactMap { subject -> NewsProductTarget? in
+            guard seen.insert(subject.kind + subject.value).inserted else { return nil }
+            switch subject.kind {
+            case "package": return NewsProductTarget(id: subject.kind + subject.value, name: subject.value, kind: "package")
+            case "os", "distribution": return NewsProductTarget(id: subject.kind + subject.value, name: subject.value == "darwin" ? "macOS" : subject.value.capitalized, kind: "os")
+            default: return nil
+            }
+        }
+    }
+    func presentProducts(devices: [Device]) -> [NewsProductTarget] {
+        let selectors = (subjects ?? []) + (products ?? []).flatMap { $0.subjects ?? [] }
+        var seen = Set<String>(), found: [NewsProductTarget] = []
+        for device in devices {
+            let inventory = device.report.inventory
+            let deviceName = device.id == "local" ? "This Mac" : device.name
+            for selector in selectors {
+                switch selector.kind {
+                case "application_id", "application_prefix":
+                    for app in inventory.applications where selector.kind == "application_id" ? app.identifier == selector.value : selector.value.hasSuffix(".") && app.identifier.hasPrefix(selector.value) {
+                        let key = device.id + ":app:" + app.identifier
+                        if seen.insert(key).inserted { found.append(NewsProductTarget(id: key, name: app.name, kind: "application", applicationID: device.id == "local" ? app.identifier : nil, device: deviceName)) }
+                    }
+                case "package":
+                    if inventory.packages.contains(where: { $0.name == selector.value }) {
+                        let key = device.id + ":package:" + selector.value
+                        if seen.insert(key).inserted { found.append(NewsProductTarget(id: key, name: selector.value, kind: "package", device: deviceName)) }
+                    }
+                case "os", "distribution":
+                    if selector.kind == "os" ? inventory.host.os == selector.value : inventory.host.release?["ID"] == selector.value {
+                        let key = device.id + ":os"
+                        if seen.insert(key).inserted { found.append(NewsProductTarget(id: key, name: inventory.host.release?["NAME"] ?? (selector.value == "darwin" ? "macOS" : selector.value.capitalized), kind: "os", device: deviceName)) }
+                    }
+                    for container in inventory.containers ?? [] {
+                        if selector.kind == "os" ? container.os == selector.value : container.release?["ID"] == selector.value {
+                            let key = device.id + ":container:" + (container.id ?? container.name)
+                            if seen.insert(key).inserted { found.append(NewsProductTarget(id: key, name: container.system, kind: "container", device: deviceName + " · " + container.name)) }
+                        }
+                    }
+                default: break
+                }
+            }
+        }
+        return found
+    }
+}
+
+@MainActor private enum NewsProductIcons {
+    static let cache = NSCache<NSString, NSImage>()
+    static func icon(_ identifier: String?) -> NSImage? {
+        guard let identifier, !identifier.isEmpty else { return nil }
+        if let image = cache.object(forKey: identifier as NSString) { return image }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) else { return nil }
+        let image = NSWorkspace.shared.icon(forFile: url.path)
+        cache.setObject(image, forKey: identifier as NSString)
+        return image
+    }
+}
+private struct NewsProductsView: View {
+    let item: ThreatArticle
+    let devices: [Device]
+    let expanded: Bool
+    private var targets: [NewsProductTarget] {
+        let products = item.productTargets
+        return products.isEmpty ? [NewsProductTarget(id: "general", name: "Not tagged yet", kind: "general")] : products
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("About").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            if expanded {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 8) {
+                    ForEach(targets) { target in chip(target) }
+                }
+                let present = item.presentProducts(devices: devices)
+                if !present.isEmpty {
+                    Text("In your device reports").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.top, 4)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), alignment: .leading)], alignment: .leading, spacing: 8) {
+                        ForEach(present) { target in chip(target) }
+                    }
+                }
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(Array(targets.prefix(2))) { target in chip(target) }
+                    if targets.count > 2 { Text("+\(targets.count - 2)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                    Spacer(minLength: 0)
+                }.frame(height: 30)
+            }
+        }
+    }
+    private func applicationIcon(_ target: NewsProductTarget) -> NSImage? {
+        if let icon = NewsProductIcons.icon(target.applicationID) { return icon }
+        guard target.kind == "application", target.device == nil,
+              let product = item.products?.first(where: { $0.name == target.name }),
+              let selectors = product.subjects,
+              let local = devices.first(where: { $0.id == "local" }) else { return nil }
+        for app in local.report.inventory.applications {
+            if selectors.contains(where: { $0.kind == "application_id" ? $0.value == app.identifier : $0.kind == "application_prefix" && $0.value.hasSuffix(".") && app.identifier.hasPrefix($0.value) }),
+               let icon = NewsProductIcons.icon(app.identifier) { return icon }
+        }
+        return nil
+    }
+    private func chip(_ target: NewsProductTarget) -> some View {
+        HStack(spacing: 7) {
+            if let icon = applicationIcon(target) {
+                Image(nsImage: icon).resizable().frame(width: expanded ? 25 : 20, height: expanded ? 25 : 20)
+            } else {
+                Image(systemName: target.symbol).font(.system(size: expanded ? 18 : 14)).foregroundStyle(.indigo).frame(width: expanded ? 25 : 20)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(target.name).font(.caption.weight(.semibold)).lineLimit(expanded ? 2 : 1)
+                if let device = target.device { Text(device).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+            }
+        }.padding(.horizontal, 9).padding(.vertical, expanded ? 9 : 6)
+            .background(.indigo.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.indigo.opacity(0.2)) }
     }
 }

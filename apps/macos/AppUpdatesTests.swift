@@ -136,6 +136,17 @@ import zlib
         relatedReportJSON["inventory"] = relatedInventory
         let relatedReport: Report = try Wire.decode(JSONSerialization.data(withJSONObject: relatedReportJSON))
         precondition(editorial.related(to: relatedReport), "Relevance must use signed selectors, not device-specific names")
+        let productNews = try JSONDecoder().decode(ThreatArticle.self, from: Data("""
+        {"source":"fixture-news","id":"products","products":[{"name":"Fixture tools","kind":"application","subjects":[{"kind":"application_prefix","value":"com.fixture."}]}]}
+        """.utf8))
+        let localProductDevice = Device(id: "local", name: "Fixture Mac", report: relatedReport)
+        precondition(productNews.productTargets.first?.name == "Fixture tools")
+        precondition(productNews.presentProducts(devices: [localProductDevice]).first?.applicationID == "com.fixture.Editor")
+        precondition(productNews.presentProducts(devices: [localProductDevice]).first?.device == "This Mac")
+        precondition(productNews.presentProducts(devices: [threatDevice]).isEmpty)
+        precondition(productNews.related(to: relatedReport))
+        precondition(!ThreatAssessment.matches(productNews, finding: threatFinding("CVE-2026-1234", source: "other")), "An editorial product tag cannot create a vulnerability match")
+        print("PASS: signed product names, local application identities and editorial relevance stay separate from vulnerability evidence")
         print("PASS: editorial headlines, breach stories, exact local relevance and copy-only commands")
         print("PASS: news checks appear only for an unambiguous supported signed recipe, correct identity/platform and live publication")
         let liveStep = "{\"type\":\"step\",\"id\":\"inventory\",\"kind\":\"inventory\",\"status\":\"running\"}"

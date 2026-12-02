@@ -160,3 +160,19 @@ or a risk condition absent; orange is a present risk factor, uncertainty or revi
 red denotes matching issue conditions or an explicitly failed step. Missing and
 skipped checks never become green success, and source/recipe/software freshness still
 invalidates historical results. Interrupted streams without a final result are errors.
+
+News can carry multiple named `products` with a typed role (application, OS, package,
+service, platform) and optional presence selectors. Publisher-configured product
+aliases tag news titles/briefs at word boundaries; these are editorial associations,
+not vulnerability matching or diagnostic policy. The client presents About chips on
+cards and articles and resolves exact app bundle IDs/families, packages, host systems
+and container systems against device reports. Local app icons come from Launch
+Services; absent/remote icons use type-specific symbols. No vendor icon service or
+inventory upload is used. Missing mappings display Not tagged yet, not a guessed
+product. New mappings require data publication, not a client rebuild.
+
+Manual checks keep all status inside the existing check panel. The same primary
+button becomes the spinning cancel action; observation icons transition as real events
+arrive. The outer activity footer is suppressed for threat checks. Row, button and
+result slots preserve their geometry, and reduced-motion preferences disable looping
+animation. No animation invents completed observations or a safety verdict.
