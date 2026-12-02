@@ -80,4 +80,28 @@ func TestSignedThreatCatalogPreservesIdentityAndRejectsTamper(t *testing.T) {
 	if err != nil || got.Threats != nil {
 		t.Fatal("legacy publication rejected", err)
 	}
+	editorial := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{{
+		Source: "incident-source", ID: "incident-one", Headline: "A clear breach headline", Dek: "A brief explanation", Summary: "Source-backed context", Kind: "breach", Publisher: "Fixture newsroom", Published: "2026-12-01T00:00:00Z", References: []string{"https://example.test/incident"},
+	}}}
+	_, err = ExportWithNews(ctx, out, s, key, "", time.Hour, now.Add(time.Second), editorial, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err = os.ReadFile(filepath.Join(out, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, err = snapshot.Verify(raw, pub, now.Add(time.Second))
+	if err != nil || len(verified.Threats.Items) != 1 || verified.Threats.Items[0].Headline != "A clear breach headline" {
+		t.Fatal("news must replace CVE selection within authenticated publication", err)
+	}
+	json.Unmarshal(raw, &env)
+	json.Unmarshal(env.Payload, &changed)
+	changed.Threats.Items[0].Headline = "Forged headline"
+	env.Payload, _ = json.Marshal(changed)
+	forged, _ = json.Marshal(env)
+	if _, err = snapshot.Verify(forged, pub, now.Add(time.Second)); err == nil {
+		t.Fatal("unsigned news rewrite accepted")
+	}
+
 }

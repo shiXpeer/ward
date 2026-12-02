@@ -68,10 +68,89 @@
               "maxLength": 1024,
               "pattern": "^https://"
             }
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "dek": {
+            "type": "string",
+            "maxLength": 360
+          },
+          "publisher": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "advice": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "kind": {
+            "enum": [
+              "vulnerability",
+              "attack",
+              "breach",
+              "research",
+              "news"
+            ]
+          },
+          "published": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subjects": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "value"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "application_id",
+                    "application_prefix",
+                    "package",
+                    "os",
+                    "distribution"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              }
+            }
+          },
+          "manual_checks": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "label",
+                "command"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "command": {
+                  "type": "string",
+                  "maxLength": 512
+                }
+              }
+            }
           }
         }
       }
     }
   },
-  "$comment": "Runtime enforces byte bounds (256 KiB catalog), HTTPS links without credentials, unique source/ID pairs and RFC3339 timestamps. This catalog carries source facts only; it is not a diagnostic recipe or a complete news service."
+  "$comment": "Backward-compatible signed news fields. Legacy scope is retained so old agents can still update rules. News uses distinct headlines/briefs, publication dates and source links. Subject selectors are exact inventory associations, not vulnerability verdicts. Manual commands are display/copy only; recipes remain a separate reviewed typed policy."
 }

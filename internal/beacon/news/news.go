@@ -1,0 +1,292 @@
+// Package news prepares bounded news metadata on Beacon. No device inventory is
+// sent upstream. Feed text is never converted into diagnostic recipes.
+package news
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"html"
+	"io"
+	"net/http"
+	"os"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"shixpeer.com/ward/internal/netpolicy"
+	"shixpeer.com/ward/internal/snapshot"
+)
+
+type Config struct {
+	Version int                   `json:"version"`
+	Stories []snapshot.ThreatItem `json:"stories"`
+	Feeds   []Feed                `json:"feeds,omitempty"`
+}
+type Feed struct {
+	ID        string   `json:"id"`
+	Publisher string   `json:"publisher"`
+	URL       string   `json:"url"`
+	Hosts     []string `json:"hosts"`
+	// Only publisher supplied category tags classify automatic news; no guessed CVE or product joins.
+	Categories map[string]string `json:"categories,omitempty"`
+	Topics     []Topic           `json:"topics,omitempty"`
+}
+type Topic struct {
+	Kind  string   `json:"kind"`
+	Terms []string `json:"terms"`
+}
+
+// Load returns a reviewed core plus current RSS/Atom headlines. Failed sources
+// are reported separately; they cannot cancel a valid core or become empty success.
+func Load(ctx context.Context, file string, now time.Time) (*snapshot.ThreatCatalog, []string, error) {
+	if file == "" {
+		return nil, nil, nil
+	}
+	f, e := os.Open(file)
+	if e != nil {
+		return nil, nil, e
+	}
+	defer f.Close()
+	raw, e := io.ReadAll(io.LimitReader(f, (256<<10)+1))
+	if e != nil || len(raw) > 256<<10 {
+		return nil, nil, errors.New("news configuration too large")
+	}
+	var c Config
+	d := json.NewDecoder(strings.NewReader(string(raw)))
+	d.DisallowUnknownFields()
+	if e = d.Decode(&c); e != nil {
+		return nil, nil, e
+	}
+	if d.Decode(new(any)) != io.EOF {
+		return nil, nil, errors.New("trailing news configuration")
+	}
+	if c.Version != 1 || len(c.Feeds) > 8 || len(c.Stories) > 100 {
+		return nil, nil, errors.New("unsupported news configuration")
+	}
+	out := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: c.Stories}
+	if e = out.Validate(); e != nil {
+		return nil, nil, e
+	}
+	for _, s := range c.Stories {
+		if s.Headline == "" {
+			return nil, nil, errors.New("reviewed story requires headline")
+		}
+		if t, _ := time.Parse(time.RFC3339, s.Published); t.After(now.Add(5 * time.Minute)) {
+			return nil, nil, errors.New("future news publication")
+		}
+	}
+	warnings := []string{}
+	seen := map[string]bool{}
+	for _, s := range out.Items {
+		seen[s.Source+"\x00"+s.ID] = true
+		for _, r := range s.References {
+			seen[r] = true
+		}
+	}
+	feedIDs := map[string]bool{}
+	for _, feed := range c.Feeds {
+		if feed.ID == "" || feedIDs[feed.ID] || len(feed.ID) > 128 || len(feed.Publisher) > 128 || len(feed.Hosts) == 0 || len(feed.Hosts) > 8 || netpolicy.URL(feed.URL, feed.Hosts) != nil {
+			return nil, nil, errors.New("invalid news feed destination/identity")
+		}
+		feedIDs[feed.ID] = true
+		if len(feed.Topics) > 8 {
+			return nil, nil, errors.New("too many news topic rules")
+		}
+		for _, topic := range feed.Topics {
+			if topic.Kind != "attack" && topic.Kind != "breach" && topic.Kind != "vulnerability" && topic.Kind != "research" {
+				return nil, nil, errors.New("invalid news topic")
+			}
+			if len(topic.Terms) == 0 || len(topic.Terms) > 16 {
+				return nil, nil, errors.New("invalid news topic terms")
+			}
+			for _, term := range topic.Terms {
+				if strings.TrimSpace(term) == "" || len(term) > 80 {
+					return nil, nil, errors.New("invalid news topic term")
+				}
+			}
+		}
+		for _, kind := range feed.Categories {
+			if kind != "attack" && kind != "breach" && kind != "vulnerability" && kind != "research" {
+				return nil, nil, errors.New("invalid feed category")
+			}
+		}
+		client, e := netpolicy.Client("", feed.Hosts)
+		if e != nil {
+			return nil, nil, e
+		}
+		client.Timeout = 20 * time.Second
+		items, e := fetch(ctx, client, feed, now)
+		if e != nil {
+			warnings = append(warnings, feed.ID+": source unavailable; no new articles imported")
+			continue
+		}
+		for _, s := range items {
+			if seen[s.References[0]] || seen[s.Source+"\x00"+s.ID] {
+				continue
+			}
+			seen[s.References[0]] = true
+			seen[s.Source+"\x00"+s.ID] = true
+			out.Items = append(out.Items, s)
+		}
+	}
+	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Published > out.Items[j].Published })
+	if len(out.Items) > 100 {
+		out.Items = out.Items[:100]
+	}
+	return out, warnings, out.Validate()
+}
+
+type feedEntry struct {
+	Title string `xml:"title"`
+	Links []struct {
+		Text string `xml:",chardata"`
+		Href string `xml:"href,attr"`
+		Rel  string `xml:"rel,attr"`
+	} `xml:"link"`
+	Description string   `xml:"description"`
+	Summary     string   `xml:"summary"`
+	Date        string   `xml:"pubDate"`
+	Published   string   `xml:"published"`
+	Updated     string   `xml:"updated"`
+	Categories  []string `xml:"category"`
+}
+
+func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]snapshot.ThreatItem, error) {
+	req, e := http.NewRequestWithContext(ctx, "GET", f.URL, nil)
+	if e != nil {
+		return nil, e
+	}
+	req.Header.Set("User-Agent", "Ward-News/1.0 (+https://ward.shixpeer.com)")
+	res, e := client.Do(req)
+	if e != nil {
+		return nil, e
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return nil, fmt.Errorf("news HTTP status %d", res.StatusCode)
+	}
+	raw, e := io.ReadAll(io.LimitReader(res.Body, (2<<20)+1))
+	if e != nil || len(raw) > 2<<20 {
+		return nil, errors.New("news response exceeds limit")
+	}
+	var doc struct {
+		XMLName xml.Name
+		Channel struct {
+			Items []feedEntry `xml:"item"`
+		} `xml:"channel"`
+		Entries []feedEntry `xml:"entry"`
+	}
+	if e = xml.Unmarshal(raw, &doc); e != nil {
+		return nil, e
+	}
+	if doc.XMLName.Local != "rss" && doc.XMLName.Local != "feed" {
+		return nil, errors.New("unsupported feed document")
+	}
+	entries := append(doc.Channel.Items, doc.Entries...)
+	out := []snapshot.ThreatItem{}
+	for _, entry := range entries {
+		if len(out) == 20 {
+			break
+		}
+		link := ""
+		for _, l := range entry.Links {
+			if l.Rel == "alternate" || l.Rel == "" {
+				link = l.Href
+				if link == "" {
+					link = strings.TrimSpace(l.Text)
+				}
+				break
+			}
+		}
+		if netpolicy.URL(link, f.Hosts) != nil {
+			continue
+		}
+		var date time.Time
+		for _, value := range []string{entry.Date, entry.Published, entry.Updated} {
+			for _, layout := range []string{time.RFC3339, time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822} {
+				if t, e := time.Parse(layout, strings.TrimSpace(value)); e == nil {
+					date = t
+					break
+				}
+			}
+			if !date.IsZero() {
+				break
+			}
+		}
+		if date.IsZero() || date.After(now.Add(5*time.Minute)) || date.Before(now.AddDate(0, 0, -90)) {
+			continue
+		}
+		title := plain(entry.Title, 180)
+		summary := entry.Description
+		if summary == "" {
+			summary = entry.Summary
+		}
+		summary = plain(summary, 360)
+		if title == "" || summary == "" {
+			continue
+		}
+		// Feed snippets are attribution, not rewritten claims or a full article mirror.
+		kind := "news"
+		matchedCategory := len(f.Categories) == 0
+		for _, category := range entry.Categories {
+			if mapped := f.Categories[strings.ToLower(strings.TrimSpace(category))]; mapped != "" {
+				kind = mapped
+				matchedCategory = true
+				break
+			}
+		}
+		if !matchedCategory {
+			continue
+		}
+	topicLoop:
+		for _, topic := range f.Topics {
+			for _, term := range topic.Terms {
+				if strings.Contains(strings.ToLower(title), strings.ToLower(term)) {
+					kind = topic.Kind
+					break topicLoop
+				}
+			}
+		}
+		digest := sha256.Sum256([]byte(link))
+		id := hex.EncodeToString(digest[:16])
+		aliases := []string{}
+		for _, id := range cveIDs.FindAllString(title+" "+summary, -1) {
+			if !strings.Contains(strings.Join(aliases, " "), id) && len(aliases) < 16 {
+				aliases = append(aliases, id)
+			}
+		}
+		out = append(out, snapshot.ThreatItem{Aliases: aliases, Source: f.ID, ID: id, Headline: title, Dek: summary, Summary: summary, Publisher: f.Publisher, Kind: kind, Published: date.UTC().Format(time.RFC3339), References: []string{link}})
+	}
+	return out, nil
+}
+
+var cveIDs = regexp.MustCompile(`\bCVE-[0-9]{4}-[0-9]{4,}\b`)
+var tags = regexp.MustCompile(`<[^>]*>`)
+var blocks = regexp.MustCompile(`(?is)<(?:script|style)\b[^>]*>.*?</(?:script|style)>`)
+
+func plain(s string, max int) string {
+	s = html.UnescapeString(tags.ReplaceAllString(blocks.ReplaceAllString(s, " "), " "))
+	s = strings.Join(strings.Fields(s), " ")
+	if n := strings.Index(s, " The post "); n >= 0 && strings.Contains(s[n:], " appeared first on ") {
+		s = s[:n]
+	}
+	s = strings.TrimSpace(strings.TrimSuffix(s, "[...]"))
+	if len(s) <= max {
+		return s
+	}
+	s = s[:max-3]
+	for !utf8.ValidString(s) {
+		s = s[:len(s)-1]
+	}
+	if n := strings.LastIndexByte(s, ' '); n > max/2 {
+		s = s[:n]
+	}
+	return s + "…"
+}

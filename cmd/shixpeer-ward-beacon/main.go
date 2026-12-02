@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"shixpeer.com/ward/internal/beacon/catalog"
 	"shixpeer.com/ward/internal/beacon/exporter"
+	"shixpeer.com/ward/internal/beacon/news"
 	"shixpeer.com/ward/internal/beacon/publish"
 	"shixpeer.com/ward/internal/beacon/source"
 	"shixpeer.com/ward/internal/buildinfo"
@@ -80,6 +81,7 @@ func run(args []string) error {
 	ttl := fs.Duration("ttl", 24*time.Hour, "signed snapshot lifetime, maximum 7 days")
 	profile := fs.String("profile", "all", "public publication profile: all or prototype (Ubuntu 24.04, Debian 12, macOS)")
 	base := fs.String("base-url", "", "immutable HTTPS artifact directory URL (for GitHub exports)")
+	newsFile := fs.String("news", "", "reviewed security news and optional publisher RSS/Atom configuration")
 	recipesFile := fs.String("diagnostic-recipes", "", "reviewed read-only diagnostic recipes JSON")
 	if e := fs.Parse(args[1:]); e != nil {
 		return e
@@ -161,7 +163,14 @@ func run(args []string) error {
 		if e != nil {
 			return e
 		}
-		m, e := exporter.Export(ctx, *out, summary, key, *base, *ttl, time.Now(), policy)
+		stories, warnings, e := news.Load(ctx, *newsFile, time.Now())
+		if e != nil {
+			return e
+		}
+		for _, warning := range warnings {
+			log.Print(warning)
+		}
+		m, e := exporter.ExportWithNews(ctx, *out, summary, key, *base, *ttl, time.Now(), stories, policy)
 		if e == nil {
 			fmt.Printf("exported revision=%d objects=%d profile=%s publication=%s\n", m.Revision, len(m.Objects), m.Profile, time.Since(started).Round(time.Millisecond))
 		}

@@ -24,6 +24,15 @@ import (
 )
 
 func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, policies ...*diagnostics.Policy) (snapshot.Manifest, error) {
+	return export(ctx, dir, s, key, base, ttl, now, nil, policies...)
+}
+
+// ExportWithNews publishes reviewed news through the same signature/expiry chain as rules.
+// A nil feed preserves legacy advisory publication. An explicit feed replaces it.
+func ExportWithNews(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, news *snapshot.ThreatCatalog, policy *diagnostics.Policy) (snapshot.Manifest, error) {
+	return export(ctx, dir, s, key, base, ttl, now, news, policy)
+}
+func export(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, editorial *snapshot.ThreatCatalog, policies ...*diagnostics.Policy) (snapshot.Manifest, error) {
 	var m snapshot.Manifest
 	if len(key) != ed25519.PrivateKeySize {
 		return m, errors.New("invalid signing key")
@@ -46,42 +55,49 @@ func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 			return m, e
 		}
 	}
-	news, err := catalog.NewsFromSummary(ctx, s)
-	if err != nil {
-		return m, err
-	}
-	m.Threats = &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{}}
-	for _, row := range news {
-		// Retain original source/ID even when a CVE alias links multiple sources.
-		if len(row.Source) > 128 || len(row.ID) > 256 || strings.ContainsAny(row.Source+row.ID, "\x00\r\n\t") {
-			continue
+	if editorial != nil {
+		if e := editorial.Validate(); e != nil {
+			return m, e
 		}
-		item := snapshot.ThreatItem{Source: row.Source, ID: row.ID, Severity: row.Severity, KnownExploited: row.KnownExploited}
-		if len(row.Summary) <= 1024 {
-			item.Summary = row.Summary
-		}
-		if _, err := time.Parse(time.RFC3339, row.Modified); err == nil {
-			item.Modified = row.Modified
-		}
-		for _, alias := range row.Aliases {
-			if len(item.Aliases) < 16 && alias != "" && len(alias) <= 256 && !strings.ContainsAny(alias, "\x00\r\n\t") {
-				item.Aliases = append(item.Aliases, alias)
-			}
-		}
-		for _, ref := range row.References {
-			u, err := url.Parse(ref)
-			if len(item.References) < 3 && len(ref) <= 1024 && err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil {
-				item.References = append(item.References, ref)
-			}
-		}
-		m.Threats.Items = append(m.Threats.Items, item)
-		encoded, err := json.Marshal(m.Threats)
+		m.Threats = editorial
+	} else {
+		news, err := catalog.NewsFromSummary(ctx, s)
 		if err != nil {
 			return m, err
 		}
-		if len(encoded) > 128<<10 {
-			m.Threats.Items = m.Threats.Items[:len(m.Threats.Items)-1]
-			break
+		m.Threats = &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{}}
+		for _, row := range news {
+			// Retain original source/ID even when a CVE alias links multiple sources.
+			if len(row.Source) > 128 || len(row.ID) > 256 || strings.ContainsAny(row.Source+row.ID, "\x00\r\n\t") {
+				continue
+			}
+			item := snapshot.ThreatItem{Source: row.Source, ID: row.ID, Severity: row.Severity, KnownExploited: row.KnownExploited}
+			if len(row.Summary) <= 1024 {
+				item.Summary = row.Summary
+			}
+			if _, err := time.Parse(time.RFC3339, row.Modified); err == nil {
+				item.Modified = row.Modified
+			}
+			for _, alias := range row.Aliases {
+				if len(item.Aliases) < 16 && alias != "" && len(alias) <= 256 && !strings.ContainsAny(alias, "\x00\r\n\t") {
+					item.Aliases = append(item.Aliases, alias)
+				}
+			}
+			for _, ref := range row.References {
+				u, err := url.Parse(ref)
+				if len(item.References) < 3 && len(ref) <= 1024 && err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil {
+					item.References = append(item.References, ref)
+				}
+			}
+			m.Threats.Items = append(m.Threats.Items, item)
+			encoded, err := json.Marshal(m.Threats)
+			if err != nil {
+				return m, err
+			}
+			if len(encoded) > 128<<10 {
+				m.Threats.Items = m.Threats.Items[:len(m.Threats.Items)-1]
+				break
+			}
 		}
 	}
 	var old snapshot.Manifest

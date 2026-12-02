@@ -102,3 +102,36 @@ one matching recipe for that source/advisory and the local platform, and the pub
 is still valid. Relevance alone does not create a check capability. Ordinary news has no
 "not checked" status or diagnostic action. Saved results and evidence remain inside the
 article's optional check section. The article reader fits the visible screen and scrolls.
+
+## Editorial security news
+
+Beacon accepts `-news /etc/ward/security-news.json`. This versioned publisher data
+contains reviewed headlines, short plain-language briefs, context, advice, dates,
+source references and optional manual commands. It replaces the automatic critical-CVE
+selection for News only; scan rules and Findings do not change. The legacy catalog
+scope token stays compatible with installed older agents. News fields are additive
+and covered by the same signature, expiry, size and rollback checks.
+
+The configured RSS/Atom adapters fetch on Beacon during publication (currently six
+hours), never on a user's Mac. Trusted destinations and HTTPS redirects are explicit.
+Responses are bounded to 2 MiB; only 20 recent entries per source and 100 total stories
+are retained. The app receives titles/snippets and links, not full article mirrors.
+Source publication dates are retained, so an old breach cannot appear new after a sync.
+Unavailable feeds are logged and skipped; reviewed stories still publish. We do not
+claim this is complete coverage or that every news item has a diagnosis.
+
+RSS titles/snippets are source attribution. Reviewed briefs may improve those texts;
+there is no automatic LLM authoring and no shell execution from feed contents. Exact
+CVE IDs explicitly present in snippets may associate a story with report findings.
+Reviewed subject selectors may associate exact bundle IDs/prefixes, package names or
+OS/distribution IDs with local reports. No product names are hardcoded in the app.
+Association is labelled as relevance, never proof of exposure or an affected account.
+
+All news / For my devices / Ready to check are the three UI filters. Ready to check
+requires exactly one matching, unexpired, supported recipe for this Mac. Manual
+commands have a separate copy button in the story and do not qualify as an automated
+check. Attack and breach stories without a local diagnostic remain readable news.
+
+To add a story, update publisher JSON with provenance, clear impact/uncertainty and
+advice, validate and republish. To automate a check, separately review a typed recipe.
+Commands from research papers can guide that review; they are not executable policy.

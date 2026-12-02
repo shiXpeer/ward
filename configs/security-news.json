@@ -1,0 +1,258 @@
+{
+  "version": 1,
+  "stories": [
+    {
+      "source": "nvd",
+      "id": "CVE-2026-136998",
+      "headline": "Docker Sandboxes update closes a route to stolen AI keys",
+      "dek": "A changed third-party agent kit could send an already approved API key to another server. Update Sandboxes to 0.55.0 or later.",
+      "summary": "The issue affects Docker Sandboxes 0.43.0 through 0.54.x. After a user approved a service, a modified kit could change where its credentials were sent. The fix binds credential delivery to approved destinations. This advisory is about Sandboxes, not ordinary Docker Engine. The release confirms the fix; it does not establish that attackers stole keys on your device.",
+      "publisher": "Docker",
+      "kind": "vulnerability",
+      "published": "2026-11-30T00:00:00Z",
+      "references": [
+        "https://docs.docker.com/security/security-announcements/",
+        "https://github.com/docker/sbx-releases/releases/tag/v0.55.0"
+      ],
+      "advice": "Update to 0.55.0 or later. If you launched untrusted or modified agent kits, review them and rotate keys that may have been exposed.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "sbx"
+        },
+        {
+          "kind": "package",
+          "value": "docker-sandboxes"
+        }
+      ],
+      "manual_checks": [
+        {
+          "label": "Check the Sandboxes version",
+          "command": "sbx version"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-114938",
+      "headline": "Java4Shell: update Java and JetBrains tools on affected Intel and AMD systems",
+      "dek": "A Java flaw can let crafted data damage memory. It needs a specific processor feature; Apple Silicon is not affected by this mechanism.",
+      "summary": "The vulnerable Base64 shortcut runs on x86-64 processors with AVX-512 VBMI support. JetBrains shipped IDE updates that disable it. Java used separately by projects, build tools and servers needs its own update. Researchers demonstrated code execution in server applications; JetBrains reports no known exploitation against its IDEs at publication time.",
+      "publisher": "JetBrains",
+      "kind": "vulnerability",
+      "published": "2026-11-24T00:00:00Z",
+      "references": [
+        "https://blog.jetbrains.com/security/2026/11/java4shell-vulnerability/",
+        "https://ubuntu.com/security/CVE-2026-114938",
+        "https://calif.io/java4shell"
+      ],
+      "advice": "Install the security update for your IDE release line, and update project/server Java runtimes separately. On Linux, compare the processor feature and Java version with the vendor advisory.",
+      "subjects": [
+        {
+          "kind": "application_prefix",
+          "value": "com.jetbrains."
+        },
+        {
+          "kind": "package",
+          "value": "openjdk"
+        },
+        {
+          "kind": "package",
+          "value": "openjdk@17"
+        },
+        {
+          "kind": "package",
+          "value": "openjdk@21"
+        }
+      ],
+      "manual_checks": [
+        {
+          "label": "Check a Linux processor feature",
+          "command": "grep -o 'avx512_vbmi' /proc/cpuinfo | sort -u"
+        },
+        {
+          "label": "Show the Java runtime",
+          "command": "java -version"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-99362",
+      "headline": "NFS2ROOT: Linux file servers need a kernel update",
+      "dek": "Researchers showed that a reachable NFS server could be taken over without a password. Linux computers that do not serve NFS need separate assessment.",
+      "summary": "The problem is in the Linux kernel NFS server, not the NFS client. The demonstrated route needs NFSv4.1 or 4.2 and access to TCP port 2049. OpenSec lists fixes in kernels 6.12.117, 6.18.61, 7.3.2 and 7.4-rc1; distribution package status can differ. The research demonstrates a successful attack, but does not show that your server was attacked.",
+      "publisher": "OpenSec · Canonical",
+      "kind": "vulnerability",
+      "published": "2026-11-25T00:00:00Z",
+      "references": [
+        "https://opensec.in/blog/nfs2root-cve-2026-99362",
+        "https://ubuntu.com/security/CVE-2026-99362",
+        "https://access.redhat.com/security/cve/cve-2026-99362"
+      ],
+      "advice": "Install the fixed kernel offered for your distribution and reboot. Until then restrict port 2049 to trusted clients. An open port alone does not confirm the vulnerable kernel or internet exposure.",
+      "subjects": [
+        {
+          "kind": "os",
+          "value": "linux"
+        }
+      ],
+      "manual_checks": [
+        {
+          "label": "Look for an NFS listener",
+          "command": "ss -ltn 'sport = :2049'"
+        },
+        {
+          "label": "Show enabled NFS server versions",
+          "command": "cat /proc/fs/nfsd/versions 2>/dev/null"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "microsoft-security",
+      "id": "agentic-secret-abuse-2026-11",
+      "headline": "Attackers are using AI agents to find leaked keys and enter cloud accounts",
+      "dek": "Microsoft observed real attacks that started with credentials left in public code. Removing a key from a repository does not invalidate it.",
+      "summary": "Microsoft describes attackers searching public repositories for credentials and using them to reach cloud resources. Observed follow-on activity included secret and data theft. This is a report of attacks against organizations, not evidence that your account was compromised. A local app version check cannot establish whether a cloud credential was exposed.",
+      "publisher": "Microsoft Threat Intelligence",
+      "kind": "attack",
+      "published": "2026-11-05T00:00:00Z",
+      "references": [
+        "https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/"
+      ],
+      "advice": "Enable repository secret scanning. Revoke and replace exposed credentials, then review cloud sign-in and audit logs. Deleting a secret from code is not enough.",
+      "subjects": [],
+      "manual_checks": [],
+      "aliases": []
+    },
+    {
+      "source": "docker-security",
+      "id": "emudhra-ca-compromise-2026-10",
+      "headline": "Stolen certificate keys: Docker refreshes Sandbox trust certificates",
+      "dek": "Docker rebuilt its Sandbox templates after a certificate authority compromise. Updating the command-line app alone does not refresh existing sandboxes.",
+      "summary": "Docker reports that compromised eMudhra intermediate certificate keys could let an attacker impersonate services to clients that still trust them. Updated built-in Sandbox images contain revised trust certificates. Existing sandboxes need to be updated or recreated separately. The announcement does not identify a compromise of your computer.",
+      "publisher": "Docker",
+      "kind": "breach",
+      "published": "2026-10-21T00:00:00Z",
+      "references": [
+        "https://docs.docker.com/security/security-announcements/"
+      ],
+      "advice": "Follow Docker’s instructions to refresh or recreate affected sandboxes. Save uncommitted work before removing one.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "sbx"
+        },
+        {
+          "kind": "package",
+          "value": "docker-sandboxes"
+        }
+      ],
+      "manual_checks": [],
+      "aliases": []
+    },
+    {
+      "source": "openai-security",
+      "id": "mixpanel-incident-2025",
+      "headline": "Mixpanel breach exposed limited profile data of some OpenAI users",
+      "dek": "OpenAI says some contact and analytics data was exposed at a supplier. Chat contents, passwords and API keys were not exposed in this incident.",
+      "summary": "The incident occurred in November 2025 at Mixpanel. OpenAI says it affected some API-platform users and a limited number of ChatGPT users, and notified affected users. This is not a new local ChatGPT vulnerability. Having the app installed does not show that your account was in the exposed dataset.",
+      "publisher": "OpenAI",
+      "kind": "breach",
+      "published": "2025-11-26T00:00:00Z",
+      "references": [
+        "https://openai.com/index/mixpanel-incident/"
+      ],
+      "advice": "Be cautious with unexpected account messages and use multifactor authentication. Check the provider’s notice for account-specific information.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.openai.chat"
+        }
+      ],
+      "manual_checks": [],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-5121",
+      "headline": "Archive handling flaw: check whether the vulnerable library condition applies",
+      "dek": "A library used to read archives has a flaw tied to a 32-bit size calculation. Ward can inspect the supported local library copies.",
+      "summary": "The upstream fix addresses a size calculation overflow in libarchive. Word size is a necessary condition in this reviewed check. Ward can inspect matching Homebrew library binaries without running them. Other installations, containers and missing files may remain unverified; this check does not investigate past attacks.",
+      "publisher": "libarchive · Red Hat",
+      "kind": "vulnerability",
+      "published": "2026-03-19T14:48:23Z",
+      "references": [
+        "https://github.com/libarchive/libarchive/pull/2934",
+        "https://access.redhat.com/security/cve/CVE-2026-5121"
+      ],
+      "advice": "Install the security update provided by your package source. Use the Ward check to see which supported binary conditions could be inspected.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "libarchive"
+        }
+      ],
+      "manual_checks": [],
+      "aliases": []
+    }
+  ],
+  "feeds": [
+    {
+      "id": "microsoft-security-rss",
+      "publisher": "Microsoft Security Blog",
+      "url": "https://www.microsoft.com/en-us/security/blog/feed/",
+      "hosts": [
+        "www.microsoft.com"
+      ],
+      "categories": {
+        "malware": "attack",
+        "supply chain attack": "attack",
+        "credential theft": "attack"
+      }
+    },
+    {
+      "id": "bleepingcomputer",
+      "publisher": "BleepingComputer",
+      "url": "https://www.bleepingcomputer.com/feed/",
+      "hosts": [
+        "www.bleepingcomputer.com"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates"
+          ]
+        }
+      ]
+    }
+  ]
+}
