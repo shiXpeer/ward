@@ -238,16 +238,21 @@ struct ThreatsPage: View {
     }
     private func cover(_ item: ThreatArticle, related: Bool) -> some View {
         LinearGradient(colors: [tint(item).opacity(0.55), .purple.opacity(0.15)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            .frame(height: item.image == nil ? 64 : 154)
+            .frame(height: 154)
             .overlay { NewsImageView(image: item.image, beacon: model.beacons.first { $0.id == model.activeFeed }) }
             .clipped()
     }
     private func categoryIcon(_ item: ThreatArticle) -> String {
         item.kind == "attack" ? "bolt.shield" : item.kind == "breach" ? "lock.open" : item.kind == "vulnerability" ? "shield.lefthalf.filled" : "newspaper"
     }
+    private func cardPublisher(_ item: ThreatArticle) -> String {
+        let names = item.productTargets.map { $0.name.lowercased() }
+        let parts = (item.publisher ?? item.source).components(separatedBy: " · ")
+        return parts.filter { !names.contains($0.lowercased()) }.joined(separator: " · ")
+    }
     private func byline(_ item: ThreatArticle) -> some View {
         HStack(spacing: 8) {
-            Text(item.publisher ?? item.source).font(.caption.weight(.semibold))
+            Text(cardPublisher(item)).font(.caption.weight(.semibold))
             Spacer()
             if let published = item.published ?? item.modified, let date = ThreatPublication.date(published) {
                 Text(date.formatted(date: .abbreviated, time: .omitted)).font(.caption)
@@ -264,7 +269,13 @@ struct ThreatsPage: View {
                 HStack(spacing: 8) {
                     Label(item.categoryTitle, systemImage: categoryIcon(item)).font(.caption.weight(.semibold)).foregroundStyle(tint(item))
                     Spacer()
-                    if canCheck { Label("Check available", systemImage: "checkmark.shield").font(.caption.weight(.semibold)).foregroundStyle(.indigo) }
+                    if let receipt {
+                        Label(current ? "Checked on this Mac" : "Earlier check", systemImage: current ? "checkmark.circle.fill" : "clock.arrow.circlepath")
+                            .font(.caption.weight(.semibold)).foregroundStyle(current ? Color.green : Color.secondary)
+                            .help(receipt.title + (receipt.finished.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
+                    } else if canCheck {
+                        Label("Check available", systemImage: "checkmark.shield").font(.caption.weight(.semibold)).foregroundStyle(.indigo)
+                    }
                 }
                 byline(item)
                 NewsProductsView(item: item, devices: devices, expanded: false)
@@ -273,25 +284,18 @@ struct ThreatsPage: View {
                         .contentShape(Rectangle())
                 Text(excerpt(item)).font(.callout).foregroundStyle(.secondary).lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
-                if let receipt {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(current ? "Checked on this Mac" : "Earlier check", systemImage: current ? "checkmark.circle.fill" : "clock.arrow.circlepath")
-                            .font(.caption.weight(.semibold)).foregroundStyle(current ? Color.green : Color.secondary)
-                        Text(receipt.title + (receipt.finished.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
-                            .font(.caption).foregroundStyle(receipt.status == "conditions_observed" ? Color.red : Color.secondary)
-                    }
-                }
+                Spacer(minLength: 0)
                 HStack(spacing: 10) {
                     Button { readerCheck = false; reading = item } label: { Label("Read story", systemImage: "arrow.right") }.buttonStyle(.plain).foregroundStyle(.indigo)
                     Spacer()
-                    if canCheck {
+                    if canCheck && receipt == nil {
                         Button { readerCheck = true; reading = item } label: {
                             Label("Check this Mac", systemImage: "checkmark.shield")
                         }.wardGlassButton().disabled(model.busy || model.checkingAppVersions || model.loadingThreats)
                     }
                 }.frame(height: 30)
-            }.padding(18)
-        }.background(.quaternary, in: RoundedRectangle(cornerRadius: 20))
+            }.padding(18).frame(maxHeight: .infinity, alignment: .top)
+        }.frame(height: 440).background(.quaternary, in: RoundedRectangle(cornerRadius: 20))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay {
                 if receipt != nil {

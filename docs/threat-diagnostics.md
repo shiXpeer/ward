@@ -191,10 +191,14 @@ does not fabricate one shell command per internal operation. Evidence remains in
 persisted diagnostic results. Compact rows reserve one subtitle line while checking.
 
 News presentation now hides search and places category/icon metadata beneath the
-cover. Natural headline/excerpt heights avoid artificial gaps. Feed/article routes
+cover. Cards share one cover and total height; natural headline/excerpt heights
+keep their text together and actions aligned at the bottom. Feed/article routes
 use reduced-motion-aware transitions. A completed diagnostic receipt adds a green
-gradient card outline, timestamp and the actual result title; actionable findings
-remain explicitly labelled and failed attempts do not receive a completion outline.
+gradient card outline and replaces the check-available label with its completion
+label. Its tooltip includes the timestamp and actual result; the article retains
+the full verdict. Failed attempts do not receive a completion outline.
+Completed cards omit the check shortcut. Product names appear only as badges
+when they are repeated in the publisher byline.
 Earlier receipts are labelled separately from current checks. The check panel’s
 terminal icon opens a bounded command/explanation sheet with per-command copy;
 command details are no longer permanently appended below the panel.
