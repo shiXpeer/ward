@@ -130,3 +130,21 @@ func TestCategorySelectionAndTopicLabels(t *testing.T) {
 		t.Fatal("RSS boilerplate retained")
 	}
 }
+
+func TestProductsAreEditorialAndUseWordBoundaries(t *testing.T) {
+	c := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{{Source: "fixture", ID: "one", Headline: "Java has a problem"}, {Source: "fixture", ID: "two", Headline: "JavaScript has a problem"}}}
+	rules := []ProductRule{{Aliases: []string{"Java"}, Product: snapshot.NewsProduct{Name: "Java runtime", Kind: "platform", Subjects: []snapshot.NewsSubject{{Kind: "package", Value: "openjdk"}}}}}
+	if e := tagProducts(c, rules); e != nil {
+		t.Fatal(e)
+	}
+	if len(c.Items[0].Products) != 1 || len(c.Items[1].Products) != 0 {
+		t.Fatal("product identity inferred across word boundaries")
+	}
+	if len(c.Items[0].Subjects) != 0 || len(c.Items[0].Aliases) != 0 {
+		t.Fatal("editorial tags changed diagnostic identity/subjects")
+	}
+	rules[0].Product.Kind = "shell"
+	if e := tagProducts(c, rules); e == nil {
+		t.Fatal("unsupported product kind accepted")
+	}
+}

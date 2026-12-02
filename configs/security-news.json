@@ -152,7 +152,23 @@
         }
       ],
       "manual_checks": [],
-      "aliases": []
+      "aliases": [],
+      "products": [
+        {
+          "name": "Docker Sandboxes",
+          "kind": "application",
+          "subjects": [
+            {
+              "kind": "package",
+              "value": "sbx"
+            },
+            {
+              "kind": "package",
+              "value": "docker-sandboxes"
+            }
+          ]
+        }
+      ]
     },
     {
       "source": "openai-security",
@@ -197,7 +213,19 @@
         }
       ],
       "manual_checks": [],
-      "aliases": []
+      "aliases": [],
+      "products": [
+        {
+          "name": "libarchive",
+          "kind": "package",
+          "subjects": [
+            {
+              "kind": "package",
+              "value": "libarchive"
+            }
+          ]
+        }
+      ]
     }
   ],
   "feeds": [
@@ -269,5 +297,275 @@
     "images.ctfassets.net",
     "github.com",
     "opengraph.githubassets.com"
+  ],
+  "products": [
+    {
+      "aliases": [
+        "Docker Sandboxes"
+      ],
+      "product": {
+        "name": "Docker Sandboxes",
+        "kind": "application",
+        "subjects": [
+          {
+            "kind": "package",
+            "value": "sbx"
+          },
+          {
+            "kind": "package",
+            "value": "docker-sandboxes"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "JetBrains",
+        "PhpStorm",
+        "IntelliJ",
+        "PyCharm"
+      ],
+      "product": {
+        "name": "JetBrains IDEs",
+        "kind": "application",
+        "subjects": [
+          {
+            "kind": "application_prefix",
+            "value": "com.jetbrains."
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "OpenJDK",
+        "Java4Shell",
+        "Java"
+      ],
+      "product": {
+        "name": "OpenJDK / Java",
+        "kind": "platform",
+        "subjects": [
+          {
+            "kind": "package",
+            "value": "openjdk"
+          },
+          {
+            "kind": "package",
+            "value": "openjdk@17"
+          },
+          {
+            "kind": "package",
+            "value": "openjdk@21"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "Linux",
+        "NFS2ROOT"
+      ],
+      "product": {
+        "name": "Linux",
+        "kind": "os",
+        "subjects": [
+          {
+            "kind": "os",
+            "value": "linux"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "NFS",
+        "NFS2ROOT"
+      ],
+      "product": {
+        "name": "NFS server",
+        "kind": "service",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "libarchive"
+      ],
+      "product": {
+        "name": "libarchive",
+        "kind": "package",
+        "subjects": [
+          {
+            "kind": "package",
+            "value": "libarchive"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "OpenAI"
+      ],
+      "product": {
+        "name": "OpenAI",
+        "kind": "platform",
+        "subjects": [
+          {
+            "kind": "application_id",
+            "value": "com.openai.chat"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "Mixpanel"
+      ],
+      "product": {
+        "name": "Mixpanel",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Azure"
+      ],
+      "product": {
+        "name": "Azure",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "GitHub"
+      ],
+      "product": {
+        "name": "GitHub",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Android"
+      ],
+      "product": {
+        "name": "Android",
+        "kind": "os",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Windows",
+        "Microsoft Store"
+      ],
+      "product": {
+        "name": "Windows",
+        "kind": "os",
+        "subjects": [
+          {
+            "kind": "os",
+            "value": "windows"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "Microsoft Store"
+      ],
+      "product": {
+        "name": "Microsoft Store",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Networking COP",
+        "Networking Central On-Premises"
+      ],
+      "product": {
+        "name": "HPE Networking COP",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Google Search",
+        "Search activity"
+      ],
+      "product": {
+        "name": "Google Search",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Microsoft 365",
+        "Office 365"
+      ],
+      "product": {
+        "name": "Microsoft 365",
+        "kind": "platform",
+        "subjects": []
+      }
+    },
+    {
+      "aliases": [
+        "Docker Desktop"
+      ],
+      "product": {
+        "name": "Docker Desktop",
+        "kind": "application",
+        "subjects": [
+          {
+            "kind": "application_id",
+            "value": "com.docker.docker"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "macOS"
+      ],
+      "product": {
+        "name": "macOS",
+        "kind": "os",
+        "subjects": [
+          {
+            "kind": "os",
+            "value": "darwin"
+          }
+        ]
+      }
+    },
+    {
+      "aliases": [
+        "WhatsApp"
+      ],
+      "product": {
+        "name": "WhatsApp",
+        "kind": "application"
+      }
+    },
+    {
+      "aliases": [
+        "iOS",
+        "iPhone",
+        "iPhones"
+      ],
+      "product": {
+        "name": "iOS",
+        "kind": "os"
+      }
+    }
   ]
 }

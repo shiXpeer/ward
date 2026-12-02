@@ -24,7 +24,13 @@ import (
 	"shixpeer.com/ward/internal/snapshot"
 )
 
+type ProductRule struct {
+	Aliases []string             `json:"aliases"`
+	Product snapshot.NewsProduct `json:"product"`
+}
 type Config struct {
+	Products []ProductRule `json:"products,omitempty"`
+
 	Version    int                   `json:"version"`
 	Stories    []snapshot.ThreatItem `json:"stories"`
 	ImageHosts []string              `json:"image_hosts,omitempty"`
@@ -140,6 +146,9 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Published > out.Items[j].Published })
 	if len(out.Items) > 100 {
 		out.Items = out.Items[:100]
+	}
+	if e := tagProducts(out, c.Products); e != nil {
+		return nil, nil, e
 	}
 	if len(imageDirs) > 0 && imageDirs[0] != "" {
 		if len(c.ImageHosts) > 24 {
@@ -296,4 +305,45 @@ func plain(s string, max int) string {
 		s = s[:n]
 	}
 	return s + "…"
+}
+
+// Named products are editorial metadata. No tag changes scan rules or risk verdicts.
+func tagProducts(c *snapshot.ThreatCatalog, rules []ProductRule) error {
+	if len(rules) > 256 {
+		return errors.New("too many news product rules")
+	}
+	for _, rule := range rules {
+		if len(rule.Aliases) == 0 || len(rule.Aliases) > 16 {
+			return errors.New("invalid news product aliases")
+		}
+		probe := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{{Source: "fixture", ID: "product", Products: []snapshot.NewsProduct{rule.Product}}}}
+		if e := probe.Validate(); e != nil {
+			return e
+		}
+		expressions := []string{}
+		for _, alias := range rule.Aliases {
+			if strings.TrimSpace(alias) == "" || len(alias) > 128 {
+				return errors.New("invalid news product alias")
+			}
+			expressions = append(expressions, regexp.QuoteMeta(alias))
+		}
+		pattern, e := regexp.Compile(`(?i)(^|[^\p{L}\p{N}_])(?:` + strings.Join(expressions, "|") + `)($|[^\p{L}\p{N}_])`)
+		if e != nil {
+			return e
+		}
+		for i := range c.Items {
+			item := &c.Items[i]
+			if !pattern.MatchString(item.Headline + " " + item.Dek) {
+				continue
+			}
+			exists := false
+			for _, p := range item.Products {
+				exists = exists || p.Name == rule.Product.Name
+			}
+			if !exists && len(item.Products) < 12 {
+				item.Products = append(item.Products, rule.Product)
+			}
+		}
+	}
+	return nil
 }

@@ -33,7 +33,14 @@ type NewsImage struct {
 	Credit    string `json:"credit"`
 	SourceURL string `json:"source_url"`
 }
+type NewsProduct struct {
+	Name     string        `json:"name"`
+	Kind     string        `json:"kind"`
+	Subjects []NewsSubject `json:"subjects,omitempty"`
+}
 type ThreatItem struct {
+	Products []NewsProduct `json:"products,omitempty"`
+
 	Image *NewsImage `json:"image,omitempty"`
 
 	Headline     string        `json:"headline,omitempty"`
@@ -84,19 +91,26 @@ func (c *ThreatCatalog) Validate() error {
 		} else if item.Dek != "" || item.Kind != "" || item.Publisher != "" || item.Published != "" || item.Advice != "" || len(item.Subjects) != 0 || len(item.ManualChecks) != 0 {
 			return fmt.Errorf("news fields require a headline")
 		}
-		for _, subject := range item.Subjects {
-			if !safeThreatText(subject.Value, 256) {
-				return fmt.Errorf("invalid news subject")
+		if e := ValidateNewsSubjects(item.Subjects); e != nil {
+			return e
+		}
+		if len(item.Products) > 12 {
+			return fmt.Errorf("too many news products")
+		}
+		for _, product := range item.Products {
+			if !safeThreatText(product.Name, 128) {
+				return fmt.Errorf("invalid news product name")
 			}
-			switch subject.Kind {
-			case "application_id", "application_prefix", "package", "os", "distribution":
+			switch product.Kind {
+			case "application", "os", "package", "service", "platform":
 			default:
-				return fmt.Errorf("unsupported news subject")
+				return fmt.Errorf("invalid news product kind")
 			}
-			if subject.Kind == "application_prefix" && (!strings.Contains(subject.Value, ".") || !strings.HasSuffix(subject.Value, ".")) {
-				return fmt.Errorf("unbounded application prefix")
+			if e := ValidateNewsSubjects(product.Subjects); e != nil {
+				return e
 			}
 		}
+
 		for _, check := range item.ManualChecks {
 			if !safeThreatText(check.Label, 128) || !safeThreatText(check.Command, 512) {
 				return fmt.Errorf("invalid manual command")
@@ -130,4 +144,25 @@ func (c *ThreatCatalog) Validate() error {
 }
 func safeThreatText(s string, max int) bool {
 	return s != "" && len(s) <= max && !strings.ContainsAny(s, "\x00\r\n\t")
+}
+
+// Product selectors describe local presence only, never vulnerability applicability.
+func ValidateNewsSubjects(subjects []NewsSubject) error {
+	if len(subjects) > 32 {
+		return fmt.Errorf("too many news subjects")
+	}
+	for _, subject := range subjects {
+		if !safeThreatText(subject.Value, 256) {
+			return fmt.Errorf("invalid news subject")
+		}
+		switch subject.Kind {
+		case "application_id", "application_prefix", "package", "os", "distribution":
+		default:
+			return fmt.Errorf("unsupported news subject")
+		}
+		if subject.Kind == "application_prefix" && (!strings.Contains(subject.Value, ".") || !strings.HasSuffix(subject.Value, ".")) {
+			return fmt.Errorf("unbounded application prefix")
+		}
+	}
+	return nil
 }
