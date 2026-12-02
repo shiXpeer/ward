@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"regexp"
@@ -74,7 +75,7 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 	if d.Decode(new(any)) != io.EOF {
 		return nil, nil, errors.New("trailing news configuration")
 	}
-	if c.Version != 1 || len(c.Feeds) > 8 || len(c.Stories) > 100 {
+	if c.Version != 1 || len(c.Feeds) > 256 || len(c.Stories) > 100 {
 		return nil, nil, errors.New("unsupported news configuration")
 	}
 	out := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: c.Stories}
@@ -90,13 +91,6 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		}
 	}
 	warnings := []string{}
-	seen := map[string]bool{}
-	for _, s := range out.Items {
-		seen[s.Source+"\x00"+s.ID] = true
-		for _, r := range s.References {
-			seen[r] = true
-		}
-	}
 	feedIDs := map[string]bool{}
 	for _, feed := range c.Feeds {
 		if feed.ID == "" || feedIDs[feed.ID] || len(feed.ID) > 128 || len(feed.Publisher) > 128 || len(feed.Hosts) == 0 || len(feed.Hosts) > 8 || netpolicy.URL(feed.URL, feed.Hosts) != nil {
@@ -124,29 +118,43 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 				return nil, nil, errors.New("invalid feed category")
 			}
 		}
-		client, e := netpolicy.Client("", feed.Hosts)
-		if e != nil {
-			return nil, nil, e
+	}
+	results := loadFeeds(ctx, c.Feeds, now, func(ctx context.Context, feed Feed) ([]snapshot.ThreatItem, error) {
+		client, err := netpolicy.Client("", feed.Hosts)
+		if err != nil {
+			return nil, err
 		}
-		client.Timeout = 20 * time.Second
-		items, e := fetch(ctx, client, feed, now)
-		if e != nil {
-			warnings = append(warnings, feed.ID+": source unavailable; no new articles imported")
+		defer client.CloseIdleConnections()
+		client.Timeout = 15 * time.Second
+		return fetch(ctx, client, feed, now)
+	})
+	if err := ctx.Err(); err != nil {
+		return nil, warnings, err
+	}
+	available := 0
+	for _, result := range results {
+		if result.err == nil {
+			available++
+		}
+	}
+	if len(results) > 0 && available == 0 {
+		return nil, warnings, errors.New("all configured news feeds are unavailable")
+	}
+	for i, result := range results {
+		if result.err != nil {
+			warnings = append(warnings, c.Feeds[i].ID+": source unavailable; no new articles imported")
 			continue
 		}
-		for _, s := range items {
-			if seen[s.References[0]] || seen[s.Source+"\x00"+s.ID] {
-				continue
-			}
-			seen[s.References[0]] = true
-			seen[s.Source+"\x00"+s.ID] = true
-			out.Items = append(out.Items, s)
+		if len(result.items) == 0 {
+			warnings = append(warnings, c.Feeds[i].ID+": no recent eligible stories")
 		}
+		out.Items = append(out.Items, result.items...)
 	}
+	collected := len(out.Items)
+	out.Items = deduplicate(out.Items)
+	merged := collected - len(out.Items)
 	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Published > out.Items[j].Published })
-	if len(out.Items) > 100 {
-		out.Items = out.Items[:100]
-	}
+	out.Items = selectStories(out.Items, c.Stories, 100)
 	if e := tagProducts(out, c.Products); e != nil {
 		return nil, nil, e
 	}
@@ -156,7 +164,21 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		}
 		enrichImages(ctx, imageDirs[0], out, c.ImageHosts)
 	}
+	// Respect the existing signed v1 payload limit, including optional images/tags.
+	for len(out.Items) > 0 {
+		raw, _ := json.Marshal(out)
+		if len(raw) <= 256<<10 {
+			break
+		}
+		out.Items = out.Items[:len(out.Items)-1]
+	}
+	log.Printf("news feeds=%d collected=%d duplicates_merged=%d selected=%d", len(c.Feeds), collected, merged, len(out.Items))
 	return out, warnings, out.Validate()
+}
+
+type feedCategory struct {
+	Text string `xml:",chardata"`
+	Term string `xml:"term,attr"`
 }
 
 type feedEntry struct {
@@ -166,12 +188,15 @@ type feedEntry struct {
 		Href string `xml:"href,attr"`
 		Rel  string `xml:"rel,attr"`
 	} `xml:"link"`
-	Description string   `xml:"description"`
-	Summary     string   `xml:"summary"`
-	Date        string   `xml:"pubDate"`
-	Published   string   `xml:"published"`
-	Updated     string   `xml:"updated"`
-	Categories  []string `xml:"category"`
+	Description string         `xml:"description"`
+	Summary     string         `xml:"summary"`
+	Date        string         `xml:"pubDate"`
+	RDFDate     string         `xml:"date"`
+	Published   string         `xml:"published"`
+	Updated     string         `xml:"updated"`
+	Categories  []feedCategory `xml:"category"`
+	Content     string         `xml:"content"`
+	Encoded     string         `xml:"encoded"`
 }
 
 func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]snapshot.ThreatItem, error) {
@@ -198,19 +223,18 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 			Items []feedEntry `xml:"item"`
 		} `xml:"channel"`
 		Entries []feedEntry `xml:"entry"`
+		Items   []feedEntry `xml:"item"`
 	}
 	if e = xml.Unmarshal(raw, &doc); e != nil {
 		return nil, e
 	}
-	if doc.XMLName.Local != "rss" && doc.XMLName.Local != "feed" {
+	if doc.XMLName.Local != "rss" && doc.XMLName.Local != "feed" && doc.XMLName.Local != "RDF" {
 		return nil, errors.New("unsupported feed document")
 	}
-	entries := append(doc.Channel.Items, doc.Entries...)
+	entries := append(append(doc.Channel.Items, doc.Entries...), doc.Items...)
 	out := []snapshot.ThreatItem{}
 	for _, entry := range entries {
-		if len(out) == 20 {
-			break
-		}
+
 		link := ""
 		for _, l := range entry.Links {
 			if l.Rel == "alternate" || l.Rel == "" {
@@ -225,8 +249,8 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 			continue
 		}
 		var date time.Time
-		for _, value := range []string{entry.Date, entry.Published, entry.Updated} {
-			for _, layout := range []string{time.RFC3339, time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822} {
+		for _, value := range []string{entry.Date, entry.Published, entry.Updated, entry.RDFDate} {
+			for _, layout := range []string{time.RFC3339, time.RFC1123Z, time.RFC1123, time.RFC822Z, time.RFC822, "2006-01-02", "2006-01-02 15:04:05.0", "Jan 02, 2006 15:04:05-0700", "Mon, 02 Jan 06 15:04:05 -0700", "Mon, 02 Jan 2006 15:04:05 Z", "Mon, 02 Jan 2006 15:04:05"} {
 				if t, e := time.Parse(layout, strings.TrimSpace(value)); e == nil {
 					date = t
 					break
@@ -244,6 +268,12 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 		if summary == "" {
 			summary = entry.Summary
 		}
+		if summary == "" {
+			summary = entry.Content
+		}
+		if summary == "" {
+			summary = entry.Encoded
+		}
 		summary = plain(summary, 360)
 		if title == "" || summary == "" {
 			continue
@@ -252,7 +282,11 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 		kind := "news"
 		matchedCategory := len(f.Categories) == 0
 		for _, category := range entry.Categories {
-			if mapped := f.Categories[strings.ToLower(strings.TrimSpace(category))]; mapped != "" {
+			value := category.Text
+			if value == "" {
+				value = category.Term
+			}
+			if mapped := f.Categories[strings.ToLower(strings.TrimSpace(value))]; mapped != "" {
 				kind = mapped
 				matchedCategory = true
 				break
@@ -279,6 +313,10 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 			}
 		}
 		out = append(out, snapshot.ThreatItem{Aliases: aliases, Source: f.ID, ID: id, Headline: title, Dek: summary, Summary: summary, Publisher: f.Publisher, Kind: kind, Published: date.UTC().Format(time.RFC3339), References: []string{link}})
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Published > out[j].Published })
+	if len(out) > 20 {
+		out = out[:20]
 	}
 	return out, nil
 }

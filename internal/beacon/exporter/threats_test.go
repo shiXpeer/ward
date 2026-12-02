@@ -104,4 +104,27 @@ func TestSignedThreatCatalogPreservesIdentityAndRejectsTamper(t *testing.T) {
 		t.Fatal("unsigned news rewrite accepted")
 	}
 
+	before := verified
+	updated, err := RefreshNews(ctx, out, key, now.Add(2*time.Second), editorial)
+	if err != nil || updated.Revision <= before.Revision || !updated.CreatedAt.Equal(before.CreatedAt) || !updated.ExpiresAt.Equal(before.ExpiresAt) || updated.Generation != before.Generation {
+		t.Fatal("news refresh changed database lifetime", err)
+	}
+	a, _ := json.Marshal(before.Objects)
+	b, _ := json.Marshal(updated.Objects)
+	c, _ := json.Marshal(before.Sources)
+	d, _ := json.Marshal(updated.Sources)
+	if string(a) != string(b) || string(c) != string(d) {
+		t.Fatal("news refresh changed database evidence")
+	}
+	_, wrong, _ := ed25519.GenerateKey(rand.Reader)
+	if _, err = RefreshNews(ctx, out, wrong, now.Add(3*time.Second), editorial); err == nil {
+		t.Fatal("news accepted wrong signing identity")
+	}
+	if _, err = RefreshNews(ctx, out, key, now.Add(2*time.Hour), editorial); err == nil {
+		t.Fatal("news revived expired rules")
+	}
+	if _, err = RefreshNews(ctx, out, key, now.Add(3*time.Second), nil); err == nil {
+		t.Fatal("missing news treated as healthy")
+	}
+
 }

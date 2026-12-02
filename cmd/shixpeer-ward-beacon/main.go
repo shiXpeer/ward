@@ -27,6 +27,7 @@ import (
 	"shixpeer.com/ward/internal/netpolicy"
 	"shixpeer.com/ward/internal/paths"
 	"shixpeer.com/ward/internal/productid"
+	"shixpeer.com/ward/internal/snapshot"
 	"shixpeer.com/ward/internal/updategateway"
 	"shixpeer.com/ward/pkg/diagnostics"
 	"strings"
@@ -45,7 +46,7 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: shixpeer-ward-beacon init|sync|export|serve|run|news|check-sources|status|version|help")
+		return errors.New("usage: shixpeer-ward-beacon init|sync|export|serve|run|news|refresh-news|news-run|check-sources|status|version|help")
 	}
 	cmd := args[0]
 	if cmd == "version" {
@@ -53,7 +54,7 @@ func run(args []string) error {
 		return nil
 	}
 	if cmd == "help" || cmd == "--help" {
-		fmt.Println("Shixpeer Ward Beacon — https://shixpeer.com\nrelease: publish signed Linux agents and installer\ninit: create private TLS identity and separate data-signing key\nsync: fetch configured sources and normalize locally\ncheck-sources: download and validate each source, compile streaming inputs, fail if any source fails\nstatus: show compact catalog coverage and size\nexport: write portable signed artifacts for Beacon or GitHub\nserve: expose only public artifacts over HTTPS\nrun: periodic sync/export plus HTTPS server\nUse COMMAND -h for options.")
+		fmt.Println("Shixpeer Ward Beacon — https://shixpeer.com\nrelease: publish signed Linux agents and installer\ninit: create private TLS identity and separate data-signing key\nsync: fetch configured sources and normalize locally\ncheck-sources: download and validate each source, compile streaming inputs, fail if any source fails\nstatus: show compact catalog coverage and size\nexport: write portable signed artifacts for Beacon or GitHub\nrefresh-news: refresh signed news without extending database expiry\nnews-run: periodically refresh news from the last valid database publication\nserve: expose only public artifacts over HTTPS\nrun: periodic sync/export plus HTTPS server\nUse COMMAND -h for options.")
 		return nil
 	}
 	if paths.Root() == "" {
@@ -114,7 +115,7 @@ func run(args []string) error {
 		fmt.Println("Created TLS identity and independent signing key. Provision ca.crt and feed.pub to agents; keep private keys private.")
 		return nil
 	}
-	if cmd != "sync" && cmd != "export" && cmd != "serve" && cmd != "run" && cmd != "news" && cmd != "status" && cmd != "check-sources" {
+	if cmd != "sync" && cmd != "export" && cmd != "serve" && cmd != "run" && cmd != "news" && cmd != "refresh-news" && cmd != "news-run" && cmd != "status" && cmd != "check-sources" {
 		return errors.New("unknown command")
 	}
 	if *out == "" {
@@ -144,6 +145,44 @@ func run(args []string) error {
 			return e
 		}
 	}
+	if cmd == "refresh-news" || cmd == "news-run" {
+		if *newsFile == "" || *signkey == "" || (cmd == "news-run" && *every < time.Minute) {
+			return errors.New("news refresh requires news config, signing key and interval >=1m")
+		}
+		key, err := identity.Private(*signkey)
+		if err != nil {
+			return err
+		}
+		for {
+			stories, warnings, err := news.Load(ctx, *newsFile, time.Now(), *out)
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			for _, warning := range warnings {
+				log.Print(warning)
+			}
+			if err == nil {
+				var m snapshot.Manifest
+				m, err = exporter.RefreshNews(ctx, *out, key, time.Now(), stories)
+				if err == nil {
+					log.Printf("news refreshed revision=%d stories=%d database_expires=%s", m.Revision, len(stories.Items), m.ExpiresAt.UTC().Format(time.RFC3339))
+				}
+			}
+			if cmd == "refresh-news" {
+				return err
+			}
+			if err != nil {
+				log.Printf("news refresh failed: %v", err)
+			}
+			timer := time.NewTimer(*every)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
+		}
+	}
 	export := func() error {
 		unlock, e := filelock.Acquire(ctx, filepath.Join(*dir, "sync.lock"), true)
 		if e != nil {
@@ -166,6 +205,9 @@ func run(args []string) error {
 		stories, warnings, e := news.Load(ctx, *newsFile, time.Now(), *out)
 		if e != nil {
 			return e
+		}
+		if stories != nil {
+			log.Printf("news stories=%d source_warnings=%d", len(stories.Items), len(warnings))
 		}
 		for _, warning := range warnings {
 			log.Print(warning)
