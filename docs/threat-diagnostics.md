@@ -89,3 +89,16 @@ library layouts are represented. Other installation origins remain unknown.
 
 A negative result applies only to these inspected installed libraries. It does not
 exclude private/bundled copies, other vulnerabilities, or prior compromise.
+
+## News-first presentation
+
+News is the primary content, not a checklist of security findings. The News page shows
+source articles in editorial cards with an abstract cover, headline, excerpt, source and
+source-update date. All news is the default; device relevance is a secondary highlight.
+Findings are not appended as if they were news. Reading opens a separate article view.
+
+A manual check appears only when the installed authenticated publication contains exactly
+one matching recipe for that source/advisory and the local platform, and the publication
+is still valid. Relevance alone does not create a check capability. Ordinary news has no
+"not checked" status or diagnostic action. Saved results and evidence remain inside the
+article's optional check section. The article reader fits the visible screen and scrolls.

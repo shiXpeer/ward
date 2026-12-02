@@ -94,10 +94,10 @@ import zlib
             status: "needs_review", summary: "fixture", matches: 1, review: 0, coverage_gaps: 2,
             recipe_id: nil, recipe_revision: nil, evidence: [], compromise: "not_checked", components: nil, omitted_matches: nil)
         let diagnosticPublication = ThreatPublication(revision: 42, created_at: diagnosticTime.ISO8601Format(),
-            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil)
+            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil, diagnostics: nil)
         precondition(diagnosticResult.isCurrent(publication: diagnosticPublication, report: nil))
         precondition(!diagnosticResult.isCurrent(publication: ThreatPublication(revision: 43, created_at: diagnosticTime.ISO8601Format(),
-            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil), report: nil))
+            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil, diagnostics: nil), report: nil))
         precondition(!diagnosticResult.isCurrent(publication: diagnosticPublication, report: nil, now: diagnosticTime.addingTimeInterval(90000)))
         var diagnosticJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(diagnosticResult)) as! [String: Any]
         diagnosticJSON["components"] = [["component": "fixture", "version": "1.0", "origin": "fixture", "status": "affected"]]
@@ -113,6 +113,16 @@ import zlib
         let roundTrip = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONEncoder().encode(diagnosticResult))
         precondition(roundTrip.title == "Needs review" && roundTrip.compromise == "not_checked")
         print("PASS: diagnostic result persistence, publication freshness and bounded conclusions remain independent of source severity")
+        let availablePolicy = NewsDiagnosticPolicy(version: 1, recipes: [NewsDiagnosticPolicy.Recipe(source: threat.source,
+            advisory_ids: [threat.idValue], platforms: ["darwin"])])
+        let checkableNews = ThreatPublication(revision: 42, created_at: diagnosticTime.ISO8601Format(),
+            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil, diagnostics: availablePolicy)
+        precondition(checkableNews.supportsCheck(threat))
+        precondition(!checkableNews.supportsCheck(unrelatedThreat))
+        precondition(!checkableNews.supportsCheck(threat, platform: "linux"))
+        precondition(!checkableNews.supportsCheck(threat, now: diagnosticTime.addingTimeInterval(7200)))
+        precondition(!diagnosticPublication.supportsCheck(threat))
+        print("PASS: news checks appear only for an unambiguous supported signed recipe, correct identity/platform and live publication")
         let workerStart = Date()
         do {
             _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/yes"), arguments: [], seconds: 2, limit: 64)

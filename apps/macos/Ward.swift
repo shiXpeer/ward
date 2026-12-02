@@ -2633,7 +2633,7 @@ struct Dashboard: View {
                             rootRow(.data, "Data", "externaldrive.fill", Color(red: 0.45, green: 0.70, blue: 0.78))
                             rootRow(.servers, "Servers", "server.rack", .mint)
                             rootRow(.beacons, "Beacons", "antenna.radiowaves.left.and.right", Color(red: 0.78, green: 0.48, blue: 0.72))
-                            menuRow("threats", "Threats", "newspaper.fill", .orange)
+                            menuRow("threats", "News", "newspaper.fill", .orange)
                             menuRow("settings", "Settings", "gearshape.fill", Color(red: 0.62, green: 0.64, blue: 0.78))
                         }
                         .transition(menuSlide)

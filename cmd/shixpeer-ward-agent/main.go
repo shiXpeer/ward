@@ -182,11 +182,12 @@ func run(args []string) error {
 		}
 		defer db.Close()
 		return json.NewEncoder(os.Stdout).Encode(struct {
-			Revision int64                   `json:"revision"`
-			Created  time.Time               `json:"created_at"`
-			Expires  time.Time               `json:"expires_at"`
-			Catalog  *snapshot.ThreatCatalog `json:"catalog"`
-		}{db.Manifest.Revision, db.Manifest.CreatedAt, db.Manifest.ExpiresAt, db.Manifest.Threats})
+			Revision    int64                   `json:"revision"`
+			Created     time.Time               `json:"created_at"`
+			Expires     time.Time               `json:"expires_at"`
+			Catalog     *snapshot.ThreatCatalog `json:"catalog"`
+			Diagnostics *diagnosticmodel.Policy `json:"diagnostics,omitempty"`
+		}{db.Manifest.Revision, db.Manifest.CreatedAt, db.Manifest.ExpiresAt, db.Manifest.Threats, db.Manifest.Diagnostics})
 	}
 	if cmd == "scan" {
 		if *formula != "" {
