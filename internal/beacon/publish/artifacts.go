@@ -45,7 +45,7 @@ func Artifacts(dir string) http.Handler {
 	})
 	mux.HandleFunc("GET /v1/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
-		if name != "manifest.json" && !snapshot.ArtifactName.MatchString(name) && !snapshot.NewsImageName.MatchString(name) {
+		if name != "manifest.json" && !snapshot.ArtifactName.MatchString(name) && !snapshot.NewsImageName.MatchString(name) && !snapshot.NewsArticleName.MatchString(name) {
 			http.NotFound(w, r)
 			return
 		}

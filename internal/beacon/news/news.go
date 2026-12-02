@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -119,6 +120,8 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 			}
 		}
 	}
+	rssBodies := map[string][]snapshot.NewsBlock{}
+	var rssMu sync.Mutex
 	results := loadFeeds(ctx, c.Feeds, now, func(ctx context.Context, feed Feed) ([]snapshot.ThreatItem, error) {
 		client, err := netpolicy.Client("", feed.Hosts)
 		if err != nil {
@@ -126,7 +129,14 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		}
 		defer client.CloseIdleConnections()
 		client.Timeout = 15 * time.Second
-		return fetch(ctx, client, feed, now)
+		return fetch(ctx, client, feed, now, func(page string, body []snapshot.NewsBlock) {
+			rssMu.Lock()
+			defer rssMu.Unlock()
+			key := canonicalArticle(page)
+			if blockLength(body) > blockLength(rssBodies[key]) {
+				rssBodies[key] = body
+			}
+		})
 	})
 	if err := ctx.Err(); err != nil {
 		return nil, warnings, err
@@ -162,7 +172,8 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		if len(c.ImageHosts) > 24 {
 			return nil, nil, errors.New("too many news image hosts")
 		}
-		enrichImages(ctx, imageDirs[0], out, c.ImageHosts)
+		previews := enrichArticles(ctx, imageDirs[0], out, c, rssBodies, fetchArticle)
+		enrichImages(ctx, imageDirs[0], out, c.ImageHosts, previews)
 	}
 	// Respect the existing signed v1 payload limit, including optional images/tags.
 	for len(out.Items) > 0 {
@@ -199,7 +210,7 @@ type feedEntry struct {
 	Encoded     string         `xml:"encoded"`
 }
 
-func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]snapshot.ThreatItem, error) {
+func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, collectBody ...func(string, []snapshot.NewsBlock)) ([]snapshot.ThreatItem, error) {
 	req, e := http.NewRequestWithContext(ctx, "GET", f.URL, nil)
 	if e != nil {
 		return nil, e
@@ -233,6 +244,7 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 	}
 	entries := append(append(doc.Channel.Items, doc.Entries...), doc.Items...)
 	out := []snapshot.ThreatItem{}
+	fullBodies := map[string][]snapshot.NewsBlock{}
 	for _, entry := range entries {
 
 		link := ""
@@ -312,11 +324,33 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time) ([]s
 				aliases = append(aliases, id)
 			}
 		}
+		if len(collectBody) > 0 {
+			full := entry.Content
+			if full == "" {
+				full = entry.Encoded
+			}
+			if full == "" && len(entry.Description) > 2000 {
+				full = entry.Description
+			}
+			if len(full) > 400 {
+				body := textBlocks(full)
+				if blockLength(body) >= 400 {
+					fullBodies[id] = body
+				}
+			}
+		}
 		out = append(out, snapshot.ThreatItem{Aliases: aliases, Source: f.ID, ID: id, Headline: title, Dek: summary, Summary: summary, Publisher: f.Publisher, Kind: kind, Published: date.UTC().Format(time.RFC3339), References: []string{link}})
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Published > out[j].Published })
 	if len(out) > 20 {
 		out = out[:20]
+	}
+	if len(collectBody) > 0 {
+		for _, item := range out {
+			if body := fullBodies[item.ID]; len(body) > 0 {
+				collectBody[0](item.References[0], body)
+			}
+		}
 	}
 	return out, nil
 }

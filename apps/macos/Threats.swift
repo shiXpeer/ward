@@ -41,6 +41,7 @@ struct ThreatCatalog: Decodable {
 struct ThreatArticle: Decodable, Identifiable {
     let source, idValue: String
     var image: NewsImageDescriptor?
+    var article: NewsArticleDescriptor?
     var products: [NewsProduct]?
     var headline, dek, kind, publisher, published, advice: String?
     var subjects: [Subject]?
@@ -75,7 +76,7 @@ struct ThreatArticle: Decodable, Identifiable {
     var identities: Set<String> { Set([idValue] + (aliases ?? [])) }
     enum CodingKeys: String, CodingKey {
         case source, idValue = "id", aliases, summary, severity, modified, known_exploited, references
-        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image, products
+        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image, products, article
     }
 }
 
@@ -447,6 +448,103 @@ private struct NewsSoftwareVersionsView: View {
     }
 }
 
+struct NewsArticleDescriptor: Decodable {
+    let name, sha256, source_url: String
+    let bytes: Int
+}
+struct NewsArticleDocument: Decodable {
+    struct Block: Decodable { let kind, text: String }
+    let version: Int
+    let source_url: String
+    let blocks: [Block]
+    let truncated: Bool?
+    static func decode(_ data: Data, descriptor: NewsArticleDescriptor) throws -> Self {
+        guard data.count == descriptor.bytes, data.count <= 64 * 1024,
+              SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == descriptor.sha256 else {
+            throw WardError("Article could not be verified.")
+        }
+        let document = try JSONDecoder().decode(Self.self, from: data)
+        guard document.version == 1, document.source_url == descriptor.source_url,
+              (1...96).contains(document.blocks.count),
+              document.blocks.allSatisfy({ ["paragraph", "heading", "list", "code"].contains($0.kind) && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.text.utf8.count <= 4096 && !$0.text.contains("\0") }),
+              document.blocks.reduce(0, { $0 + $1.text.utf8.count }) <= 48 * 1024 else { throw WardError("Unsupported article text.") }
+        return document
+    }
+}
+@MainActor enum NewsArticleAssets {
+    private static let cache: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>(); cache.countLimit = 128; cache.totalCostLimit = 8 * 1024 * 1024; return cache
+    }()
+    static func requestURL(_ article: NewsArticleDescriptor, origin: URL) throws -> URL {
+        guard origin.scheme == "https", origin.user == nil, origin.host != nil,
+              article.sha256.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              article.name == "news-article-" + article.sha256 + ".json", (1...65536).contains(article.bytes) else {
+            throw WardError("Invalid signed article descriptor.")
+        }
+        // source_url is attribution only. The client never fetches it automatically.
+        return origin.appendingPathComponent("v1").appendingPathComponent(article.name)
+    }
+    static func load(_ article: NewsArticleDescriptor, beacon: Beacon?) async throws -> NewsArticleDocument {
+        guard let beacon else { throw WardError("News source unavailable.") }
+        let url = try requestURL(article, origin: Wire.origin(beacon.feed))
+        if let saved = cache.object(forKey: article.sha256 as NSString) {
+            return try NewsArticleDocument.decode(saved as Data, descriptor: article)
+        }
+        let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+        let (bytes, response) = try await session.bytes(for: URLRequest(url: url, timeoutInterval: 15))
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.mimeType == "application/json" else {
+            throw WardError("Article text is unavailable.")
+        }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < article.bytes else { throw WardError("Article exceeds declared size.") }
+            data.append(byte)
+        }
+        let result = try NewsArticleDocument.decode(data, descriptor: article)
+        cache.setObject(data as NSData, forKey: article.sha256 as NSString, cost: data.count)
+        return result
+    }
+}
+private struct NewsArticleText: View {
+    let item: ThreatArticle
+    let beacon: Beacon?
+    @State private var document: NewsArticleDocument?
+    @State private var loading = false
+    @State private var failed = false
+    private var hasEditorialText: Bool { item.summary?.isEmpty == false && item.summary != item.dek }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let document {
+                ForEach(Array(document.blocks.enumerated()), id: \.offset) { _, block in
+                    if block.text.trimmingCharacters(in: .whitespacesAndNewlines) != item.dek {
+                        if block.kind == "heading" { Text(block.text).font(.title3.weight(.semibold)).padding(.top, 6) }
+                        else if block.kind == "list" { HStack(alignment: .top, spacing: 10) { Text("•"); Text(block.text) }.font(.system(size: 17)).lineSpacing(5) }
+                        else if block.kind == "code" { Text(block.text).font(.system(.callout, design: .monospaced)).padding(12).frame(maxWidth: .infinity, alignment: .leading).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10)) }
+                        else { Text(block.text).font(.system(size: 17)).lineSpacing(6) }
+                    }
+                }.textSelection(.enabled)
+                if document.truncated == true { Text("This long article continues at the source.").font(.callout).foregroundStyle(.secondary) }
+            } else if hasEditorialText, let summary = item.summary {
+                Text(summary).font(.system(size: 17)).lineSpacing(6).textSelection(.enabled)
+            } else if loading {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading article…").font(.callout).foregroundStyle(.secondary) }
+            } else {
+                Label(failed ? "Article text could not be loaded. Open the source below." : "This source has not provided readable article text. Open the original below.", systemImage: "doc.text")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .task(id: (item.article?.sha256 ?? "") + (beacon?.feed ?? "")) {
+                document = nil; failed = false; loading = false
+                guard let article = item.article else { return }
+                loading = true
+                defer { loading = false }
+                do { let loaded = try await NewsArticleAssets.load(article, beacon: beacon); try Task.checkCancellation(); document = loaded }
+                catch { failed = true }
+            }
+    }
+}
+
 private struct NewsStoryView: View {
     @ObservedObject var model: WardModel
     let item: ThreatArticle
@@ -513,9 +611,7 @@ private struct NewsStoryView: View {
     }
     private var articleBody: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if let summary = item.summary, summary != item.dek {
-                Text(summary).font(.system(size: 17)).lineSpacing(6).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
+            NewsArticleText(item: item, beacon: model.beacons.first { $0.id == model.activeFeed })
             if let advice = item.advice, !advice.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Label("What you can do", systemImage: "lightbulb").font(.title3.weight(.semibold))

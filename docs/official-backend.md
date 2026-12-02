@@ -153,3 +153,40 @@ This decouples timely news from potentially lengthy full CVE normalization.
 The regular database publisher still includes news when it publishes a new
 snapshot; both writers serialize through the same artifact lock. The news
 container does not imply database synchronization succeeded or extend validity.
+
+## Expanded article text
+
+Selected automatic news stories are enriched on the publisher, never by a reader.
+Full publisher-supplied RSS/Atom content is preferred; otherwise a bounded HTTPS
+request fetches the primary article from that feed's approved hosts. Generic
+JSON-LD Article/NewsArticle/BlogPosting and semantic/CMS content containers are
+parsed into inert paragraph, heading, list and code-text blocks. Scripts,
+navigation, advertisements, related stories, forms, embeds and styles are removed.
+No browser engine, logged-in session, paywall bypass or per-device scraping exists.
+Reviewed editorial text is retained instead of replacing its meaning with a source page.
+
+The shared `.news-content-cache/` under the public volume is private to publishers
+and inaccessible through the API. A process lock prevents duplicate origin work
+across the database and news workers. Canonical URL cache keys remove tracking
+variations. Successful documents are reused while retained; failures are negatively
+cached for six hours. The index is bounded to 1 MiB / 1,000 entries. Only documents
+in the retained index or current publication survive pruning. This is a shared
+server cache, not a forever-unbounded archive; eviction/corruption can require a
+later refetch. RSS indexes still poll on the normal server schedule.
+
+Article-page fetching uses six slots, 12 seconds per request, 2 MiB per HTML
+response and a two-minute enrichment budget. The body document has at most 96
+blocks, 48 KiB of text and 64 KiB of serialized JSON. Very long text is marked
+as continuing at the source. When article HTML was fetched, its declared preview
+is reused by image enrichment, avoiding a second page request for the cover.
+
+The signed catalog's optional `article` descriptor contains name, SHA-256, byte
+count and attribution URL. Plain-text documents are immutable
+`/v1/news-article-<sha256>.json` assets; the manifest stays within the existing
+v1 metadata bound. Older clients ignore this optional descriptor. The new reader
+loads manifest, body and cover only from the selected Beacon backend. It verifies
+the document name, size, hash, version and block types; redirects and any fallback
+to the publisher are rejected. Publisher links are attribution and open only on
+an explicit user click. No publisher HTML, CSS, fonts, scripts or RSS are loaded
+in the Mac app. Unsupported/blocked sources show a brief explicit unavailable
+message instead of a fabricated full article.

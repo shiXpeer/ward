@@ -39,6 +39,7 @@ type NewsProduct struct {
 	Subjects []NewsSubject `json:"subjects,omitempty"`
 }
 type ThreatItem struct {
+	Article  *NewsArticle  `json:"article,omitempty"`
 	Products []NewsProduct `json:"products,omitempty"`
 
 	Image *NewsImage `json:"image,omitempty"`
@@ -115,6 +116,9 @@ func (c *ThreatCatalog) Validate() error {
 			if !safeThreatText(check.Label, 128) || !safeThreatText(check.Command, 512) {
 				return fmt.Errorf("invalid manual command")
 			}
+		}
+		if err := item.Article.Validate(); err != nil {
+			return err
 		}
 		if image := item.Image; image != nil {
 			u, e := url.Parse(image.SourceURL)

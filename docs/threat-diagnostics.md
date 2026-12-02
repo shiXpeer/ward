@@ -239,3 +239,9 @@ never silently trigger an object download. Available automatic diagnostics still
 come from the installed verified database, so a newer remote recipe is not offered
 before its rules are installed. Loading remains in the news button, not the global
 database progress screen. Plain `threats` retains its offline behavior.
+
+Expanded news text is independent of diagnostic recipes: article blocks, including
+source code examples, are display-only and never enter the check execution path.
+The reader downloads an inert article document by its signed content hash from
+Beacon; `source_url` is attribution, not an automatic network destination. See
+`api/news-article-v1.schema.json` and the backend article-cache documentation.

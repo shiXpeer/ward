@@ -233,6 +233,37 @@
                 }
               }
             }
+          },
+          "article": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sha256",
+              "bytes",
+              "source_url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^news-article-[a-f0-9]{64}\\.json$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65536
+              },
+              "source_url": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048,
+                "pattern": "^https://"
+              }
+            }
           }
         }
       }

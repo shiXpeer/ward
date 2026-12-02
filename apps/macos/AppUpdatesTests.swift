@@ -19,6 +19,18 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        let articleJSON = Data(#"{"version":1,"source_url":"https://publisher.test/story","blocks":[{"kind":"paragraph","text":"Backend supplied article text."}]}"#.utf8)
+        let articleHash = SHA256.hash(data: articleJSON).map { String(format: "%02x", $0) }.joined()
+        let articleDescriptor = NewsArticleDescriptor(name: "news-article-" + articleHash + ".json", sha256: articleHash, source_url: "https://publisher.test/story", bytes: articleJSON.count)
+        let articleURL = try NewsArticleAssets.requestURL(articleDescriptor, origin: URL(string: "https://ward.example.test")!)
+        precondition(articleURL.host == "ward.example.test" && !articleURL.absoluteString.contains("publisher.test"))
+        let decodedArticle = try NewsArticleDocument.decode(articleJSON, descriptor: articleDescriptor)
+        precondition(decodedArticle.blocks.count == 1)
+        let tamperedArticle = Data(articleJSON.dropLast())
+        do { _ = try NewsArticleDocument.decode(tamperedArticle, descriptor: articleDescriptor); preconditionFailure("tampered article accepted") } catch {}
+        let invalidArticle = NewsArticleDescriptor(name: "../../source.html", sha256: articleHash, source_url: "https://publisher.test/story", bytes: articleJSON.count)
+        do { _ = try NewsArticleAssets.requestURL(invalidArticle, origin: URL(string: "https://ward.example.test")!); preconditionFailure("publisher URL/path accepted") } catch {}
+        print("PASS: article requests target only Ward assets, ignore publisher URLs and reject tampered text")
         let newsArguments = NewsRefreshArguments.make(state: URL(fileURLWithPath: "/tmp/news-fixture"),
             manifest: URL(string: "https://example.test/v1/manifest.json")!, trustedKey: "/tmp/feed.pub", caFile: "/tmp/ca.crt")
         precondition(newsArguments.prefix(2) == ["threats", "-refresh-news"])

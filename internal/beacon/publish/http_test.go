@@ -41,3 +41,24 @@ func TestNewsAssetsOnlyServeContentAddressedJPEG(t *testing.T) {
 		}
 	}
 }
+
+func TestSignedArticleDocumentsDoNotExposePrivateCache(t *testing.T) {
+	dir := t.TempDir()
+	name := "news-article-" + strings.Repeat("a", 64) + ".json"
+	os.WriteFile(filepath.Join(dir, name), []byte(`{"version":1,"blocks":[]}`), 0644)
+	os.Mkdir(filepath.Join(dir, ".news-content-cache"), 0700)
+	os.WriteFile(filepath.Join(dir, ".news-content-cache", "index.json"), []byte("PRIVATE"), 0600)
+	handler := Artifacts(dir)
+	r := httptest.NewRecorder()
+	handler.ServeHTTP(r, httptest.NewRequest("GET", "/v1/"+name, nil))
+	if r.Code != 200 || r.Header().Get("Content-Type") != "application/json" || !strings.Contains(r.Header().Get("Cache-Control"), "immutable") {
+		t.Fatal(r.Code, r.Header())
+	}
+	for _, path := range []string{"/v1/.news-content-cache/index.json", "/v1/article.json", "/v1/news-article-invalid.json"} {
+		r := httptest.NewRecorder()
+		handler.ServeHTTP(r, httptest.NewRequest("GET", path, nil))
+		if r.Code != 404 {
+			t.Fatal("private/unvalidated content exposed", path)
+		}
+	}
+}

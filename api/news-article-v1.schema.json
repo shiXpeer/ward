@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward news article text v1 (content-addressed signed reference)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "source_url", "blocks"],
+  "properties": {
+    "version": {"const": 1},
+    "source_url": {"type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048},
+    "truncated": {"type": "boolean"},
+    "blocks": {
+      "type": "array", "minItems": 1, "maxItems": 96,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "text"],
+        "properties": {
+          "kind": {"enum": ["paragraph", "heading", "list", "code"]},
+          "text": {"type": "string", "minLength": 1, "maxLength": 4096}
+        }
+      }
+    }
+  }
+}

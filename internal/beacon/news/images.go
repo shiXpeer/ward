@@ -31,7 +31,7 @@ import (
 
 // Only publisher-declared preview images are fetched, from explicit image hosts.
 // They become small re-encoded JPEGs on Ward; the Mac never contacts the publisher.
-func enrichImages(ctx context.Context, dir string, c *snapshot.ThreatCatalog, hosts []string) {
+func enrichImages(ctx context.Context, dir string, c *snapshot.ThreatCatalog, hosts []string, articlePreviews ...map[string]string) {
 	if len(hosts) == 0 {
 		return
 	}
@@ -81,15 +81,22 @@ func enrichImages(ctx context.Context, dir string, c *snapshot.ThreatCatalog, ho
 			if netpolicy.URL(page, hosts) != nil {
 				return
 			}
-			raw, e := imageGET(ctx, client, page, 2<<20)
-			if e != nil {
-				return
+			source := ""
+			known := false
+			if len(articlePreviews) > 0 {
+				source, known = articlePreviews[0][canonicalArticle(page)]
 			}
-			source := previewImage(raw, page)
+			if !known {
+				raw, err := imageGET(ctx, client, page, 2<<20)
+				if err != nil {
+					return
+				}
+				source = previewImage(raw, page)
+			}
 			if netpolicy.URL(source, hosts) != nil {
 				return
 			}
-			raw, e = imageGET(ctx, client, source, 4<<20)
+			raw, e := imageGET(ctx, client, source, 4<<20)
 			if e != nil {
 				return
 			}
