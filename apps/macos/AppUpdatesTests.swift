@@ -88,6 +88,42 @@ import zlib
         try Data("invalid".utf8).write(to: fixFile)
         precondition(LastFixRun.load(from: fixFile) == nil)
         print("PASS: formula-scoped cleanup rejects unrelated removals; bounded Fix history preserves errors and interrupted runs")
+        let diagnosticTime = Date()
+        let diagnosticResult = ThreatDiagnosticResult(version: 1, source: "vendor", advisory_id: "CVE-2026-1234",
+            publication_revision: 42, started_at: diagnosticTime.ISO8601Format(), finished_at: diagnosticTime.ISO8601Format(),
+            status: "needs_review", summary: "fixture", matches: 1, review: 0, coverage_gaps: 2,
+            recipe_id: nil, recipe_revision: nil, evidence: [], compromise: "not_checked", components: nil, omitted_matches: nil)
+        let diagnosticPublication = ThreatPublication(revision: 42, created_at: diagnosticTime.ISO8601Format(),
+            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil)
+        precondition(diagnosticResult.isCurrent(publication: diagnosticPublication, report: nil))
+        precondition(!diagnosticResult.isCurrent(publication: ThreatPublication(revision: 43, created_at: diagnosticTime.ISO8601Format(),
+            expires_at: diagnosticTime.addingTimeInterval(3600).ISO8601Format(), catalog: nil), report: nil))
+        precondition(!diagnosticResult.isCurrent(publication: diagnosticPublication, report: nil, now: diagnosticTime.addingTimeInterval(90000)))
+        var diagnosticJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(diagnosticResult)) as! [String: Any]
+        diagnosticJSON["components"] = [["component": "fixture", "version": "1.0", "origin": "fixture", "status": "affected"]]
+        let withComponents = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONSerialization.data(withJSONObject: diagnosticJSON))
+        var rescannedJSON = try JSONSerialization.jsonObject(with: threatReportData) as! [String: Any]
+        rescannedJSON["generated_at"] = diagnosticTime.addingTimeInterval(1).ISO8601Format()
+        rescannedJSON["components"] = [["name": "fixture", "version": "1.0", "origin": "fixture", "result": "AFFECTED"]]
+        let sameVersionReport = try Wire.decode(JSONSerialization.data(withJSONObject: rescannedJSON))
+        precondition(withComponents.isCurrent(publication: diagnosticPublication, report: sameVersionReport))
+        rescannedJSON["components"] = [["name": "fixture", "version": "2.0", "origin": "fixture", "result": "NO_MATCH_IN_AVAILABLE_RULES"]]
+        let changedVersionReport = try Wire.decode(JSONSerialization.data(withJSONObject: rescannedJSON))
+        precondition(!withComponents.isCurrent(publication: diagnosticPublication, report: changedVersionReport))
+        let roundTrip = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONEncoder().encode(diagnosticResult))
+        precondition(roundTrip.title == "Needs review" && roundTrip.compromise == "not_checked")
+        print("PASS: diagnostic result persistence, publication freshness and bounded conclusions remain independent of source severity")
+        let workerStart = Date()
+        do {
+            _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/yes"), arguments: [], seconds: 2, limit: 64)
+            preconditionFailure("Unbounded worker output accepted")
+        } catch {}
+        do {
+            _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/bin/sleep"), arguments: ["5"], seconds: 1, limit: 64)
+            preconditionFailure("Worker deadline ignored")
+        } catch {}
+        precondition(Date().timeIntervalSince(workerStart) < 4)
+        print("PASS: diagnostic workers enforce output bounds and hard deadlines without invoking a shell")
         let sourceURL = URL(string: "https://updates.example/latest?channel=stable")!
         let metadata = try OfficialWardBackend.metadataRequest(sourceURL, range: "bytes=0-27")
         precondition(metadata.url?.host == "ward.shixpeer.com" && metadata.httpMethod == "POST")

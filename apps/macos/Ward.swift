@@ -68,6 +68,7 @@ struct Report: Decodable {
     let components: [Component]?
     let findings: [Finding]
     let coverage: [Note]
+    let diagnostics: [ThreatDiagnosticResult]?
     let inventory: Inventory
     struct Component: Decodable {
         let name, version, origin, result: String
@@ -767,6 +768,47 @@ private struct WardPreferences: Codable {
 
     @Published var beacons: [Beacon] = []
     @Published var devices: [Device] = []
+    @Published var diagnosticResults: [ThreatDiagnosticResult] = []
+    @Published var checkingThreatID: String?
+    @Published var diagnosticIssue = ""
+    private var diagnosticProcess: Process?
+    private var threatCheckCancelled = false
+    func cancelThreatCheck() {
+        threatCheckCancelled = true
+        guard let process = diagnosticProcess, process.isRunning else { return }
+        // Let the agent cancel its collector subprocesses before the hard fallback.
+        process.terminate()
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
+        }
+    }
+    private func threatAgentOptions(_ beacon: Beacon) throws -> [String] {
+        let state = root.appendingPathComponent(beacon.id.uuidString)
+        return ["-config", state.appendingPathComponent("agent.json").path, "-state", state.path,
+                "-trusted-key", try trustFile(beacon.feedKey, named: "feed.pub")]
+    }
+    func checkThreat(_ item: ThreatArticle) async {
+        guard !busy, !checkingAppVersions, !installingApplication, checkingThreatID == nil else { return }
+        busy = true; checkingThreatID = item.id; diagnosticIssue = ""; threatCheckCancelled = false; activity = "Checking this security issue…"
+        defer { busy = false; checkingThreatID = nil; diagnosticProcess = nil; activity = "" }
+        do {
+            guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+                  let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
+            let feedID = beacon.id
+            let options = try threatAgentOptions(beacon)
+            let data = try await diagnosticAgentJSON(agent, arguments: ["diagnose", "-source", item.source, "-id", item.idValue] + options,
+                                                   started: { [weak self] process in
+                self?.diagnosticProcess = process
+                if self?.threatCheckCancelled == true { process.terminate() }
+            })
+            let result = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: data)
+            guard activeFeed == feedID, result.version == 1, result.source == item.source,
+                  result.advisory_id == item.idValue else { throw WardError("Check result could not be verified.") }
+            diagnosticResults.insert(result, at: 0)
+            diagnosticResults = Array(diagnosticResults.prefix(100))
+        } catch { diagnosticIssue = threatCheckCancelled ? "Check canceled." : error.localizedDescription }
+    }
     @Published var threatPublication: ThreatPublication?
     @Published var threatFeedIssue = ""
     @Published var loadingThreats = false
@@ -816,6 +858,12 @@ private struct WardPreferences: Codable {
             guard activeFeed == feedID else { threatPublication = nil; return }
             threatPublication = publication
             threatFeedIssue = ""
+            do {
+            let historyData = try await diagnosticAgentJSON(agent, arguments: ["diagnostic-history"] + (try threatAgentOptions(beacon)), seconds: 20)
+            let history = try JSONDecoder().decode([ThreatDiagnosticResult].self, from: historyData)
+            guard activeFeed == feedID else { diagnosticResults = []; return }
+            diagnosticResults = history.filter { $0.version == 1 }.prefix(100).map { $0 }
+            } catch { diagnosticResults = []; diagnosticIssue = "Saved check results could not be loaded." }
         } catch {
             threatPublication = nil
             threatFeedIssue = error.localizedDescription + " Existing report evidence remains available below."

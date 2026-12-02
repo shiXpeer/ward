@@ -24,13 +24,13 @@ implemented in this delivery; the UI explicitly reports that limitation.
 
 Manual acceptance:
 1. Open Threats from the root sidebar; the selected sidebar row must remain visible.
-2. Switch All advisories / Related to devices and choose a device.
+2. Use Filter to switch All news / Related to my devices or choose a device.
 3. Expand a card: source, report time, installed version and uncertainty must be visible.
 4. Open the device report; existing Findings and Fix remain available.
 5. Search for a nonexistent advisory: the empty view must not claim device safety.
 6. Refresh: update the signed database through the existing verified pipeline, then reload news.
 
-## Delivery 2 — manual, constrained diagnostics (next)
+## Delivery 2 — manual, constrained diagnostics (implemented preview)
 
 - Versioned recipes and typed observations delivered by Beacon; no shell/code in recipes.
 - Implement the first end-to-end Linux service/configuration scenario with synthetic positive,
@@ -42,6 +42,14 @@ Manual acceptance:
   confidence with reasons and actionable recommendations.
 - Runtime verification is local on the Mac/server, not remote execution through relay.
 - New recipes need no agent rebuild when existing operations suffice; new capabilities need an upgrade.
+
+Delivery 2 implements the common engine and persisted manual checks, with a simpler
+news UI. Check this Mac always rechecks installed versions; additional operating conditions
+require an explicitly reviewed signed recipe. The first reviewed production rule checks a necessary binary word-size condition;
+no article prose automatically becomes a rule. The Linux service/configuration
+path is exercised with synthetic JSON configuration and signed recipe fixtures, not a
+claim of full NGINX syntax/support. Remote server execution is not provided. See
+[manual diagnostics](threat-diagnostics.md) for boundaries and verification.
 
 ## Delivery 3 — background checks, history and notifications
 
