@@ -16,6 +16,9 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
     struct MatchedComponent: Codable { let component, version, origin, status: String }
     struct Evidence: Codable { let check_id, kind, status, detail: String }
     var id: String { source + "\u{1f}" + advisory_id }
+    var completed: Bool {
+        version == 1 && ["conditions_observed", "condition_not_observed", "not_observed", "needs_review", "inconclusive"].contains(status) && finished != nil
+    }
     var finished: Date? { ThreatPublication.date(finished_at) }
     func isCurrent(publication: ThreatPublication?, report: Report?, now: Date = Date()) -> Bool {
         guard version == 1, let publication, publication.revision == publication_revision,

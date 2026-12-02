@@ -167,6 +167,15 @@ import zlib
         precondition(previewCommand.hasPrefix("'/Apps/Ward App/agent' 'diagnose'"))
         precondition(previewCommand.hasSuffix("'-state' '/tmp/a b'"))
         print("PASS: displayed diagnostic command shares execution arguments and quotes paths with spaces")
+        precondition(diagnosticResult.completed)
+        var incompleteReceiptJSON = diagnosticJSON
+        incompleteReceiptJSON["status"] = "failed"
+        let incompleteReceipt = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONSerialization.data(withJSONObject: incompleteReceiptJSON))
+        precondition(!incompleteReceipt.completed, "An interrupted check must not get a completed card border")
+        incompleteReceiptJSON["status"] = "conditions_observed"
+        let actionReceipt = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONSerialization.data(withJSONObject: incompleteReceiptJSON))
+        precondition(actionReceipt.completed && actionReceipt.title == "Action recommended", "Completed is not a safety verdict")
+        print("PASS: checked-card receipts distinguish completion, interruption and actionable findings")
         let workerStart = Date()
         do {
             _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/yes"), arguments: [], seconds: 2, limit: 64)

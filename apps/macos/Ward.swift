@@ -2748,6 +2748,7 @@ struct Dashboard: View {
                     DeviceBrowser(device: model.devices.first { $0.id == "local" }, tracksLocalSidebar: true)
                 } else if model.selection == "threats" {
                     ThreatsPage(model: model, openDevice: openPage)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 24)))
                 } else if model.selection == "imports" {
                     importedReportsPage
                 } else if model.selection == "servers" {

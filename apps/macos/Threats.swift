@@ -148,6 +148,7 @@ struct ThreatEvidenceIndex {
 struct ThreatsPage: View {
     @ObservedObject var model: WardModel
     let openDevice: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filter = "all"
     @State private var readerCheck = false
     @State private var search = ""
@@ -166,12 +167,14 @@ struct ThreatsPage: View {
         switch item.kind { case "attack": return .orange; case "breach": return .pink; case "vulnerability": return .indigo; default: return .teal }
     }
     var body: some View {
-        Group {
+        ZStack(alignment: .topLeading) {
         if let item = reading {
             NewsStoryView(model: model, item: item, related: related(item, index: ThreatEvidenceIndex(devices: devices)),
                           focusCheck: readerCheck, back: { reading = nil })
-        } else { feed }
-        }.onChange(of: model.newsHomeRevision) { _, _ in reading = nil; search = ""; filter = "all" }
+                .id(item.id).transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
+        } else { feed.id("news-feed").transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24))) }
+        }.animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: reading?.id)
+        .onChange(of: model.newsHomeRevision) { _, _ in reading = nil; search = ""; filter = "all" }
     }
     private var feed: some View {
         let index = ThreatEvidenceIndex(devices: devices)
@@ -201,9 +204,6 @@ struct ThreatsPage: View {
                         }
                     }.buttonStyle(.plain).disabled(model.loadingThreats || model.busy || model.checkingAppVersions)
                 }.padding(24).frame(maxWidth: .infinity, alignment: .leading).wardBanner(tint: .indigo)
-                HStack(spacing: 14) {
-                    TextField("Search news", text: $search).textFieldStyle(.roundedBorder)
-                }
                 HStack(spacing: 10) {
                     newsFilter("All news", value: "all")
                     newsFilter("For my devices", value: "related")
@@ -238,25 +238,12 @@ struct ThreatsPage: View {
     }
     private func cover(_ item: ThreatArticle, related: Bool) -> some View {
         LinearGradient(colors: [tint(item).opacity(0.55), .purple.opacity(0.15)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            .frame(height: 154)
+            .frame(height: item.image == nil ? 64 : 154)
             .overlay { NewsImageView(image: item.image, beacon: model.beacons.first { $0.id == model.activeFeed }) }
-            .overlay { if item.image != nil { LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom) } }
             .clipped()
-            .overlay {
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(item.categoryTitle.uppercased()).font(.caption.weight(.bold)).tracking(1)
-                        if model.threatPublication?.supportsCheck(item) == true {
-                            Label("Check available in Ward", systemImage: "checkmark.shield.fill")
-                                .font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(.indigo.opacity(0.9), in: Capsule())
-                        }
-                    }
-                    Spacer()
-                    Image(systemName: item.kind == "attack" ? "bolt.shield" : item.kind == "breach" ? "lock.open" : item.kind == "vulnerability" ? "shield.lefthalf.filled" : "newspaper")
-                        .font(.system(size: 32, weight: .light)).foregroundStyle(.white.opacity(0.65))
-                }.padding(18).foregroundStyle(.white.opacity(0.9))
-            }
+    }
+    private func categoryIcon(_ item: ThreatArticle) -> String {
+        item.kind == "attack" ? "bolt.shield" : item.kind == "breach" ? "lock.open" : item.kind == "vulnerability" ? "shield.lefthalf.filled" : "newspaper"
     }
     private func byline(_ item: ThreatArticle) -> some View {
         HStack(spacing: 8) {
@@ -269,16 +256,31 @@ struct ThreatsPage: View {
     }
     private func newsCard(_ item: ThreatArticle, related: Bool) -> some View {
         let canCheck = model.threatPublication?.supportsCheck(item) == true
+        let receipt = model.diagnosticResults.first { $0.id == item.id }.flatMap { $0.completed ? $0 : nil }
+        let current = receipt?.isCurrent(publication: model.threatPublication, report: devices.first { $0.id == "local" }?.report) == true
         return VStack(alignment: .leading, spacing: 0) {
             cover(item, related: related)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Label(item.categoryTitle, systemImage: categoryIcon(item)).font(.caption.weight(.semibold)).foregroundStyle(tint(item))
+                    Spacer()
+                    if canCheck { Label("Check available", systemImage: "checkmark.shield").font(.caption.weight(.semibold)).foregroundStyle(.indigo) }
+                }
                 byline(item)
                 NewsProductsView(item: item, devices: devices, expanded: false)
                 Text(headline(item)).font(.title3.weight(.semibold)).multilineTextAlignment(.leading)
-                        .lineLimit(3).frame(maxWidth: .infinity, minHeight: 78, maxHeight: 78, alignment: .topLeading)
+                        .lineLimit(3).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
                         .contentShape(Rectangle())
                 Text(excerpt(item)).font(.callout).foregroundStyle(.secondary).lineLimit(3)
-                    .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                if let receipt {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(current ? "Checked on this Mac" : "Earlier check", systemImage: current ? "checkmark.circle.fill" : "clock.arrow.circlepath")
+                            .font(.caption.weight(.semibold)).foregroundStyle(current ? Color.green : Color.secondary)
+                        Text(receipt.title + (receipt.finished.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
+                            .font(.caption).foregroundStyle(receipt.status == "conditions_observed" ? Color.red : Color.secondary)
+                    }
+                }
                 HStack(spacing: 10) {
                     Button { readerCheck = false; reading = item } label: { Label("Read story", systemImage: "arrow.right") }.buttonStyle(.plain).foregroundStyle(.indigo)
                     Spacer()
@@ -291,10 +293,15 @@ struct ThreatsPage: View {
             }.padding(18)
         }.background(.quaternary, in: RoundedRectangle(cornerRadius: 20))
             .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(related ? tint(item).opacity(0.35) : Color.primary.opacity(0.09)) }
+            .overlay {
+                if receipt != nil {
+                    RoundedRectangle(cornerRadius: 20).strokeBorder(LinearGradient(colors: [.green.opacity(current ? 0.9 : 0.35), .mint.opacity(current ? 0.65 : 0.2), .green.opacity(current ? 0.35 : 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+                } else { RoundedRectangle(cornerRadius: 20).strokeBorder(related ? tint(item).opacity(0.35) : Color.primary.opacity(0.09)) }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 20))
             .onTapGesture { readerCheck = false; reading = item }
             .accessibilityAction(named: Text("Read story")) { readerCheck = false; reading = item }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: receipt?.finished_at)
             .wardPointer()
     }
 }
@@ -391,7 +398,6 @@ private struct NewsStoryView: View {
     private var checkColumn: some View {
         VStack(spacing: 12) {
             NewsCheckPanel(model: model, item: item)
-            NewsCheckCommands(model: model, item: item)
         }
     }
     private func storyContent(wide: Bool) -> some View {
@@ -454,6 +460,7 @@ private struct NewsCheckPanel: View {
     let item: ThreatArticle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var animateCheck = false
+    @State private var showingCommands = false
     private var checking: Bool { model.checkingThreatID == item.id }
     private var saved: ThreatDiagnosticResult? { model.diagnosticResults.first { $0.id == item.id } }
     private var current: Bool {
@@ -491,8 +498,13 @@ private struct NewsCheckPanel: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
-                .font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(.indigo)
+            HStack(spacing: 8) {
+                Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
+                    .font(.caption.weight(.bold)).tracking(0.4).foregroundStyle(.indigo)
+                Spacer(minLength: 0)
+                Button { showingCommands = true } label: { Image(systemName: "terminal").frame(width: 24, height: 24) }
+                    .wardGlassButton().wardPointer().help("Check commands").accessibilityLabel("Show check commands")
+            }
             Text("Check this issue on your Mac").font(.title3.weight(.semibold))
             Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.")
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 36, alignment: .topLeading)
@@ -558,6 +570,16 @@ private struct NewsCheckPanel: View {
                     .id(checking)
             }
             .onChange(of: checking, initial: true) { _, value in animateCheck = value && !reduceMotion }
+            .sheet(isPresented: $showingCommands) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Label("Check commands", systemImage: "terminal").font(.title2.weight(.semibold))
+                        Spacer()
+                        Button("Done") { showingCommands = false }.wardGlassButton().keyboardShortcut(.cancelAction)
+                    }
+                    ScrollView { NewsCheckCommands(model: model, item: item, expanded: true) }
+                }.padding(24).frame(width: min(760, (NSScreen.main?.visibleFrame.width ?? 1000) - 80), height: min(480, (NSScreen.main?.visibleFrame.height ?? 900) - 100))
+            }
     }
 }
 
@@ -719,14 +741,24 @@ private struct NewsChipFlow: Layout {
 private struct NewsCheckCommands: View {
     @ObservedObject var model: WardModel
     let item: ThreatArticle
+    var expanded = false
     @State private var command = ""
     @State private var issue = ""
     @State private var copied = ""
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Check commands", systemImage: "terminal").font(.headline)
+            if !expanded { Label("Check commands", systemImage: "terminal").font(.headline) }
             if !command.isEmpty {
-                Text("Ward runs the steps above inside this command.").font(.caption).foregroundStyle(.secondary)
+                Text("Ward refreshes installed software, compares versions and runs the reviewed observations inside this command. Nothing is changed.")
+                    .font(expanded ? .callout : .caption).foregroundStyle(.secondary)
+                if expanded {
+                    ForEach(Array((model.threatPublication?.recipe(item)?.checks ?? []).enumerated()), id: \.offset) { _, check in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label(ThreatCheckEvent.title(check.kind), systemImage: "checkmark.shield").font(.callout.weight(.medium))
+                            if let path = check.path { Text("Reads: " + path).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                        }
+                    }
+                }
                 commandRow("Ward check", command)
             }
             ForEach(Array((item.manual_checks ?? []).enumerated()), id: \.offset) { _, check in
@@ -750,10 +782,14 @@ private struct NewsCheckCommands: View {
                     NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string); copied = value
                 }.wardGlassButton().wardPointer()
             }
-            ScrollView(.horizontal) {
-                Text(value).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).fixedSize()
-                    .padding(.bottom, 8)
-            }.scrollIndicators(.visible)
+            if expanded {
+                Text(value).font(.system(size: 13, design: .monospaced)).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal) {
+                    Text(value).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).fixedSize().padding(.bottom, 8)
+                }.scrollIndicators(.visible)
+            }
         }.padding(10).background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
     }
 }
