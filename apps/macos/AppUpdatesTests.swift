@@ -19,6 +19,42 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        func threatFinding(_ id: String, source: String, aliases: [String] = [], status: String = "affected") -> Report.Finding {
+            Report.Finding(component: "fixture", installed_version: "1.0", severity: "HIGH", status: status,
+                id: id, reason: "version evidence", recommendation: nil, origin: "fixture", fixed_versions: nil,
+                aliases: aliases, references: nil, summary: nil, source: source, ecosystem: nil,
+                known_exploited: nil, epss: nil, evidence: nil)
+        }
+        let threat = ThreatArticle(source: "vendor", idValue: "ADVISORY-1", aliases: ["CVE-2026-1234"],
+                                   summary: "Fixture", severity: "HIGH", modified: nil, known_exploited: true, references: nil)
+        precondition(ThreatAssessment.matches(threat, finding: threatFinding("ADVISORY-1", source: "vendor")))
+        precondition(ThreatAssessment.matches(threat, finding: threatFinding("CVE-2026-1234", source: "other")))
+        precondition(!ThreatAssessment.matches(threat, finding: threatFinding("ADVISORY-1", source: "other")))
+        precondition(!ThreatAssessment.matches(threat, finding: threatFinding("CVE-2026-1234", source: "other", status: "not_affected")))
+        precondition(!ThreatAssessment.matches(threat, finding: threatFinding("CVE-2026-12345", source: "other")))
+        precondition(ThreatPublication.date("2026-12-02T10:00:00.123456789Z") != nil)
+        precondition(ThreatPublication.date("2026-12-02T10:00:00Z") != nil)
+        precondition(ThreatPublication.date("invalid") == nil)
+        let threatReportData = try JSONSerialization.data(withJSONObject: [
+            "format_version": 1, "generated_at": "2026-12-02T10:00:00Z", "status": "partial",
+            "confirmed": 1, "requires_review": 0, "coverage": [],
+            "inventory": ["host": [:], "packages": [], "applications": []],
+            "findings": [["id": "ADVISORY-1", "aliases": ["CVE-2026-1234"], "source": "vendor",
+                          "component": "fixture", "installed_version": "1.0", "severity": "HIGH",
+                          "status": "affected", "reason": "version evidence", "known_exploited": true]]
+        ])
+        let threatDevice = Device(id: "fixture-device", name: "Fixture", report: try Wire.decode(threatReportData))
+        let evidenceIndex = ThreatEvidenceIndex(devices: [threatDevice])
+        let linked = evidenceIndex.observations(for: threat)
+        precondition(linked.count == 1 && !evidenceIndex.truncated)
+        precondition(linked[0].versionMatches && linked[0].applicability == .unknown && linked[0].exposure == .unknown)
+        precondition(linked[0].compromise == .unsupported, "Known exploitation elsewhere is not local compromise")
+        precondition(ThreatEvidenceIndex(devices: []).observations(for: threat).isEmpty)
+        let unrelatedThreat = ThreatArticle(source: "other", idValue: "ADVISORY-1", aliases: nil, summary: nil,
+                                           severity: nil, modified: nil, known_exploited: nil, references: nil)
+        precondition(evidenceIndex.observations(for: unrelatedThreat).isEmpty)
+
+        print("PASS: threat associations require source identity or explicit CVE aliases; unrelated IDs and not-affected rules stay separate")
         let keg = "Would remove: /opt/homebrew/Cellar/krb5/1.22.2_2 (163 files, 5.2MB)"
         let cache = "Would remove: /Users/fixture/Library/Caches/Homebrew/krb5--1.22.2_2 (1.3MB)"
         let manifest = "Would remove: /Users/fixture/Library/Caches/Homebrew/krb5_bottle_manifest--1.22.2_2 (37.5KB)"

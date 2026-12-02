@@ -767,6 +767,60 @@ private struct WardPreferences: Codable {
 
     @Published var beacons: [Beacon] = []
     @Published var devices: [Device] = []
+    @Published var threatPublication: ThreatPublication?
+    @Published var threatFeedIssue = ""
+    @Published var loadingThreats = false
+    func refreshThreats() async {
+        guard !loadingThreats else { return }
+        let requestedFeed = activeFeed
+        loadingThreats = true
+        defer {
+            loadingThreats = false
+            if activeFeed != requestedFeed { Task { await self.refreshThreats() } }
+        }
+        do {
+            guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+                  let beacon = beacons.first(where: { $0.id == activeFeed }) else {
+                throw WardError("Choose a signed database source to load the advisory feed.")
+            }
+            let feedID = beacon.id
+            let state = root.appendingPathComponent(feedID.uuidString)
+            let arguments = ["threats", "-config", state.appendingPathComponent("agent.json").path,
+                             "-state", state.path, "-trusted-key", try trustFile(beacon.feedKey, named: "feed.pub")]
+            let publication = try await Task.detached {
+                let process = Process(), pipe = Pipe()
+                process.executableURL = agent; process.arguments = arguments
+                process.standardOutput = pipe; process.standardError = FileHandle.nullDevice
+                process.standardInput = FileHandle.nullDevice
+                try process.run()
+                let deadline = Task {
+                    try await Task.sleep(for: .seconds(20))
+                    if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
+                }
+                defer { deadline.cancel() }
+                try pipe.fileHandleForWriting.close()
+                var data = Data()
+                while let chunk = try pipe.fileHandleForReading.read(upToCount: 8192), !chunk.isEmpty {
+                    guard data.count + chunk.count <= 384 * 1024 else { _ = kill(process.processIdentifier, SIGKILL); process.waitUntilExit(); throw WardError("Advisory feed exceeds the size limit.") }
+                    data.append(chunk)
+                }
+                process.waitUntilExit()
+                guard process.terminationStatus == 0 else { throw WardError("Could not verify the installed advisory feed. Update the signed database and try again.") }
+                let result = try JSONDecoder().decode(ThreatPublication.self, from: data)
+                guard result.expiry.map({ $0 > Date() }) == true,
+                      result.catalog.map({ $0.version == 1 && $0.scope == "critical-and-known-exploited" && $0.items.count <= 200 }) ?? true else {
+                    throw WardError("Unsupported or expired advisory feed.")
+                }
+                return result
+            }.value
+            guard activeFeed == feedID else { threatPublication = nil; return }
+            threatPublication = publication
+            threatFeedIssue = ""
+        } catch {
+            threatPublication = nil
+            threatFeedIssue = error.localizedDescription + " Existing report evidence remains available below."
+        }
+    }
     @Published var selection: String? = "home"
     @Published private(set) var menuNavigationRevision = 0
 
@@ -2437,7 +2491,7 @@ struct Dashboard: View {
                     model.devicePath = routed
                 }
             }
-            if newValue == "settings" {
+            if newValue == "settings" || newValue == "threats" {
                 menuDrill = false
                 menuSection = nil
             } else if let section = section(for: newValue), menuSection != section {
@@ -2531,6 +2585,7 @@ struct Dashboard: View {
                             rootRow(.data, "Data", "externaldrive.fill", Color(red: 0.45, green: 0.70, blue: 0.78))
                             rootRow(.servers, "Servers", "server.rack", .mint)
                             rootRow(.beacons, "Beacons", "antenna.radiowaves.left.and.right", Color(red: 0.78, green: 0.48, blue: 0.72))
+                            menuRow("threats", "Threats", "newspaper.fill", .orange)
                             menuRow("settings", "Settings", "gearshape.fill", Color(red: 0.62, green: 0.64, blue: 0.78))
                         }
                         .transition(menuSlide)
@@ -2631,6 +2686,8 @@ struct Dashboard: View {
                     globalPage
                 } else if showsLocalMac {
                     DeviceBrowser(device: model.devices.first { $0.id == "local" }, tracksLocalSidebar: true)
+                } else if model.selection == "threats" {
+                    ThreatsPage(model: model, openDevice: openPage)
                 } else if model.selection == "imports" {
                     importedReportsPage
                 } else if model.selection == "servers" {
@@ -2664,7 +2721,7 @@ struct Dashboard: View {
                         .padding(.horizontal, showsLocalMac ? 24 : 0)
                 }
             }
-            .padding(showsLocalMac || model.selection == "home" || model.selection == nil || model.devices.contains { $0.id == model.selection } ? 0 : 24)
+            .padding(showsLocalMac || model.selection == "threats" || model.selection == "home" || model.selection == nil || model.devices.contains { $0.id == model.selection } ? 0 : 24)
             .padding(.top, fillsUnderHeader ? 0 : contentTopInset)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .id(model.selection ?? "")
@@ -8835,7 +8892,7 @@ struct ReportView: View {
 }
 
 extension View {
-    fileprivate func wardBanner(tint: Color) -> some View {
+    func wardBanner(tint: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         return background {
             shape.fill(

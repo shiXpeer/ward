@@ -22,6 +22,11 @@ func News(ctx context.Context, dir string) ([]compactdb.Row, error) {
 	if e != nil {
 		return nil, e
 	}
+	return NewsFromSummary(ctx, s)
+}
+
+// NewsFromSummary reads immutable buckets already selected for publication.
+func NewsFromSummary(ctx context.Context, s Summary) ([]compactdb.Row, error) {
 	out := []compactdb.Row{}
 	seen := map[string]bool{}
 	for _, b := range s.Buckets {

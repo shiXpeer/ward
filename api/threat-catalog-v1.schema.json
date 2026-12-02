@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward threat catalog v1 (optional signed manifest field)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scope",
+    "items"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scope": {
+      "const": "critical-and-known-exploited"
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "id"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "aliases": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "severity": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "modified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "known_exploited": {
+            "type": "boolean"
+          },
+          "references": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "maxLength": 1024,
+              "pattern": "^https://"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$comment": "Runtime enforces byte bounds (256 KiB catalog), HTTPS links without credentials, unique source/ID pairs and RFC3339 timestamps. This catalog carries source facts only; it is not a diagnostic recipe or a complete news service."
+}

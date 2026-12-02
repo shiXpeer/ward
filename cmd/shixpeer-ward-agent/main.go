@@ -22,6 +22,7 @@ import (
 	"shixpeer.com/ward/internal/identity"
 	"shixpeer.com/ward/internal/netpolicy"
 	"shixpeer.com/ward/internal/paths"
+	"shixpeer.com/ward/internal/snapshot"
 	"strings"
 	"syscall"
 	"time"
@@ -61,11 +62,11 @@ func run(args []string) error {
 		return nil
 	}
 	if args[0] == "help" || args[0] == "--help" {
-		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
+		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
 		return nil
 	}
 	cmd := args[0]
-	if cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
+	if cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
 		return errors.New("unknown command")
 	}
 	if paths.Root() == "" {
@@ -133,6 +134,19 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	if cmd == "threats" {
+		db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		return json.NewEncoder(os.Stdout).Encode(struct {
+			Revision int64                   `json:"revision"`
+			Created  time.Time               `json:"created_at"`
+			Expires  time.Time               `json:"expires_at"`
+			Catalog  *snapshot.ThreatCatalog `json:"catalog"`
+		}{db.Manifest.Revision, db.Manifest.CreatedAt, db.Manifest.ExpiresAt, db.Manifest.Threats})
+	}
 	if cmd == "scan" {
 		if *formula != "" {
 			snapshot, err := collect.HomebrewFormulaSnapshot(*brewPrefix, *formula)

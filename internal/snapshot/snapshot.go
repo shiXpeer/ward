@@ -30,6 +30,7 @@ type Object struct {
 func (o Object) Name() string { return "db-" + o.SHA256 + ".wdb" }
 
 type Manifest struct {
+	Threats       *ThreatCatalog           `json:"threats,omitempty"`
 	ProductPolicy *ProductPolicy           `json:"product_policy,omitempty"`
 	Version       int                      `json:"version"`
 	Format        int                      `json:"format"`
@@ -72,6 +73,9 @@ func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Manifest, error) {
 	}
 	if m.Version != Version || m.Format != compactdb.Format || m.Revision < 1 || m.CreatedAt.IsZero() || m.CreatedAt.After(now.Add(5*time.Minute)) || !m.ExpiresAt.After(now) || !m.ExpiresAt.After(m.CreatedAt) || m.ExpiresAt.Sub(m.CreatedAt) > 7*24*time.Hour || !digestPattern.MatchString(m.Generation) {
 		return m, errors.New("unsupported, expired or invalid snapshot")
+	}
+	if e := m.Threats.Validate(); e != nil {
+		return m, e
 	}
 	if e := m.ProductPolicy.Validate(); e != nil {
 		return m, e

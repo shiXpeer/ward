@@ -78,7 +78,7 @@ Supported distro/language rules and explicit CPE identities are matched locally;
 unknown identities, container packages, project lockfiles and complex applicability
 remain explicit. Missing coverage is never a clean bill of health.
 `beacon news` explicitly scans advisory/risk buckets and retains up to 200 recent
-critical/KEV records; this scan does not run on agents. There is no separate signed
-news artifact in the new protocol. KEV/EPSS lookup by CVE works. No automatic remediation, remote commands or telemetry.
+critical/KEV records; this scan does not run on agents. Manifest v3 may carry an optional signed, bounded threat catalog v1; agents read it
+through `agent threats` without scanning the full database. See [the staged plan](threats-roadmap.md). KEV/EPSS lookup by CVE works. No automatic remediation, remote commands or telemetry.
 
 See [offline scanning](scanning.md) for report status, priorities, limits and unsupported coverage.

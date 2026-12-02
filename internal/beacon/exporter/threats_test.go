@@ -1,0 +1,83 @@
+package exporter
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"shixpeer.com/ward/internal/beacon/catalog"
+	"shixpeer.com/ward/internal/compactdb"
+	"shixpeer.com/ward/internal/snapshot"
+	"testing"
+	"time"
+)
+
+func TestSignedThreatCatalogPreservesIdentityAndRejectsTamper(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	builder, err := compactdb.NewBuilder(filepath.Join(dir, "spool"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range []compactdb.Row{
+		{Source: "vendor", ID: "VENDOR-1", Aliases: []string{"CVE-2026-1234"}, Severity: "CRITICAL", Summary: "Fixture advisory", Modified: "2026-12-01T00:00:00Z", References: []string{"https://example.test/advisory", "http://example.test/unsafe"}},
+		{Source: "other", ID: "CVE-2026-1234", Severity: "CRITICAL", Summary: "Distinct evidence", Modified: "2026-12-01T00:00:00Z"},
+		{Source: "vendor", ID: "WITHDRAWN", Severity: "CRITICAL", Withdrawn: true},
+		{Source: "vendor", ID: "LOW", Severity: "LOW"},
+	} {
+		raw, _ := json.Marshal(r)
+		if err := builder.Put("v", r.ID, raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+	buckets, err := builder.Finish(ctx, filepath.Join(dir, "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := catalog.Summary{Profile: compactdb.All, Generation: snapshot.Digest([]byte("fixture")), Buckets: buckets, Sources: []catalog.SourceStatus{{ID: "fixture", Advisories: 4, CheckedAt: time.Now()}}}
+	now := time.Now()
+	out := filepath.Join(dir, "public")
+	m, err := Export(ctx, out, s, key, "", time.Hour, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Threats == nil || len(m.Threats.Items) != 2 {
+		t.Fatalf("wrong feed: %+v", m.Threats)
+	}
+	for _, item := range m.Threats.Items {
+		if item.Source == "vendor" && len(item.References) != 1 {
+			t.Fatal("unsafe link retained")
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(out, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, err := snapshot.Verify(raw, pub, now)
+	if err != nil || len(verified.Threats.Items) != 2 {
+		t.Fatal("signed feed missing", err)
+	}
+	if _, err = snapshot.Verify(raw, pub, now.Add(2*time.Hour)); err == nil {
+		t.Fatal("expired feed accepted")
+	}
+	var env snapshot.Envelope
+	json.Unmarshal(raw, &env)
+	var changed snapshot.Manifest
+	json.Unmarshal(env.Payload, &changed)
+	changed.Threats.Items[0].Summary = "forged"
+	env.Payload, _ = json.Marshal(changed)
+	forged, _ := json.Marshal(env)
+	if _, err = snapshot.Verify(forged, pub, now); err == nil {
+		t.Fatal("modified feed accepted")
+	}
+	// Older publications remain supported without pretending a feed exists.
+	m.Threats = nil
+	legacy, _ := snapshot.Sign(m, key)
+	got, err := snapshot.Verify(legacy, pub, now)
+	if err != nil || got.Threats != nil {
+		t.Fatal("legacy publication rejected", err)
+	}
+}

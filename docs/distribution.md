@@ -94,3 +94,16 @@ requires copying the export to a trusted local HTTPS mirror. No `file://` bypass
 The layout has at most 896 database objects plus the manifest, below GitHub's
 [current 1,000 assets per release limit](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases).
 Each database object is also below its per-file limit.
+
+## Optional threat catalog v1
+
+Manifest v3 may include `threats`, a source-facts catalog described by
+`api/threat-catalog-v1.schema.json`. Older clients ignore this additive field.
+New clients treat an absent catalog as unsupported, not as a healthy empty feed.
+The producer selects up to 200 recent critical/known-exploited advisories and
+limits serialized catalog size to 128 KiB; verification rejects catalogs over
+256 KiB. Each source/ID pair remains distinct; aliases link evidence, not verdicts.
+HTTPS references contain no credentials. Publication expiry, signatures and rollback
+protection cover the catalog as part of the existing manifest. No commands or recipes
+are present. `agent threats` emits the verified installed catalog with publication
+revision and timestamps; it does not fetch metadata or send inventory.

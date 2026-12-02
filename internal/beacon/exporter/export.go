@@ -6,9 +6,11 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"shixpeer.com/ward/internal/atomicfile"
@@ -16,6 +18,7 @@ import (
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/filelock"
 	"shixpeer.com/ward/internal/snapshot"
+	"strings"
 	"time"
 )
 
@@ -36,6 +39,44 @@ func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 	}
 	defer unlock()
 	m = snapshot.Manifest{Version: snapshot.Version, Format: compactdb.Format, Revision: now.UnixNano(), CreatedAt: now.UTC(), ExpiresAt: now.Add(ttl).UTC(), BaseURL: base, Profile: s.Profile, Generation: s.Generation, Sources: s.Sources, ProductPolicy: s.ProductPolicy}
+	news, err := catalog.NewsFromSummary(ctx, s)
+	if err != nil {
+		return m, err
+	}
+	m.Threats = &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: []snapshot.ThreatItem{}}
+	for _, row := range news {
+		// Retain original source/ID even when a CVE alias links multiple sources.
+		if len(row.Source) > 128 || len(row.ID) > 256 || strings.ContainsAny(row.Source+row.ID, "\x00\r\n\t") {
+			continue
+		}
+		item := snapshot.ThreatItem{Source: row.Source, ID: row.ID, Severity: row.Severity, KnownExploited: row.KnownExploited}
+		if len(row.Summary) <= 1024 {
+			item.Summary = row.Summary
+		}
+		if _, err := time.Parse(time.RFC3339, row.Modified); err == nil {
+			item.Modified = row.Modified
+		}
+		for _, alias := range row.Aliases {
+			if len(item.Aliases) < 16 && alias != "" && len(alias) <= 256 && !strings.ContainsAny(alias, "\x00\r\n\t") {
+				item.Aliases = append(item.Aliases, alias)
+			}
+		}
+		for _, ref := range row.References {
+			u, err := url.Parse(ref)
+			if len(item.References) < 3 && len(ref) <= 1024 && err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil {
+				item.References = append(item.References, ref)
+			}
+		}
+		m.Threats.Items = append(m.Threats.Items, item)
+		encoded, err := json.Marshal(m.Threats)
+		if err != nil {
+			return m, err
+		}
+		if len(encoded) > 128<<10 {
+			m.Threats.Items = m.Threats.Items[:len(m.Threats.Items)-1]
+			break
+		}
+	}
 	var old snapshot.Manifest
 	if b, e := os.ReadFile(filepath.Join(dir, "manifest.json")); e == nil {
 		old, _ = snapshot.Verify(b, key.Public().(ed25519.PublicKey), now)
