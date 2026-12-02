@@ -161,6 +161,12 @@ import zlib
         precondition(ThreatCheckEvent.outcome("absent") == "Risk condition not found")
         precondition(ThreatCheckEvent.outcome("present") == "Risk condition is present")
         print("PASS: live diagnostic events, explicit final result and no success for partial streams")
+        let previewArguments = ThreatCheckCommand.arguments(source: "vendor", id: "CVE-2026-1234", options: ["-state", "/tmp/a b"])
+        precondition(previewArguments == ["diagnose", "-diagnostic-events", "-source", "vendor", "-id", "CVE-2026-1234", "-state", "/tmp/a b"])
+        let previewCommand = ThreatCheckCommand.shell(agent: "/Apps/Ward App/agent", arguments: previewArguments)
+        precondition(previewCommand.hasPrefix("'/Apps/Ward App/agent' 'diagnose'"))
+        precondition(previewCommand.hasSuffix("'-state' '/tmp/a b'"))
+        print("PASS: displayed diagnostic command shares execution arguments and quotes paths with spaces")
         let workerStart = Date()
         do {
             _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/yes"), arguments: [], seconds: 2, limit: 64)

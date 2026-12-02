@@ -168,7 +168,7 @@ not vulnerability matching or diagnostic policy. The client presents About chips
 cards and articles and resolves exact app bundle IDs/families, packages, host systems
 and container systems against device reports. Local app icons come from Launch
 Services; absent/remote icons use type-specific symbols. No vendor icon service or
-inventory upload is used. Missing mappings display Not tagged yet, not a guessed
+inventory upload is used. Missing mappings produce no badges, rather than a guessed
 product. New mappings require data publication, not a client rebuild.
 
 Manual checks keep all status inside the existing check panel. The same primary
@@ -176,3 +176,16 @@ button becomes the spinning cancel action; observation icons transition as real 
 arrive. The outer activity footer is suppressed for threat checks. Row, button and
 result slots preserve their geometry, and reduced-motion preferences disable looping
 animation. No animation invents completed observations or a safety verdict.
+
+The article now merges product identity and report presence into compact wrapping
+chips (for example, libarchive · This Mac). Unknown badges and their headings are
+omitted on both cards and articles. News sidebar selection explicitly resets the
+reader, search and filter even when News is already selected. The article back
+button uses the shared glass button style.
+
+The command panel replaces the details disclosure. It displays the exact agent
+executable/argument vector used by Start check, shell-quoted for manual copying,
+and any reviewed manual check commands, each with a separate copy button. The
+agent performs inventory, matching and typed file observations internally; the UI
+does not fabricate one shell command per internal operation. Evidence remains in
+persisted diagnostic results. Compact rows reserve one subtitle line while checking.

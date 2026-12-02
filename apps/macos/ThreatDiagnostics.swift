@@ -140,3 +140,13 @@ struct ThreatCheckEvent: Decodable, Sendable {
         }
     }
 }
+
+// Preview and execution use the same argument vector; preview never invokes a shell.
+enum ThreatCheckCommand {
+    static func arguments(source: String, id: String, options: [String]) -> [String] {
+        ["diagnose", "-diagnostic-events", "-source", source, "-id", id] + options
+    }
+    static func shell(agent: String, arguments: [String]) -> String {
+        ([agent] + arguments).map(ServerEnrollmentCommand.quote).joined(separator: " ")
+    }
+}

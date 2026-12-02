@@ -769,6 +769,7 @@ private struct WardPreferences: Codable {
     @Published var beacons: [Beacon] = []
     @Published var devices: [Device] = []
     @Published var diagnosticResults: [ThreatDiagnosticResult] = []
+    @Published var newsHomeRevision = 0
     @Published var checkingThreatID: String?
     @Published var diagnosticIssue = ""
     @Published var diagnosticSteps: [ThreatCheckEvent] = []
@@ -790,6 +791,11 @@ private struct WardPreferences: Codable {
         return ["-config", state.appendingPathComponent("agent.json").path, "-state", state.path,
                 "-trusted-key", try trustFile(beacon.feedKey, named: "feed.pub")]
     }
+    func threatCommandPreview(_ item: ThreatArticle) throws -> String {
+        guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+              let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
+        return ThreatCheckCommand.shell(agent: agent.path, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: try threatAgentOptions(beacon)))
+    }
     func checkThreat(_ item: ThreatArticle) async {
         guard !busy, !checkingAppVersions, !installingApplication, checkingThreatID == nil else { return }
         busy = true; checkingThreatID = item.id; diagnosticRunID = item.id; diagnosticSteps = []; diagnosticIssue = ""; threatCheckCancelled = false; activity = "Checking this security issue…"
@@ -799,7 +805,7 @@ private struct WardPreferences: Codable {
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
             let feedID = beacon.id
             let options = try threatAgentOptions(beacon)
-            let data = try await diagnosticAgentJSON(agent, arguments: ["diagnose", "-diagnostic-events", "-source", item.source, "-id", item.idValue] + options,
+            let data = try await diagnosticAgentJSON(agent, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: options),
                                                    event: { [weak self] event in
                 guard event.type == "step", self?.diagnosticRunID == item.id else { return }
                 if let index = self?.diagnosticSteps.firstIndex(where: { $0.id == event.id }) { self?.diagnosticSteps[index] = event }
@@ -3166,6 +3172,7 @@ struct Dashboard: View {
     }
 
     private func select(_ tag: String) {
+        if tag == "threats" { model.newsHomeRevision += 1 }
         guard model.selection != tag else { return }
         let travel = LocalRoute.direction(from: model.selection, to: tag)
         withAnimation(reduceMotion ? nil : .spring(response: 0.52, dampingFraction: 0.84)) {
@@ -3199,6 +3206,7 @@ struct Dashboard: View {
     }
 
     private func openPage(_ tag: String) {
+        if tag == "threats" { model.newsHomeRevision += 1 }
         withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) {
             menuDrill = true
             if let section = section(for: tag) { menuSection = section }

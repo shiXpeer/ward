@@ -166,10 +166,12 @@ struct ThreatsPage: View {
         switch item.kind { case "attack": return .orange; case "breach": return .pink; case "vulnerability": return .indigo; default: return .teal }
     }
     var body: some View {
+        Group {
         if let item = reading {
             NewsStoryView(model: model, item: item, related: related(item, index: ThreatEvidenceIndex(devices: devices)),
                           focusCheck: readerCheck, back: { reading = nil })
         } else { feed }
+        }.onChange(of: model.newsHomeRevision) { _, _ in reading = nil; search = ""; filter = "all" }
     }
     private var feed: some View {
         let index = ThreatEvidenceIndex(devices: devices)
@@ -370,20 +372,26 @@ private struct NewsStoryView: View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Button(action: back) { Label("All news", systemImage: "arrow.left") }.buttonStyle(.plain).wardPointer()
+                    Button(action: back) { Label("All news", systemImage: "chevron.left") }.wardGlassButton().wardPointer()
                     Text(item.headline ?? "Security news").font(.system(size: 32, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     if geometry.size.width > 1040 && canCheck {
                         HStack(alignment: .top, spacing: 32) {
                             storyContent(wide: true).frame(maxWidth: .infinity, alignment: .leading)
-                            NewsCheckPanel(model: model, item: item).frame(width: 320)
+                            checkColumn.frame(width: 320)
                         }
                     } else {
-                        if canCheck { NewsCheckPanel(model: model, item: item) }
+                        if canCheck { checkColumn }
                         storyContent(wide: false)
                     }
                 }.frame(maxWidth: 1120, alignment: .leading).padding(28).frame(maxWidth: .infinity)
             }
+        }
+    }
+    private var checkColumn: some View {
+        VStack(spacing: 12) {
+            NewsCheckPanel(model: model, item: item)
+            NewsCheckCommands(model: model, item: item)
         }
     }
     private func storyContent(wide: Bool) -> some View {
@@ -425,23 +433,7 @@ private struct NewsStoryView: View {
                     Text(advice).font(.body).lineSpacing(4).textSelection(.enabled)
                 }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(color.opacity(0.09), in: RoundedRectangle(cornerRadius: 16))
             }
-            if let checks = item.manual_checks, !checks.isEmpty {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Check it yourself").font(.title3.weight(.semibold))
-                    ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
-                        VStack(alignment: .leading, spacing: 10) {
-                            HStack {
-                                Text(check.label).font(.callout.weight(.medium))
-                                Spacer()
-                                Button(copied == check.command ? "Copied" : "Copy") {
-                                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(check.command, forType: .string); copied = check.command
-                                }.wardGlassButton().wardPointer()
-                            }
-                            Text(check.command).font(.callout.monospaced()).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).wardGlass(radius: 12)
-                    }
-                }
-            }
+            if !canCheck && !(item.manual_checks ?? []).isEmpty { NewsCheckCommands(model: model, item: item) }
             Divider()
             VStack(alignment: .leading, spacing: 10) {
                 Text("Reporting & sources").font(.headline)
@@ -498,12 +490,12 @@ private struct NewsCheckPanel: View {
         default: return "exclamationmark.circle.fill" }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
                 .font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(.indigo)
             Text("Check this issue on your Mac").font(.title3.weight(.semibold))
             Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 40, alignment: .topLeading)
+                .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 36, alignment: .topLeading)
             Button {
                 if checking { model.cancelThreatCheck() }
                 else { Task { await model.checkThreat(item) } }
@@ -519,7 +511,7 @@ private struct NewsCheckPanel: View {
             }.buttonStyle(.plain).wardPointer()
                 .disabled(!checking && (model.busy || model.checkingAppVersions || model.loadingThreats))
             Text(checking || (current && saved != nil) ? "Check activity" : "What Ward will do").font(.headline)
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(plan, id: \.id) { step in
                     let status = state(step.id)
                     HStack(alignment: .top, spacing: 10) {
@@ -530,17 +522,17 @@ private struct NewsCheckPanel: View {
                             .animation(status == "running" && !reduceMotion ? .linear(duration: 1.4).repeatForever(autoreverses: false) : .easeOut(duration: 0.2), value: status)
                             .contentTransition(.symbolEffect(.replace))
                             .id(status)
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(ThreatCheckEvent.title(step.kind)).font(.callout.weight(.medium))
                             Text(status == "pending" ? "Waiting" : status == "skipped" ? "Not needed or not run in this check" : ThreatCheckEvent.outcome(status))
-                                .font(.caption).foregroundStyle(tint(status)).lineLimit(2)
-                                .frame(height: 26, alignment: .topLeading).opacity(status == "pending" ? 0 : 1)
+                                .font(.caption).foregroundStyle(tint(status)).lineLimit(1)
+                                .frame(height: 14, alignment: .topLeading).opacity(status == "pending" ? 0 : 1)
                         }
-                    }.frame(height: 48, alignment: .top)
+                    }.frame(height: 34, alignment: .top)
                 }
             }
             Divider()
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 if checking {
                     Label("Checking this Mac", systemImage: "waveform.path.ecg").foregroundStyle(.indigo)
                         .symbolEffect(.variableColor, options: .repeating, isActive: !reduceMotion)
@@ -553,20 +545,10 @@ private struct NewsCheckPanel: View {
                     Label("Ready to check", systemImage: "checkmark.shield").foregroundStyle(.secondary)
                     Text("Start when you are ready. Results will appear here.").font(.callout).foregroundStyle(.secondary)
                 }
-            }.font(.headline).frame(height: 100, alignment: .topLeading)
+            }.font(.headline).frame(height: 82, alignment: .topLeading)
             if model.diagnosticRunID == item.id && !model.diagnosticIssue.isEmpty {
                 Label(model.diagnosticIssue, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.orange)
             }
-            if let saved {
-                DisclosureGroup("Technical details") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(Array(saved.evidence.enumerated()), id: \.offset) { _, evidence in
-                            Text(ThreatCheckEvent.title(evidence.kind) + ": " + evidence.detail).font(.caption).textSelection(.enabled)
-                        }
-                        Text("Only the listed conditions were checked. This does not investigate past attacks.").font(.caption).foregroundStyle(.secondary)
-                    }.padding(.top, 8)
-                }.font(.callout).disabled(checking)
-            } else { Color.clear.frame(height: 22).accessibilityHidden(true) }
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading).wardGlass(radius: 18)
             .background(.indigo.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
             .overlay {
@@ -660,29 +642,24 @@ private struct NewsProductsView: View {
     let devices: [Device]
     let expanded: Bool
     private var targets: [NewsProductTarget] {
-        let products = item.productTargets
-        return products.isEmpty ? [NewsProductTarget(id: "general", name: "Not tagged yet", kind: "general")] : products
+        let named = item.productTargets
+        guard expanded else { return named }
+        var targets = named
+        for present in item.presentProducts(devices: devices) {
+            if let index = targets.firstIndex(where: { $0.name.caseInsensitiveCompare(present.name) == .orderedSame }) {
+                let old = targets[index]
+                let device = [old.device, present.device].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+                targets[index] = NewsProductTarget(id: old.id, name: old.name, kind: old.kind,
+                    applicationID: present.applicationID ?? old.applicationID, device: device)
+            } else { targets.append(present) }
+        }
+        return targets
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("About").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            if expanded {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 8) {
-                    ForEach(targets) { target in chip(target) }
-                }
-                let present = item.presentProducts(devices: devices)
-                if !present.isEmpty {
-                    Text("In your device reports").font(.caption.weight(.medium)).foregroundStyle(.secondary).padding(.top, 4)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), alignment: .leading)], alignment: .leading, spacing: 8) {
-                        ForEach(present) { target in chip(target) }
-                    }
-                }
-            } else {
-                HStack(spacing: 6) {
-                    ForEach(Array(targets.prefix(2))) { target in chip(target) }
-                    if targets.count > 2 { Text("+\(targets.count - 2)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-                    Spacer(minLength: 0)
-                }.frame(height: 30)
+        if !targets.isEmpty {
+            NewsChipFlow(spacing: 6) {
+                ForEach(expanded ? targets : Array(targets.prefix(2))) { target in chip(target) }
+                if !expanded && targets.count > 2 { Text("+\(targets.count - 2)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
             }
         }
     }
@@ -701,16 +678,82 @@ private struct NewsProductsView: View {
     private func chip(_ target: NewsProductTarget) -> some View {
         HStack(spacing: 7) {
             if let icon = applicationIcon(target) {
-                Image(nsImage: icon).resizable().frame(width: expanded ? 25 : 20, height: expanded ? 25 : 20)
+                Image(nsImage: icon).resizable().frame(width: 18, height: 18)
             } else {
-                Image(systemName: target.symbol).font(.system(size: expanded ? 18 : 14)).foregroundStyle(.indigo).frame(width: expanded ? 25 : 20)
+                Image(systemName: target.symbol).font(.system(size: 14)).foregroundStyle(.indigo).frame(width: 18)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(target.name).font(.caption.weight(.semibold)).lineLimit(expanded ? 2 : 1)
-                if let device = target.device { Text(device).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
-            }
-        }.padding(.horizontal, 9).padding(.vertical, expanded ? 9 : 6)
+            Text(target.name + (target.device.map { " · " + $0 } ?? ""))
+                .font(.caption.weight(.medium)).lineLimit(1)
+        }.padding(.horizontal, 8).padding(.vertical, 5)
             .background(.indigo.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.indigo.opacity(0.2)) }
+    }
+}
+
+private struct NewsChipFlow: Layout {
+    let spacing: CGFloat
+    private func positions(_ width: CGFloat, _ subviews: Subviews) -> ([CGPoint], CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, used: CGFloat = 0
+        for view in subviews {
+            let ideal = view.sizeThatFits(.unspecified)
+            let size = view.sizeThatFits(ProposedViewSize(width: min(width, ideal.width), height: nil))
+            if x > 0 && x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            points.append(CGPoint(x: x, y: y)); x += size.width + spacing
+            rowHeight = max(rowHeight, size.height); used = max(used, x - spacing)
+        }
+        return (points, CGSize(width: used, height: y + rowHeight))
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        positions(proposal.width ?? 1000, subviews).1
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let points = positions(bounds.width, subviews).0
+        for (index, view) in subviews.enumerated() {
+            let ideal = view.sizeThatFits(.unspecified)
+            view.place(at: CGPoint(x: bounds.minX + points[index].x, y: bounds.minY + points[index].y),
+                       proposal: ProposedViewSize(width: min(bounds.width, ideal.width), height: nil))
+        }
+    }
+}
+
+private struct NewsCheckCommands: View {
+    @ObservedObject var model: WardModel
+    let item: ThreatArticle
+    @State private var command = ""
+    @State private var issue = ""
+    @State private var copied = ""
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Check commands", systemImage: "terminal").font(.headline)
+            if !command.isEmpty {
+                Text("Ward runs the steps above inside this command.").font(.caption).foregroundStyle(.secondary)
+                commandRow("Ward check", command)
+            }
+            ForEach(Array((item.manual_checks ?? []).enumerated()), id: \.offset) { _, check in
+                commandRow(check.label, check.command)
+            }
+            if !issue.isEmpty { Text(issue).font(.caption).foregroundStyle(.secondary) }
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading).wardGlass(radius: 16)
+            .task(id: item.id + (model.activeFeed?.uuidString ?? "")) {
+                command = ""; issue = ""
+                guard model.threatPublication?.supportsCheck(item) == true else { return }
+                do { command = try model.threatCommandPreview(item) }
+                catch { issue = "The check command is unavailable until a database source is selected." }
+            }
+    }
+    private func commandRow(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.caption.weight(.semibold))
+                Spacer()
+                Button(copied == value ? "Copied" : "Copy", systemImage: copied == value ? "checkmark" : "doc.on.doc") {
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(value, forType: .string); copied = value
+                }.wardGlassButton().wardPointer()
+            }
+            ScrollView(.horizontal) {
+                Text(value).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).fixedSize()
+                    .padding(.bottom, 8)
+            }.scrollIndicators(.visible)
+        }.padding(10).background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
     }
 }
