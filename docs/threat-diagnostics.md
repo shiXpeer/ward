@@ -207,3 +207,7 @@ Missing or unavailable news images use a neutral newspaper illustration. Histori
 completion labels remain green with the same visible gradient outline, while their
 wording still distinguishes earlier results. Check commands uses a labelled button;
 articles without an automatic check keep a readable 768-point text column.
+The article metadata reuses the card’s deduplicated publisher and sits before the
+introductory description. The labelled commands action sits directly below Start
+check / Check again. News cards reinforce the hand cursor continuously across their
+entire hover region, including the cover and blank areas.

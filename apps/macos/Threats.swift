@@ -47,6 +47,11 @@ struct ThreatArticle: Decodable, Identifiable {
     var manual_checks: [ManualCheck]?
     struct Subject: Decodable { let kind, value: String }
     struct ManualCheck: Decodable { let label, command: String }
+    var displayPublisher: String {
+        let names = productTargets.map { $0.name.lowercased() }
+        return (publisher ?? source).components(separatedBy: " · ")
+            .filter { !names.contains($0.lowercased()) }.joined(separator: " · ")
+    }
     var categoryTitle: String {
         switch kind { case "attack": return "Attack"; case "breach": return "Data breach"; case "vulnerability": return "Security update"; case "research": return "Research"; default: return "News" }
     }
@@ -245,14 +250,9 @@ struct ThreatsPage: View {
     private func categoryIcon(_ item: ThreatArticle) -> String {
         item.kind == "attack" ? "bolt.shield" : item.kind == "breach" ? "lock.open" : item.kind == "vulnerability" ? "shield.lefthalf.filled" : "newspaper"
     }
-    private func cardPublisher(_ item: ThreatArticle) -> String {
-        let names = item.productTargets.map { $0.name.lowercased() }
-        let parts = (item.publisher ?? item.source).components(separatedBy: " · ")
-        return parts.filter { !names.contains($0.lowercased()) }.joined(separator: " · ")
-    }
     private func byline(_ item: ThreatArticle) -> some View {
         HStack(spacing: 8) {
-            Text(cardPublisher(item)).font(.caption.weight(.semibold))
+            Text(item.displayPublisher).font(.caption.weight(.semibold))
             Spacer()
             if let published = item.published ?? item.modified, let date = ThreatPublication.date(published) {
                 Text(date.formatted(date: .abbreviated, time: .omitted)).font(.caption)
@@ -307,6 +307,12 @@ struct ThreatsPage: View {
             .accessibilityAction(named: Text("Read story")) { readerCheck = false; reading = item }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: receipt?.finished_at)
             .wardPointer()
+            .onContinuousHover { phase in
+                switch phase {
+                case .active: NSCursor.pointingHand.set()
+                case .ended: NSCursor.arrow.set()
+                }
+            }
     }
 }
 
@@ -415,12 +421,12 @@ private struct NewsStoryView: View {
     private func storyContent(wide: Bool) -> some View {
         VStack(alignment: .leading, spacing: 22) {
             NewsProductsView(item: item, devices: model.devices.filter { device in device.id == "local" || model.servers.contains(where: { $0.id == device.id }) }, expanded: true)
-            if let dek = item.dek {
-                Text(dek).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) { metadata }
                 VStack(alignment: .leading, spacing: 8) { metadata }
+            }
+            if let dek = item.dek {
+                Text(dek).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if item.image != nil {
                 LinearGradient(colors: [color.opacity(0.35), .purple.opacity(0.15)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -433,7 +439,7 @@ private struct NewsStoryView: View {
         }
     }
     @ViewBuilder private var metadata: some View {
-        Text(item.publisher ?? item.source).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+        Text(item.displayPublisher).font(.callout.weight(.semibold)).foregroundStyle(.secondary)
         if let value = item.published, let date = ThreatPublication.date(value) {
             Text(date.formatted(date: .abbreviated, time: .omitted)).font(.callout).foregroundStyle(.secondary)
         }
@@ -514,13 +520,6 @@ private struct NewsCheckPanel: View {
                 Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
                     .font(.caption.weight(.bold)).tracking(0.4).foregroundStyle(.indigo)
             }
-            Button { showingCommands = true } label: {
-                HStack(spacing: 8) {
-                    Label("Check commands", systemImage: "terminal")
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                }.frame(maxWidth: .infinity).padding(.vertical, 3)
-            }.wardGlassButton().wardPointer().help("Check commands").accessibilityLabel("Show check commands")
             Text("Check this issue on your Mac").font(.title3.weight(.semibold))
             Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.")
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 36, alignment: .topLeading)
@@ -538,6 +537,13 @@ private struct NewsCheckPanel: View {
                     .foregroundStyle(.white).background(Color.indigo, in: RoundedRectangle(cornerRadius: 12))
             }.buttonStyle(.plain).wardPointer()
                 .disabled(!checking && (model.busy || model.checkingAppVersions || model.loadingThreats))
+            Button { showingCommands = true } label: {
+                HStack(spacing: 8) {
+                    Label("Show commands to check", systemImage: "terminal")
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }.frame(maxWidth: .infinity).padding(.vertical, 1)
+            }.wardGlassButton().wardPointer().font(.callout).help("Show the commands used for this check")
             Text(checking || (current && saved != nil) ? "Check activity" : "What Ward will do").font(.headline)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(plan, id: \.id) { step in
