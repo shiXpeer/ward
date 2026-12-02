@@ -223,3 +223,27 @@ func TestNVDAnnualBootstrapFailsAsAWhole(t *testing.T) {
 		t.Fatal("accepted partial annual history", e)
 	}
 }
+
+func TestGitHubBulkKeepsMalwareAndWithdrawalRecords(t *testing.T) {
+	raw := `{"id":"GHSA-1234-abcd-5678","modified":"2026-01-02T00:00:00Z","withdrawn":"2026-01-03T00:00:00Z","summary":"Synthetic malware report","affected":[{"package":{"ecosystem":"npm","name":"fixture-malware"},"versions":["1.0.0"]}]}`
+	var b bytes.Buffer
+	g := gzip.NewWriter(&b)
+	tr := tar.NewWriter(g)
+	if e := tr.WriteHeader(&tar.Header{Name: "repo/advisories/malware/2026/01/GHSA-1234-abcd-5678/GHSA-1234-abcd-5678.json", Mode: 0600, Size: int64(len(raw))}); e != nil {
+		t.Fatal(e)
+	}
+	tr.Write([]byte(raw))
+	tr.Close()
+	g.Close()
+	count := 0
+	e := streamRepository(context.Background(), bytes.NewReader(b.Bytes()), "ghsa-tar-gzip", func(a Advisory) error {
+		count++
+		if !a.Withdrawn || len(a.Affected) != 1 || a.Affected[0].Versions[0] != "1.0.0" {
+			t.Fatal(a)
+		}
+		return nil
+	})
+	if e != nil || count != 1 {
+		t.Fatal(e, count)
+	}
+}

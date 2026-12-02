@@ -113,17 +113,24 @@ for server-side parsing, subscriptions and opt-in diagnostics.
 
 ## Security news collection
 
-`configs/security-news.json` enables 119 nonempty publisher RSS/Atom/RDF feeds
-from the audited catalog in `docs/research/security-news-sources.md`. JSON advisory
-APIs remain separate scanner inputs/adapters, not raw news cards. Empty or failed
+`configs/security-news.json` configures 163 channels: RSS/Atom/RDF, public GitHub
+advisory lists and EUVD enrichment windows. See the complete supplied-list audit
+in `docs/research/threat-intelligence-source-audit.md`. EUVD and the CIRCL recent vulnerability index only add
+references to exact-CVE stories; they are not standalone raw CVE cards. Empty or failed
 publishers produce source-specific warnings; they do not imply a healthy empty feed.
 
 The former eight-feed configuration limit is replaced by a 256-source safety
 ceiling and the existing 256 KiB config bound. Collection uses eight workers,
-15 seconds per feed and a three-minute overall budget, with at most 2 MiB per
-response and 20 recent eligible articles per feed. Sources are merged in config
+15 seconds per feed and a three-minute overall budget, with 2 MiB by default
+per response (explicit large-feed overrides up to 16 MiB) and 20 recent eligible
+articles per feed. Sources are merged in config
 order rather than completion order, so timing cannot change the preferred story.
-RSS, Atom category terms/content and RDF/DC dates are supported. Entries are
+RSS, nested Atom XHTML content/category terms and RDF/DC dates are supported.
+A dated title-only feed uses neutral missing-summary text; undated entries are
+skipped rather than assigned an invented publication date. Mixed blogs can use
+`require_terms`; only explicit `upgrade_http_links` configuration permits converting
+a legacy item link to HTTPS, still within the configured host allowlist and with
+normal TLS validation. No HTTP request or fallback is made. Entries are
 sorted before the per-feed cap so old-first feeds do not hide their latest posts.
 
 Deduplication removes tracking/AMP URL variations, normalizes exact headlines,
@@ -190,3 +197,11 @@ to the publisher are rejected. Publisher links are attribution and open only on
 an explicit user click. No publisher HTML, CSS, fonts, scripts or RSS are loaded
 in the Mac app. Unsupported/blocked sources show a brief explicit unavailable
 message instead of a fabricated full article.
+
+Feed payloads share the private `.news-feed-cache/` across both publishing workers:
+15-minute RSS/EUVD cache, one-hour GitHub API cache and two-minute negative cache.
+Locks prevent duplicate simultaneous GETs. Authentication errors, rate limits and
+parsing errors remain source warnings; they are never empty success. Standard
+response bounds are preserved on cache reads. Stale unconfigured payloads are
+removed after 24 hours; small lock files remain to preserve process coordination.
+This state is not exposed by the public API or shipped to clients.

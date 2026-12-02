@@ -14,6 +14,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"sort"
@@ -39,10 +40,15 @@ type Config struct {
 	Feeds      []Feed                `json:"feeds,omitempty"`
 }
 type Feed struct {
-	ID        string   `json:"id"`
-	Publisher string   `json:"publisher"`
-	URL       string   `json:"url"`
-	Hosts     []string `json:"hosts"`
+	EnrichmentOnly   bool     `json:"enrichment_only,omitempty"`
+	UpgradeHTTPLinks bool     `json:"upgrade_http_links,omitempty"`
+	Type             string   `json:"type,omitempty"`
+	MaxBytes         int64    `json:"max_bytes,omitempty"`
+	RequireTerms     []string `json:"require_terms,omitempty"`
+	ID               string   `json:"id"`
+	Publisher        string   `json:"publisher"`
+	URL              string   `json:"url"`
+	Hosts            []string `json:"hosts"`
 	// Only publisher supplied category tags classify automatic news; no guessed CVE or product joins.
 	Categories map[string]string `json:"categories,omitempty"`
 	Topics     []Topic           `json:"topics,omitempty"`
@@ -94,6 +100,14 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 	warnings := []string{}
 	feedIDs := map[string]bool{}
 	for _, feed := range c.Feeds {
+		if (feed.Type != "" && feed.Type != "rss" && feed.Type != "github-advisories" && feed.Type != "euvd") || feed.MaxBytes < 0 || feed.MaxBytes > 16<<20 || len(feed.RequireTerms) > 24 {
+			return nil, nil, errors.New("unsupported news adapter/limits")
+		}
+		for _, term := range feed.RequireTerms {
+			if strings.TrimSpace(term) == "" || len(term) > 80 {
+				return nil, nil, errors.New("invalid news selection term")
+			}
+		}
 		if feed.ID == "" || feedIDs[feed.ID] || len(feed.ID) > 128 || len(feed.Publisher) > 128 || len(feed.Hosts) == 0 || len(feed.Hosts) > 8 || netpolicy.URL(feed.URL, feed.Hosts) != nil {
 			return nil, nil, errors.New("invalid news feed destination/identity")
 		}
@@ -129,7 +143,11 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		}
 		defer client.CloseIdleConnections()
 		client.Timeout = 15 * time.Second
-		return fetch(ctx, client, feed, now, func(page string, body []snapshot.NewsBlock) {
+		cacheDir := ""
+		if len(imageDirs) > 0 {
+			cacheDir = imageDirs[0]
+		}
+		return fetchCached(ctx, client, feed, now, cacheDir, func(page string, body []snapshot.NewsBlock) {
 			rssMu.Lock()
 			defer rssMu.Unlock()
 			key := canonicalArticle(page)
@@ -138,6 +156,9 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 			}
 		})
 	})
+	if len(imageDirs) > 0 && imageDirs[0] != "" {
+		pruneFeedCache(imageDirs[0], c.Feeds)
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, warnings, err
 	}
@@ -150,6 +171,7 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 	if len(results) > 0 && available == 0 {
 		return nil, warnings, errors.New("all configured news feeds are unavailable")
 	}
+	enrichment := []snapshot.ThreatItem{}
 	for i, result := range results {
 		if result.err != nil {
 			warnings = append(warnings, c.Feeds[i].ID+": source unavailable; no new articles imported")
@@ -158,8 +180,13 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 		if len(result.items) == 0 {
 			warnings = append(warnings, c.Feeds[i].ID+": no recent eligible stories")
 		}
-		out.Items = append(out.Items, result.items...)
+		if c.Feeds[i].EnrichmentOnly {
+			enrichment = append(enrichment, result.items...)
+		} else {
+			out.Items = append(out.Items, result.items...)
+		}
 	}
+	enrichNewsReferences(out.Items, enrichment)
 	collected := len(out.Items)
 	out.Items = deduplicate(out.Items)
 	merged := collected - len(out.Items)
@@ -199,23 +226,52 @@ type feedEntry struct {
 		Href string `xml:"href,attr"`
 		Rel  string `xml:"rel,attr"`
 	} `xml:"link"`
-	Description string         `xml:"description"`
-	Summary     string         `xml:"summary"`
+	Description feedMarkup     `xml:"description"`
+	Summary     feedMarkup     `xml:"summary"`
 	Date        string         `xml:"pubDate"`
 	RDFDate     string         `xml:"date"`
 	Published   string         `xml:"published"`
 	Updated     string         `xml:"updated"`
 	Categories  []feedCategory `xml:"category"`
-	Content     string         `xml:"content"`
-	Encoded     string         `xml:"encoded"`
+	Content     feedMarkup     `xml:"content"`
+	Encoded     feedMarkup     `xml:"encoded"`
+}
+type feedMarkup string
+
+func (s *feedMarkup) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	if start.Name.Local == "content" && start.Name.Space != "" && start.Name.Space != "http://www.w3.org/2005/Atom" {
+		return d.Skip()
+	}
+	var value struct {
+		Inner string `xml:",innerxml"`
+	}
+	if err := d.DecodeElement(&value, &start); err != nil {
+		return err
+	}
+	*s = feedMarkup(html.UnescapeString(strings.ReplaceAll(strings.ReplaceAll(value.Inner, "<![CDATA[", ""), "]]>", "")))
+	return nil
 }
 
 func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, collectBody ...func(string, []snapshot.NewsBlock)) ([]snapshot.ThreatItem, error) {
+	return fetchCached(ctx, client, f, now, "", collectBody...)
+}
+func fetchCached(ctx context.Context, client *http.Client, f Feed, now time.Time, cacheDir string, collectBody ...func(string, []snapshot.NewsBlock)) ([]snapshot.ThreatItem, error) {
+	raw, e := feedPayload(ctx, client, f, cacheDir)
+	if e != nil {
+		return nil, e
+	}
+	if f.Type == "github-advisories" || f.Type == "euvd" {
+		return jsonAdvisories(raw, f, now, collectBody...)
+	}
+	return parseXMLFeed(raw, f, now, collectBody...)
+}
+func downloadFeed(ctx context.Context, client *http.Client, f Feed) ([]byte, error) {
 	req, e := http.NewRequestWithContext(ctx, "GET", f.URL, nil)
 	if e != nil {
 		return nil, e
 	}
 	req.Header.Set("User-Agent", "Ward-News/1.0 (+https://ward.shixpeer.com)")
+	req.Header.Set("Accept", "application/json,application/rss+xml,application/atom+xml,text/xml;q=0.9")
 	res, e := client.Do(req)
 	if e != nil {
 		return nil, e
@@ -224,10 +280,17 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, coll
 	if res.StatusCode != 200 {
 		return nil, fmt.Errorf("news HTTP status %d", res.StatusCode)
 	}
-	raw, e := io.ReadAll(io.LimitReader(res.Body, (2<<20)+1))
-	if e != nil || len(raw) > 2<<20 {
+	limit := f.MaxBytes
+	if limit == 0 {
+		limit = 2 << 20
+	}
+	raw, e := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if e != nil || int64(len(raw)) > limit {
 		return nil, errors.New("news response exceeds limit")
 	}
+	return raw, nil
+}
+func parseXMLFeed(raw []byte, f Feed, now time.Time, collectBody ...func(string, []snapshot.NewsBlock)) ([]snapshot.ThreatItem, error) {
 	var doc struct {
 		XMLName xml.Name
 		Channel struct {
@@ -236,7 +299,7 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, coll
 		Entries []feedEntry `xml:"entry"`
 		Items   []feedEntry `xml:"item"`
 	}
-	if e = xml.Unmarshal(raw, &doc); e != nil {
+	if e := xml.Unmarshal(raw, &doc); e != nil {
 		return nil, e
 	}
 	if doc.XMLName.Local != "rss" && doc.XMLName.Local != "feed" && doc.XMLName.Local != "RDF" {
@@ -255,6 +318,12 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, coll
 					link = strings.TrimSpace(l.Text)
 				}
 				break
+			}
+		}
+		if f.UpgradeHTTPLinks {
+			if u, e := url.Parse(link); e == nil && u.Scheme == "http" {
+				u.Scheme = "https"
+				link = u.String()
 			}
 		}
 		if netpolicy.URL(link, f.Hosts) != nil {
@@ -276,18 +345,24 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, coll
 			continue
 		}
 		title := plain(entry.Title, 180)
-		summary := entry.Description
+		summary := string(entry.Description)
 		if summary == "" {
-			summary = entry.Summary
+			summary = string(entry.Summary)
 		}
 		if summary == "" {
-			summary = entry.Content
+			summary = string(entry.Content)
 		}
 		if summary == "" {
-			summary = entry.Encoded
+			summary = string(entry.Encoded)
 		}
 		summary = plain(summary, 360)
-		if title == "" || summary == "" {
+		if title == "" {
+			continue
+		}
+		if summary == "" {
+			summary = "Read the publisher’s report for details."
+		}
+		if !selectedText(f, title+" "+summary) {
 			continue
 		}
 		// Feed snippets are attribution, not rewritten claims or a full article mirror.
@@ -325,12 +400,12 @@ func fetch(ctx context.Context, client *http.Client, f Feed, now time.Time, coll
 			}
 		}
 		if len(collectBody) > 0 {
-			full := entry.Content
+			full := string(entry.Content)
 			if full == "" {
-				full = entry.Encoded
+				full = string(entry.Encoded)
 			}
 			if full == "" && len(entry.Description) > 2000 {
-				full = entry.Description
+				full = string(entry.Description)
 			}
 			if len(full) > 400 {
 				body := textBlocks(full)

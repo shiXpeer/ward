@@ -134,3 +134,13 @@ and complex/negated conditions. Only supported simple alternatives are eligible
 for confirmation. See [scanner semantics](scanning.md). Selected-source sync can
 retain other data and original freshness with `-keep-other-sources`; export refuses
 stale retained sources.
+
+## Supplied threat intelligence list audit
+
+See [the complete audit](research/threat-intelligence-source-audit.md) and
+`configs/threat-intelligence-sources.json` for every requested publisher, database,
+IOC service and rule repository. Runtime integration IDs point back to the explicit
+backend configurations. News/API windows enrich the news feed; they do not imply
+new scanner range semantics. Sigma/YARA/DFIR repositories require a compatible
+bounded local engine and reviewed rules before execution. Authenticated IOC feeds
+remain disabled until access and applicable terms are configured.

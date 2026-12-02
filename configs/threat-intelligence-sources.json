@@ -1,0 +1,2314 @@
+{
+  "version": 1,
+  "checked_at": "2026-12-02T23:28:09.478087+00:00",
+  "purpose": "Audit of every source in the supplied list. Integration IDs point to explicit backend configs, not inventory-driven destinations. enabled means configured transport, not complete applicability coverage. This registry is not fetched by clients and cannot add runtime sources.",
+  "sources": [
+    {
+      "id": "requested-001",
+      "name": "NIST NVD",
+      "url": "https://nvd.nist.gov",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://nvd.nist.gov",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-002",
+      "name": "CVE Program",
+      "url": "https://www.cve.org",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "cve-list"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.cve.org",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-003",
+      "name": "CVE List V5",
+      "url": "https://github.com/CVEProject/cvelistV5",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "cve-list"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/CVEProject/cvelistV5",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-004",
+      "name": "CISA KEV",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-cisa-advisories"
+      ],
+      "database_source_ids": [
+        "cisa-kev"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-005",
+      "name": "GitHub Advisory Database",
+      "url": "https://github.com/advisories",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "github-advisories"
+      ],
+      "note": "Full repository import includes every advisories/ JSON directory, not just reviewed. A separate public type=malware news query is enabled.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-006",
+      "name": "OSV",
+      "url": "https://osv.dev",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-osv-blog"
+      ],
+      "database_source_ids": [
+        "canonical-osv",
+        "osv-go",
+        "osv-pypi",
+        "osv-packagist",
+        "osv-maven",
+        "osv-nuget",
+        "osv-rubygems",
+        "osv-crates.io",
+        "osv-github-actions",
+        "osv-npm"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://osv.dev",
+        "result": "html",
+        "discovered": [
+          "https://osv.dev/blog/index.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-007",
+      "name": "FIRST EPSS",
+      "url": "https://www.first.org/epss",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "epss"
+      ],
+      "note": "Daily bulk CSV is already enabled. No per-device or per-package API lookups.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.first.org/epss/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-008",
+      "name": "ENISA EUVD",
+      "url": "https://euvd.enisa.europa.eu",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-euvd-lastvulnerabilities",
+        "news-euvd-criticalvulnerabilities",
+        "news-euvd-exploitedvulnerabilities"
+      ],
+      "database_source_ids": [],
+      "note": "Recent/critical/exploited public windows enrich matching news with references and aliases only; they are not published as standalone raw CVE cards. They are not a full EUVD import and do not produce scanner version rules.",
+      "probe": {
+        "status": 200,
+        "final": "https://euvd.enisa.europa.eu",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-009",
+      "name": "VulnCheck",
+      "url": "https://www.vulncheck.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-vulncheck"
+      ],
+      "database_source_ids": [],
+      "note": "Public research Atom is enabled. Intelligence/KEV API requires its own access token/terms and is not enabled.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.vulncheck.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-010",
+      "name": "OpenSSF Malicious Packages",
+      "url": "https://github.com/ossf/malicious-packages",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "osv-npm",
+        "osv-pypi",
+        "osv-crates.io",
+        "osv-go",
+        "osv-maven",
+        "osv-nuget",
+        "osv-packagist",
+        "osv-rubygems"
+      ],
+      "note": "Indirect OSV ecosystem aggregation only; no separate complete OpenSSF repository mirror or compromise verdict is claimed.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/ossf/malicious-packages",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-011",
+      "name": "Apple / macOS",
+      "url": "https://support.apple.com/en-us/100100",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "apple-security",
+        "sofa-macos"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://support.apple.com/en-us/100100",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-012",
+      "name": "Apple Security Releases",
+      "url": "https://security.apple.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-apple-security-research"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://security.apple.com",
+        "result": "html",
+        "discovered": [
+          "https://security.apple.com/blog/feed.rss"
+        ]
+      }
+    },
+    {
+      "id": "requested-013",
+      "name": "Ubuntu CVE Tracker",
+      "url": "https://ubuntu.com/security/cves",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "canonical-osv",
+        "ubuntu-vex"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://ubuntu.com/security/cves",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-014",
+      "name": "Ubuntu Security Notices",
+      "url": "https://ubuntu.com/security/notices",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "canonical-osv"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://ubuntu.com/security/notices",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-015",
+      "name": "Ubuntu OVAL",
+      "url": "https://ubuntu.com/security/oval",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "ubuntu-oval-jammy"
+      ],
+      "note": "Runtime OVAL adapter currently supports Ubuntu 22.04 Jammy only; other releases use Canonical OSV/VEX. Do not claim universal OVAL coverage.",
+      "probe": {
+        "status": 200,
+        "final": "https://ubuntu.com/security/oval",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-016",
+      "name": "Linux kernel CVE",
+      "url": "https://www.kernel.org",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "cve-list",
+        "nvd"
+      ],
+      "note": "Official CVE records via CVE List/NVD; a kernel release announcement is not proof every earlier build is vulnerable. CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.kernel.org",
+        "result": "html",
+        "discovered": [
+          "https://www.kernel.org/feeds/all.atom.xml",
+          "https://www.kernel.org/feeds/kdist.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-017",
+      "name": "Linux kernel fixes",
+      "url": "https://git.kernel.org",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "cve-list"
+      ],
+      "note": "CVE records may contain fix references; arbitrary git commits are not parsed as affected-version rules. CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://git.kernel.org",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-018",
+      "name": "Docker",
+      "url": "https://docs.docker.com/security/security-announcements/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-docker-advisories",
+        "news-docker-blog"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://docs.docker.com/security/security-announcements/",
+        "result": "html",
+        "discovered": [
+          "https://docs.docker.com/security/security-announcements/index.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-019",
+      "name": "Docker Engine / Moby",
+      "url": "https://github.com/moby/moby/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-moby-moby"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/moby/moby/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-020",
+      "name": "Docker BuildKit",
+      "url": "https://github.com/moby/buildkit/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-moby-buildkit"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/moby/buildkit/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-021",
+      "name": "Docker Buildx",
+      "url": "https://github.com/docker/buildx/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-docker-buildx"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/docker/buildx/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-022",
+      "name": "containerd",
+      "url": "https://github.com/containerd/containerd/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-containerd-containerd"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/containerd/containerd/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-023",
+      "name": "runc",
+      "url": "https://github.com/opencontainers/runc/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-opencontainers-runc"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/opencontainers/runc/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-024",
+      "name": "JetBrains / PhpStorm",
+      "url": "https://www.jetbrains.com/privacy-security/issues-fixed/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-jetbrains-security"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.jetbrains.com/privacy-security/issues-fixed/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-025",
+      "name": "OpenAI / ChatGPT",
+      "url": "https://openai.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-openai"
+      ],
+      "database_source_ids": [],
+      "note": "Mixed official blog is filtered by explicit security terms; ordinary launches are excluded.",
+      "probe": {
+        "status": 200,
+        "final": "https://openai.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-026",
+      "name": "OpenAI Status",
+      "url": "https://status.openai.com",
+      "status": "excluded-operational-status",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Operational incidents are not security advisories. Do not import generic outages as security news.",
+      "probe": {
+        "status": 200,
+        "final": "https://status.openai.com",
+        "result": "html",
+        "discovered": [
+          "https://status.openai.com/feed.rss",
+          "https://status.openai.com/feed.atom"
+        ]
+      }
+    },
+    {
+      "id": "requested-027",
+      "name": "OpenAI Codex",
+      "url": "https://github.com/openai/codex/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-openai-codex"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/openai/codex/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-028",
+      "name": "Cursor",
+      "url": "https://cursor.com",
+      "status": "no-supported-public-channel",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Homepage checked, but no verified supported security feed/API was found. No generic release or marketing stream is silently enabled.",
+      "probe": {
+        "status": 200,
+        "final": "https://cursor.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-029",
+      "name": "Cursor Status",
+      "url": "https://status.cursor.com",
+      "status": "excluded-operational-status",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Observed status.cursor.com points to an x.ai feed. Do not silently attribute that feed to Cursor.",
+      "probe": {
+        "status": 200,
+        "final": "https://status.x.ai/",
+        "result": "html",
+        "discovered": [
+          "https://status.x.ai/feed.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-030",
+      "name": "iTerm2",
+      "url": "https://iterm2.com/downloads.html",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "Appcast is an update channel, not a vulnerability catalog. CVE data comes from NVD/CVE List. CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://iterm2.com/downloads.html",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-031",
+      "name": "Opera",
+      "url": "https://blogs.opera.com/security/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-opera-security",
+        "news-opera-desktop"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://blogs.opera.com/security/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-032",
+      "name": "Opera Desktop",
+      "url": "https://blogs.opera.com/desktop/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-opera-desktop",
+        "news-opera-security"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://blogs.opera.com/desktop/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-033",
+      "name": "Chromium Security",
+      "url": "https://chromereleases.googleblog.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-chrome-releases"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://chromereleases.googleblog.com",
+        "result": "html",
+        "discovered": [
+          "https://chromereleases.googleblog.com/feeds/posts/default",
+          "https://chromereleases.googleblog.com/feeds/posts/default?alt=rss",
+          "https://draft.blogger.com/feeds/8982037438137564684/posts/default"
+        ]
+      }
+    },
+    {
+      "id": "requested-034",
+      "name": "VLC / VideoLAN",
+      "url": "https://www.videolan.org/security/",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "Public general release feeds exist but are not security-specific; use CVE bulk data until a verified security feed is available. CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.videolan.org/security/",
+        "result": "html",
+        "discovered": [
+          "https://images.videolan.org/videolan-news.rss",
+          "https://planet.videolan.org/rss20.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-035",
+      "name": "MacPaw",
+      "url": "https://macpaw.com/news",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://macpaw.com/news",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-036",
+      "name": "Trust Wallet",
+      "url": "https://trustwallet.com/blog",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://trustwallet.com/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-037",
+      "name": "TronLink",
+      "url": "https://www.tronlink.org",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.tronlink.org",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-038",
+      "name": "WhiteBIT",
+      "url": "https://whitebit.com",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "result": "error",
+        "error": "HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "id": "requested-039",
+      "name": "WhiteBIT Status",
+      "url": "https://status.whitebit.com",
+      "status": "excluded-operational-status",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Operational uptime incidents are excluded from security news.",
+      "probe": {
+        "status": 200,
+        "final": "https://status.whitebit.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-040",
+      "name": "Google Project Zero",
+      "url": "https://googleprojectzero.blogspot.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-google-project-zero"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://projectzero.google/",
+        "result": "html",
+        "discovered": [
+          "https://projectzero.google/feed.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-041",
+      "name": "Google Threat Intelligence",
+      "url": "https://cloud.google.com/blog/topics/threat-intelligence",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-google-threat-intelligence"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://cloud.google.com/blog/topics/threat-intelligence",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-042",
+      "name": "Microsoft Security",
+      "url": "https://www.microsoft.com/en-us/security/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "microsoft-security-rss"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.microsoft.com/en-us/security/blog/",
+        "result": "html",
+        "discovered": [
+          "https://www.microsoft.com/en-us/security/blog/feed/",
+          "https://www.microsoft.com/en-us/security/blog/comments/feed/"
+        ]
+      }
+    },
+    {
+      "id": "requested-043",
+      "name": "Cisco Talos",
+      "url": "https://blog.talosintelligence.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-cisco-talos"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://blog.talosintelligence.com",
+        "result": "html",
+        "discovered": [
+          "https://blog.talosintelligence.com/rss/"
+        ]
+      }
+    },
+    {
+      "id": "requested-044",
+      "name": "Unit 42",
+      "url": "https://unit42.paloaltonetworks.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-palo-alto-unit-42"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://unit42.paloaltonetworks.com",
+        "result": "html",
+        "discovered": [
+          "https://unit42.paloaltonetworks.com/feed/",
+          "https://unit42.paloaltonetworks.com/comments/feed/"
+        ]
+      }
+    },
+    {
+      "id": "requested-045",
+      "name": "Check Point Research",
+      "url": "https://research.checkpoint.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-check-point-research"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://research.checkpoint.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-046",
+      "name": "ESET Research",
+      "url": "https://www.welivesecurity.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-welivesecurity"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.eset.com/us/?host=blog-migration.eset.com&uri=/en/research//&ip=78.135.112.185",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-047",
+      "name": "Kaspersky Securelist",
+      "url": "https://securelist.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-securelist"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://securelist.com",
+        "result": "html",
+        "discovered": [
+          "https://securelist.com/feed/",
+          "https://securelist.com/comments/feed/",
+          "https://securelist.com/homepage/feed/"
+        ]
+      }
+    },
+    {
+      "id": "requested-048",
+      "name": "Bitdefender Labs",
+      "url": "https://www.bitdefender.com/en-us/blog/labs",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-bitdefender-labs"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.bitdefender.com/en-us/blog/labs/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-049",
+      "name": "SentinelOne",
+      "url": "https://www.sentinelone.com/labs",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-sentinellabs"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "result": "error",
+        "error": "HTTP Error 429: Too Many Requests"
+      }
+    },
+    {
+      "id": "requested-050",
+      "name": "Elastic Security Labs",
+      "url": "https://www.elastic.co/security-labs",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-elastic-labs"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.elastic.co/security-labs",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-051",
+      "name": "Rapid7",
+      "url": "https://www.rapid7.com/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-rapid7"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.rapid7.com/blog/",
+        "result": "html",
+        "discovered": [
+          "https://www.rapid7.com/rss.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-052",
+      "name": "Zero Day Initiative",
+      "url": "https://www.zerodayinitiative.com/advisories/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-zdi-advisories",
+        "news-zdi-research"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.zerodayinitiative.com/advisories/published/",
+        "result": "too_large"
+      }
+    },
+    {
+      "id": "requested-053",
+      "name": "Trail of Bits",
+      "url": "https://blog.trailofbits.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-trail-of-bits"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://blog.trailofbits.com",
+        "result": "html",
+        "discovered": [
+          "https://blog.trailofbits.com/index.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-054",
+      "name": "Aikido Security",
+      "url": "https://www.aikido.dev/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-aikido"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.aikido.dev/blog",
+        "result": "html",
+        "discovered": [
+          "https://www.aikido.dev/blog/rss.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-055",
+      "name": "Socket Security",
+      "url": "https://socket.dev/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-socket"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://socket.dev/blog",
+        "result": "html",
+        "discovered": [
+          "https://socket.dev/api/blog/feed.atom",
+          "https://socket.dev/api/changelog/feed.atom"
+        ]
+      }
+    },
+    {
+      "id": "requested-056",
+      "name": "StepSecurity",
+      "url": "https://www.stepsecurity.io/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-stepsecurity"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.stepsecurity.io/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-057",
+      "name": "GitGuardian",
+      "url": "https://blog.gitguardian.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-gitguardian"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://blog.gitguardian.com",
+        "result": "html",
+        "discovered": [
+          "https://blog.gitguardian.com/rss/"
+        ]
+      }
+    },
+    {
+      "id": "requested-058",
+      "name": "Wiz Research",
+      "url": "https://www.wiz.io/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-wiz-research"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.wiz.io/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-059",
+      "name": "Aqua Nautilus",
+      "url": "https://www.aquasec.com/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-aqua"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.aquasec.com/blog/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-060",
+      "name": "Endor Labs",
+      "url": "https://www.endorlabs.com/learn",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-endor-labs-research"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.endorlabs.com/learn",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-061",
+      "name": "Snyk Security Research",
+      "url": "https://snyk.io/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-snyk"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://snyk.io/blog/",
+        "result": "html",
+        "discovered": [
+          "https://snyk.io/blog/feed/"
+        ]
+      }
+    },
+    {
+      "id": "requested-062",
+      "name": "Qualys Research",
+      "url": "https://blog.qualys.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-qualys"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://blog.qualys.com",
+        "result": "html",
+        "discovered": [
+          "https://blog.qualys.com/feed",
+          "https://blog.qualys.com/comments/feed"
+        ]
+      }
+    },
+    {
+      "id": "requested-063",
+      "name": "GreyNoise",
+      "url": "https://www.greynoise.io/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-greynoise"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.greynoise.io/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-064",
+      "name": "Huntress",
+      "url": "https://www.huntress.com/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-huntress"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.huntress.com/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-065",
+      "name": "Malwarebytes Labs",
+      "url": "https://www.malwarebytes.com/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-malwarebytes"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://www.malwarebytes.com/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-066",
+      "name": "Intezer",
+      "url": "https://intezer.com/blog",
+      "status": "no-supported-public-channel",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Homepage checked, but no verified supported security feed/API was found. No generic release or marketing stream is silently enabled.",
+      "probe": {
+        "status": 200,
+        "final": "https://intezer.com/blog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-067",
+      "name": "pwn.ai",
+      "url": "https://pwn.ai",
+      "status": "no-supported-public-channel",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Homepage checked, but no verified supported security feed/API was found. No generic release or marketing stream is silently enabled.",
+      "probe": {
+        "status": 200,
+        "final": "https://pwn.ai",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-068",
+      "name": "SigmaHQ",
+      "url": "https://github.com/SigmaHQ/sigma",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/SigmaHQ/sigma",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-069",
+      "name": "YARA Rules",
+      "url": "https://github.com/Yara-Rules/rules",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/Yara-Rules/rules",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-070",
+      "name": "Elastic Detection Rules",
+      "url": "https://github.com/elastic/detection-rules",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/elastic/detection-rules",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-071",
+      "name": "MITRE ATT&CK",
+      "url": "https://attack.mitre.org",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://attack.mitre.org",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-072",
+      "name": "MITRE CTI",
+      "url": "https://github.com/mitre/cti",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/mitre/cti",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-073",
+      "name": "Velociraptor",
+      "url": "https://github.com/Velocidex/velociraptor",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/Velocidex/velociraptor",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-074",
+      "name": "Velociraptor Artifact Exchange",
+      "url": "https://docs.velociraptor.app/exchange/",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://docs.velociraptor.app/exchange/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-075",
+      "name": "Wazuh Ruleset",
+      "url": "https://github.com/wazuh/wazuh-ruleset",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/wazuh/wazuh-ruleset",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-076",
+      "name": "OpenSSF Package Analysis",
+      "url": "https://github.com/ossf/package-analysis",
+      "status": "requires-diagnostic-adapter",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "Reference material only. Foreign rules/playbooks are not downloaded or executed automatically; require supported local engine, adaptation, provenance and validation.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/ossf/package-analysis",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-077",
+      "name": "URLhaus",
+      "url": "https://urlhaus.abuse.ch",
+      "status": "requires-credentials-and-terms",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "IOC lookup is not news or package-version matching. Requires an authenticated feed, redistribution review and a bounded IOC matcher. Do not download malware samples.",
+      "probe": {
+        "status": 200,
+        "final": "https://urlhaus.abuse.ch",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-078",
+      "name": "MalwareBazaar",
+      "url": "https://bazaar.abuse.ch",
+      "status": "requires-credentials-and-terms",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "IOC lookup is not news or package-version matching. Requires an authenticated feed, redistribution review and a bounded IOC matcher. Do not download malware samples.",
+      "probe": {
+        "status": 200,
+        "final": "https://bazaar.abuse.ch",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-079",
+      "name": "ThreatFox",
+      "url": "https://threatfox.abuse.ch",
+      "status": "requires-credentials-and-terms",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "IOC lookup is not news or package-version matching. Requires an authenticated feed, redistribution review and a bounded IOC matcher. Do not download malware samples.",
+      "probe": {
+        "status": 200,
+        "final": "https://threatfox.abuse.ch",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-080",
+      "name": "AlienVault OTX",
+      "url": "https://otx.alienvault.com",
+      "status": "requires-credentials-and-terms",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "IOC lookup is not news or package-version matching. Requires an authenticated feed, redistribution review and a bounded IOC matcher. Do not download malware samples.",
+      "probe": {
+        "status": 200,
+        "final": "https://otx.alienvault.com",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-081",
+      "name": "Censys Research",
+      "url": "https://censys.com",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-censys"
+      ],
+      "database_source_ids": [],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://censys.com",
+        "result": "html",
+        "discovered": [
+          "https://censys.com/feed/"
+        ]
+      }
+    },
+    {
+      "id": "requested-082",
+      "name": "Node.js",
+      "url": "https://nodejs.org/en/blog/vulnerability",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-nodejs",
+        "advisory-nodejs-node"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://nodejs.org/en/blog/vulnerability",
+        "result": "html",
+        "discovered": [
+          "https://nodejs.org/en/feed/blog.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-083",
+      "name": "PHP",
+      "url": "https://www.php.net",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-php",
+        "advisory-php-php-src"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.php.net",
+        "result": "html",
+        "discovered": [
+          "https://www.php.net/releases/feed.php",
+          "https://www.php.net/feed.atom"
+        ]
+      }
+    },
+    {
+      "id": "requested-084",
+      "name": "Python",
+      "url": "https://www.python.org/news/security/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-python",
+        "advisory-python-cpython"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.python.org/blogs/",
+        "result": "html",
+        "discovered": [
+          "https://peps.python.org/peps.rss",
+          "https://www.python.org/jobs/feed/rss/",
+          "https://pyfound.blogspot.com/feeds/posts/default?alt=rss",
+          "https://blog.python.org/rss.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-085",
+      "name": "Ruby",
+      "url": "https://www.ruby-lang.org/en/security/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-ruby",
+        "advisory-ruby-ruby"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.ruby-lang.org/en/security/",
+        "result": "html",
+        "discovered": [
+          "https://www.ruby-lang.org/en/feeds/news.rss"
+        ]
+      }
+    },
+    {
+      "id": "requested-086",
+      "name": "Go",
+      "url": "https://pkg.go.dev/vuln",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "osv-go"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://pkg.go.dev/vuln/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-087",
+      "name": "RustSec",
+      "url": "https://rustsec.org",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-rustsec"
+      ],
+      "database_source_ids": [
+        "osv-crates.io"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://rustsec.org",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-088",
+      "name": "PostgreSQL",
+      "url": "https://www.postgresql.org/support/security/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-postgresql"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.postgresql.org/support/security/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-089",
+      "name": "MariaDB",
+      "url": "https://mariadb.com/kb/en/security/",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://mariadb.com/docs/server/security",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-090",
+      "name": "MySQL",
+      "url": "https://www.oracle.com/security-alerts/",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "result": "error",
+        "error": "HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "id": "requested-091",
+      "name": "Redis",
+      "url": "https://github.com/redis/redis/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-redis-redis"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/redis/redis/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-092",
+      "name": "NGINX",
+      "url": "https://nginx.org/en/security_advisories.html",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-nginx-nginx"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://nginx.org/en/security_advisories.html",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-093",
+      "name": "Apache HTTP Server",
+      "url": "https://httpd.apache.org/security/",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://httpd.apache.org/security/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-094",
+      "name": "ClickHouse",
+      "url": "https://clickhouse.com/docs/resources/changelogs/security-changelog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-clickhouse-clickhouse"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://clickhouse.com/docs/resources/changelogs/security-changelog",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-095",
+      "name": "Git",
+      "url": "https://github.com/git/git/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-git-git"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/git/git/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-096",
+      "name": "Git LFS",
+      "url": "https://github.com/git-lfs/git-lfs/security/advisories",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-git-lfs-git-lfs"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://github.com/git-lfs/git-lfs/security/advisories",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-097",
+      "name": "OpenSSL",
+      "url": "https://openssl-library.org/news/vulnerabilities/",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-openssl-openssl"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://openssl-library.org/news/vulnerabilities/",
+        "result": "html",
+        "discovered": []
+      }
+    },
+    {
+      "id": "requested-098",
+      "name": "OpenSSH",
+      "url": "https://www.openssh.com/security.html",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "Source probe had TLS failure; certificate verification remains enabled. CVE coverage is through configured bulk databases. CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "result": "error",
+        "error": "<urlopen error [SSL: TLSV1_ALERT_DECODE_ERROR] tlsv1 alert decode error (_ssl.c:1147)>"
+      }
+    },
+    {
+      "id": "requested-099",
+      "name": "Curl",
+      "url": "https://curl.se/docs/security.html",
+      "status": "enabled",
+      "news_feed_ids": [
+        "advisory-curl-curl"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://curl.se/docs/security.html",
+        "result": "html",
+        "discovered": [
+          "https://github.com/curl/curl/releases.atom"
+        ]
+      }
+    },
+    {
+      "id": "requested-100",
+      "name": "FFmpeg",
+      "url": "https://ffmpeg.org/security.html",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-ffmpeg"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://ffmpeg.org/security.html",
+        "result": "html",
+        "discovered": [
+          "https://ffmpeg.org/main.rss"
+        ]
+      }
+    },
+    {
+      "id": "requested-101",
+      "name": "Electron",
+      "url": "https://www.electronjs.org/blog",
+      "status": "enabled",
+      "news_feed_ids": [
+        "news-electron",
+        "advisory-electron-electron"
+      ],
+      "database_source_ids": [
+        "nvd",
+        "cve-list"
+      ],
+      "note": "CVE bulk coverage is indirect and does not guarantee vendor backports/configuration applicability.",
+      "probe": {
+        "status": 200,
+        "final": "https://www.electronjs.org/blog",
+        "result": "html",
+        "discovered": [
+          "https://www.electronjs.org/blog/rss.xml",
+          "https://www.electronjs.org/blog/atom.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-102",
+      "name": "npm Registry",
+      "url": "https://www.npmjs.com",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "osv-npm",
+        "github-advisories"
+      ],
+      "note": "",
+      "probe": {
+        "result": "error",
+        "error": "HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "id": "requested-103",
+      "name": "PyPI",
+      "url": "https://pypi.org",
+      "status": "enabled",
+      "news_feed_ids": [],
+      "database_source_ids": [
+        "osv-pypi",
+        "github-advisories"
+      ],
+      "note": "",
+      "probe": {
+        "status": 200,
+        "final": "https://pypi.org",
+        "result": "html",
+        "discovered": [
+          "https://pypi.org/rss/updates.xml",
+          "https://pypi.org/rss/packages.xml"
+        ]
+      }
+    },
+    {
+      "id": "requested-104",
+      "name": "Caramba Switcher",
+      "url": null,
+      "status": "no-supported-public-channel",
+      "news_feed_ids": [],
+      "database_source_ids": [],
+      "note": "No confirmed security/advisory feed supplied; no guessed vendor destination added."
+    }
+  ],
+  "new_channels": [
+    {
+      "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v",
+      "status": 200,
+      "final": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v",
+      "result": "feed",
+      "entries": 20,
+      "discovered": [],
+      "id": "news-google-threat-intelligence",
+      "name": "Google Threat Intelligence"
+    },
+    {
+      "url": "https://www.bitdefender.com/blog/api/rss/labs/",
+      "status": 200,
+      "final": "https://www.bitdefender.com/nuxt/api/en-us/rss/labs/",
+      "result": "feed",
+      "entries": 15,
+      "discovered": [],
+      "id": "news-bitdefender-labs",
+      "name": "Bitdefender Labs"
+    },
+    {
+      "url": "https://www.aikido.dev/blog/rss.xml",
+      "status": 200,
+      "final": "https://www.aikido.dev/blog/rss.xml",
+      "result": "feed",
+      "entries": 100,
+      "discovered": [],
+      "id": "news-aikido",
+      "name": "Aikido Security"
+    },
+    {
+      "url": "https://socket.dev/api/blog/feed.atom",
+      "status": 200,
+      "final": "https://socket.dev/api/blog/feed.atom",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-socket",
+      "name": "Socket Security"
+    },
+    {
+      "url": "https://blog.gitguardian.com/rss/",
+      "status": 200,
+      "final": "https://blog.gitguardian.com/rss/",
+      "result": "feed",
+      "entries": 15,
+      "discovered": [],
+      "id": "news-gitguardian",
+      "name": "GitGuardian"
+    },
+    {
+      "url": "https://blog.aquasec.com/rss.xml",
+      "status": 200,
+      "final": "https://blog.aquasec.com/rss.xml",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-aqua",
+      "name": "Aqua Security"
+    },
+    {
+      "url": "https://www.zerodayinitiative.com/rss/published/",
+      "status": 200,
+      "final": "https://www.zerodayinitiative.com/rss/published/",
+      "result": "feed",
+      "entries": 200,
+      "discovered": [],
+      "id": "news-zdi-advisories",
+      "name": "Zero Day Initiative"
+    },
+    {
+      "url": "https://docs.docker.com/security/security-announcements/index.xml",
+      "status": 200,
+      "final": "https://docs.docker.com/security/security-announcements/index.xml",
+      "result": "feed",
+      "entries": 25,
+      "discovered": [],
+      "id": "news-docker-advisories",
+      "name": "Docker Security Announcements"
+    },
+    {
+      "url": "https://nodejs.org/en/feed/blog.xml",
+      "status": 200,
+      "final": "https://nodejs.org/en/feed/blog.xml",
+      "result": "feed",
+      "entries": 1079,
+      "discovered": [],
+      "id": "news-nodejs",
+      "name": "Node.js"
+    },
+    {
+      "url": "https://www.php.net/feed.atom",
+      "status": 200,
+      "final": "https://www.php.net/feed.atom",
+      "result": "feed",
+      "entries": 903,
+      "discovered": [],
+      "id": "news-php",
+      "name": "PHP"
+    },
+    {
+      "url": "https://blog.python.org/rss.xml",
+      "status": 200,
+      "final": "https://blog.python.org/rss.xml",
+      "result": "feed",
+      "entries": 50,
+      "discovered": [],
+      "id": "news-python",
+      "name": "Python"
+    },
+    {
+      "url": "https://www.ruby-lang.org/en/feeds/news.rss",
+      "status": 200,
+      "final": "https://www.ruby-lang.org/en/feeds/news.rss",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-ruby",
+      "name": "Ruby"
+    },
+    {
+      "url": "https://www.postgresql.org/news.rss",
+      "status": 200,
+      "final": "https://www.postgresql.org/news.rss",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-postgresql",
+      "name": "PostgreSQL"
+    },
+    {
+      "url": "https://ffmpeg.org/main.rss",
+      "status": 200,
+      "final": "https://ffmpeg.org/main.rss",
+      "result": "feed",
+      "entries": 64,
+      "discovered": [],
+      "id": "news-ffmpeg",
+      "name": "FFmpeg"
+    },
+    {
+      "url": "https://www.electronjs.org/blog/rss.xml",
+      "status": 200,
+      "final": "https://www.electronjs.org/blog/rss.xml",
+      "result": "feed",
+      "entries": 20,
+      "discovered": [],
+      "id": "news-electron",
+      "name": "Electron"
+    },
+    {
+      "url": "https://openai.com/news/rss.xml",
+      "status": 200,
+      "final": "https://openai.com/news/rss.xml",
+      "result": "feed",
+      "entries": 1437,
+      "discovered": [],
+      "id": "news-openai",
+      "name": "OpenAI"
+    },
+    {
+      "url": "https://blogs.opera.com/security/feed/",
+      "status": 200,
+      "final": "https://blogs.opera.com/security/feed/",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-opera-security",
+      "name": "Opera Security"
+    },
+    {
+      "url": "https://blogs.opera.com/desktop/feed/",
+      "status": 200,
+      "final": "https://blogs.opera.com/desktop/feed/",
+      "result": "feed",
+      "entries": 10,
+      "discovered": [],
+      "id": "news-opera-desktop",
+      "name": "Opera Desktop"
+    },
+    {
+      "url": "https://www.vulncheck.com/feed/blog/atom.xml",
+      "status": 200,
+      "final": "https://www.vulncheck.com/feed/blog/atom.xml",
+      "result": "feed",
+      "entries": 213,
+      "discovered": [],
+      "id": "news-vulncheck",
+      "name": "VulnCheck"
+    },
+    {
+      "url": "https://osv.dev/blog/index.xml",
+      "status": 200,
+      "final": "https://osv.dev/blog/index.xml",
+      "result": "feed",
+      "entries": 22,
+      "discovered": [],
+      "id": "news-osv-blog",
+      "name": "OSV"
+    },
+    {
+      "url": "https://www.elastic.co/security-labs/rss/feed.xml",
+      "status": 200,
+      "final": "https://www.elastic.co/security-labs/rss/feed.xml",
+      "result": "feed",
+      "entries": 321,
+      "bytes": 8682471,
+      "id": "news-elastic-labs",
+      "name": "Elastic Security Labs"
+    },
+    {
+      "url": "https://www.zerodayinitiative.com/blog?format=rss",
+      "status": 200,
+      "final": "https://www.zerodayinitiative.com/blog?format=rss",
+      "result": "feed",
+      "entries": 20,
+      "bytes": 2610213,
+      "id": "news-zdi-research",
+      "name": "Zero Day Initiative Research"
+    },
+    {
+      "url": "https://api.github.com/repos/moby/moby/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-moby-moby",
+      "name": "Docker Engine / Moby"
+    },
+    {
+      "url": "https://api.github.com/repos/moby/buildkit/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-moby-buildkit",
+      "name": "Docker BuildKit"
+    },
+    {
+      "url": "https://api.github.com/repos/docker/buildx/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 5,
+      "id": "advisory-docker-buildx",
+      "name": "Docker Buildx"
+    },
+    {
+      "url": "https://api.github.com/repos/containerd/containerd/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-containerd-containerd",
+      "name": "containerd"
+    },
+    {
+      "url": "https://api.github.com/repos/opencontainers/runc/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 14,
+      "id": "advisory-opencontainers-runc",
+      "name": "runc"
+    },
+    {
+      "url": "https://api.github.com/repos/openai/codex/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 1,
+      "id": "advisory-openai-codex",
+      "name": "OpenAI Codex"
+    },
+    {
+      "url": "https://api.github.com/repos/redis/redis/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-redis-redis",
+      "name": "Redis"
+    },
+    {
+      "url": "https://api.github.com/repos/git/git/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-git-git",
+      "name": "Git"
+    },
+    {
+      "url": "https://api.github.com/repos/git-lfs/git-lfs/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 9,
+      "id": "advisory-git-lfs-git-lfs",
+      "name": "Git LFS"
+    },
+    {
+      "url": "https://api.github.com/repos/nodejs/node/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 0,
+      "id": "advisory-nodejs-node",
+      "name": "Node.js"
+    },
+    {
+      "url": "https://api.github.com/repos/python/cpython/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 0,
+      "id": "advisory-python-cpython",
+      "name": "Python"
+    },
+    {
+      "url": "https://api.github.com/repos/php/php-src/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-php-php-src",
+      "name": "PHP"
+    },
+    {
+      "url": "https://api.github.com/repos/ruby/ruby/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 10,
+      "id": "advisory-ruby-ruby",
+      "name": "Ruby"
+    },
+    {
+      "url": "https://api.github.com/repos/nginx/nginx/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 0,
+      "id": "advisory-nginx-nginx",
+      "name": "NGINX"
+    },
+    {
+      "url": "https://api.github.com/repos/openssl/openssl/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 0,
+      "id": "advisory-openssl-openssl",
+      "name": "OpenSSL"
+    },
+    {
+      "url": "https://api.github.com/repos/curl/curl/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 0,
+      "id": "advisory-curl-curl",
+      "name": "Curl"
+    },
+    {
+      "url": "https://api.github.com/repos/electron/electron/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "advisory-electron-electron",
+      "name": "Electron"
+    },
+    {
+      "url": "https://api.github.com/repos/ClickHouse/ClickHouse/security-advisories?per_page=20",
+      "status": 200,
+      "result": "json_list",
+      "entries": 7,
+      "id": "advisory-clickhouse-clickhouse",
+      "name": "ClickHouse"
+    },
+    {
+      "url": "https://api.github.com/advisories?type=malware&per_page=20&sort=published&direction=desc",
+      "status": 200,
+      "result": "json_list",
+      "entries": 20,
+      "id": "news-github-malware",
+      "name": "GitHub Malware Advisories"
+    },
+    {
+      "url": "https://euvdservices.enisa.europa.eu/api/lastvulnerabilities",
+      "status": 200,
+      "result": "json_list",
+      "entries": 8,
+      "id": "news-euvd-lastvulnerabilities",
+      "name": "ENISA EUVD"
+    },
+    {
+      "url": "https://euvdservices.enisa.europa.eu/api/criticalvulnerabilities",
+      "status": 200,
+      "result": "json_list",
+      "entries": 8,
+      "id": "news-euvd-criticalvulnerabilities",
+      "name": "ENISA EUVD"
+    },
+    {
+      "url": "https://euvdservices.enisa.europa.eu/api/exploitedvulnerabilities",
+      "status": 200,
+      "result": "json_list",
+      "entries": 8,
+      "id": "news-euvd-exploitedvulnerabilities",
+      "name": "ENISA EUVD"
+    }
+  ]
+}

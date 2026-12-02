@@ -2046,7 +2046,7 @@
     {
       "id": "news-google-security-blog",
       "publisher": "Google Security Blog",
-      "url": "https://security.googleblog.com/feeds/posts/default",
+      "url": "https://feeds.feedburner.com/GoogleOnlineSecurityBlog",
       "hosts": [
         "feeds.feedburner.com",
         "security.googleblog.com",
@@ -2086,17 +2086,15 @@
             "security advisory"
           ]
         }
-      ]
+      ],
+      "upgrade_http_links": true
     },
     {
       "id": "news-google-project-zero",
       "publisher": "Google Project Zero",
-      "url": "https://googleprojectzero.blogspot.com/feeds/posts/default",
+      "url": "https://projectzero.google/feed.xml",
       "hosts": [
-        "googleprojectzero.blogspot.com",
-        "projectzero.google",
-        "www.googleprojectzero.blogspot.com",
-        "www.projectzero.google"
+        "projectzero.google"
       ],
       "categories": {},
       "topics": [
@@ -2136,7 +2134,7 @@
     {
       "id": "news-chrome-releases",
       "publisher": "Chrome Releases",
-      "url": "https://chromereleases.googleblog.com/feeds/posts/default",
+      "url": "https://feeds.feedburner.com/GoogleChromeReleases",
       "hosts": [
         "chromereleases.googleblog.com",
         "feeds.feedburner.com",
@@ -2176,7 +2174,8 @@
             "security advisory"
           ]
         }
-      ]
+      ],
+      "upgrade_http_links": true
     },
     {
       "id": "news-mozilla-security",
@@ -5327,7 +5326,8 @@
             "security advisory"
           ]
         }
-      ]
+      ],
+      "enrichment_only": true
     },
     {
       "id": "news-cert-cc-vince",
@@ -5371,6 +5371,532 @@
           ]
         }
       ]
+    },
+    {
+      "id": "news-google-threat-intelligence",
+      "publisher": "Google Threat Intelligence",
+      "url": "https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v",
+      "hosts": [
+        "feeds.feedburner.com",
+        "cloud.google.com",
+        "www.mandiant.com",
+        "mandiant.com"
+      ]
+    },
+    {
+      "id": "news-bitdefender-labs",
+      "publisher": "Bitdefender Labs",
+      "url": "https://www.bitdefender.com/blog/api/rss/labs/",
+      "hosts": [
+        "www.bitdefender.com"
+      ]
+    },
+    {
+      "id": "news-aikido",
+      "publisher": "Aikido Security",
+      "url": "https://www.aikido.dev/blog/rss.xml",
+      "hosts": [
+        "www.aikido.dev"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-socket",
+      "publisher": "Socket Security",
+      "url": "https://socket.dev/api/blog/feed.atom",
+      "hosts": [
+        "socket.dev"
+      ],
+      "categories": {
+        "threat research": "research",
+        "security news": "research",
+        "application security": "research",
+        "security fundamentals": "research"
+      },
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "malware",
+        "attack",
+        "breach",
+        "exploit",
+        "supply chain",
+        "leak",
+        "credential",
+        "secret"
+      ]
+    },
+    {
+      "id": "news-gitguardian",
+      "publisher": "GitGuardian",
+      "url": "https://blog.gitguardian.com/rss/",
+      "hosts": [
+        "blog.gitguardian.com"
+      ]
+    },
+    {
+      "id": "news-aqua",
+      "publisher": "Aqua Security",
+      "url": "https://blog.aquasec.com/rss.xml",
+      "hosts": [
+        "blog.aquasec.com"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-zdi-advisories",
+      "publisher": "Zero Day Initiative",
+      "url": "https://www.zerodayinitiative.com/rss/published/",
+      "hosts": [
+        "www.zerodayinitiative.com"
+      ],
+      "upgrade_http_links": true
+    },
+    {
+      "id": "news-docker-advisories",
+      "publisher": "Docker Security Announcements",
+      "url": "https://docs.docker.com/security/security-announcements/index.xml",
+      "hosts": [
+        "docs.docker.com"
+      ]
+    },
+    {
+      "id": "news-nodejs",
+      "publisher": "Node.js",
+      "url": "https://nodejs.org/en/feed/blog.xml",
+      "hosts": [
+        "nodejs.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-php",
+      "publisher": "PHP",
+      "url": "https://www.php.net/feed.atom",
+      "hosts": [
+        "www.php.net"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-python",
+      "publisher": "Python",
+      "url": "https://blog.python.org/rss.xml",
+      "hosts": [
+        "blog.python.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-ruby",
+      "publisher": "Ruby",
+      "url": "https://www.ruby-lang.org/en/feeds/news.rss",
+      "hosts": [
+        "www.ruby-lang.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-postgresql",
+      "publisher": "PostgreSQL",
+      "url": "https://www.postgresql.org/news.rss",
+      "hosts": [
+        "www.postgresql.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-ffmpeg",
+      "publisher": "FFmpeg",
+      "url": "https://ffmpeg.org/main.rss",
+      "hosts": [
+        "ffmpeg.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-electron",
+      "publisher": "Electron",
+      "url": "https://www.electronjs.org/blog/rss.xml",
+      "hosts": [
+        "www.electronjs.org"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-openai",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/news/rss.xml",
+      "hosts": [
+        "openai.com"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-opera-security",
+      "publisher": "Opera Security",
+      "url": "https://blogs.opera.com/security/feed/",
+      "hosts": [
+        "blogs.opera.com"
+      ]
+    },
+    {
+      "id": "news-opera-desktop",
+      "publisher": "Opera Desktop",
+      "url": "https://blogs.opera.com/desktop/feed/",
+      "hosts": [
+        "blogs.opera.com"
+      ],
+      "require_terms": [
+        "security",
+        "vulnerab",
+        "cve-",
+        "malicious",
+        "attack",
+        "breach",
+        "exploit"
+      ]
+    },
+    {
+      "id": "news-vulncheck",
+      "publisher": "VulnCheck",
+      "url": "https://www.vulncheck.com/feed/blog/atom.xml",
+      "hosts": [
+        "www.vulncheck.com"
+      ]
+    },
+    {
+      "id": "news-osv-blog",
+      "publisher": "OSV",
+      "url": "https://osv.dev/blog/index.xml",
+      "hosts": [
+        "osv.dev"
+      ]
+    },
+    {
+      "id": "news-elastic-labs",
+      "publisher": "Elastic Security Labs",
+      "url": "https://www.elastic.co/security-labs/rss/feed.xml",
+      "hosts": [
+        "www.elastic.co"
+      ],
+      "max_bytes": 16777216
+    },
+    {
+      "id": "news-zdi-research",
+      "publisher": "Zero Day Initiative Research",
+      "url": "https://www.zerodayinitiative.com/blog?format=rss",
+      "hosts": [
+        "www.zerodayinitiative.com",
+        "www.thezdi.com",
+        "thezdi.com"
+      ],
+      "max_bytes": 8388608
+    },
+    {
+      "id": "advisory-moby-moby",
+      "publisher": "Docker Engine / Moby",
+      "url": "https://api.github.com/repos/moby/moby/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-moby-buildkit",
+      "publisher": "Docker BuildKit",
+      "url": "https://api.github.com/repos/moby/buildkit/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-docker-buildx",
+      "publisher": "Docker Buildx",
+      "url": "https://api.github.com/repos/docker/buildx/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-containerd-containerd",
+      "publisher": "containerd",
+      "url": "https://api.github.com/repos/containerd/containerd/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-opencontainers-runc",
+      "publisher": "runc",
+      "url": "https://api.github.com/repos/opencontainers/runc/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-openai-codex",
+      "publisher": "OpenAI Codex",
+      "url": "https://api.github.com/repos/openai/codex/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-redis-redis",
+      "publisher": "Redis",
+      "url": "https://api.github.com/repos/redis/redis/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-git-git",
+      "publisher": "Git",
+      "url": "https://api.github.com/repos/git/git/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-git-lfs-git-lfs",
+      "publisher": "Git LFS",
+      "url": "https://api.github.com/repos/git-lfs/git-lfs/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-nodejs-node",
+      "publisher": "Node.js",
+      "url": "https://api.github.com/repos/nodejs/node/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-python-cpython",
+      "publisher": "Python",
+      "url": "https://api.github.com/repos/python/cpython/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-php-php-src",
+      "publisher": "PHP",
+      "url": "https://api.github.com/repos/php/php-src/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-ruby-ruby",
+      "publisher": "Ruby",
+      "url": "https://api.github.com/repos/ruby/ruby/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-nginx-nginx",
+      "publisher": "NGINX",
+      "url": "https://api.github.com/repos/nginx/nginx/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-openssl-openssl",
+      "publisher": "OpenSSL",
+      "url": "https://api.github.com/repos/openssl/openssl/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-curl-curl",
+      "publisher": "Curl",
+      "url": "https://api.github.com/repos/curl/curl/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-electron-electron",
+      "publisher": "Electron",
+      "url": "https://api.github.com/repos/electron/electron/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "advisory-clickhouse-clickhouse",
+      "publisher": "ClickHouse",
+      "url": "https://api.github.com/repos/ClickHouse/ClickHouse/security-advisories?per_page=20",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "news-github-malware",
+      "publisher": "GitHub Malware Advisories",
+      "url": "https://api.github.com/advisories?type=malware&per_page=20&sort=published&direction=desc",
+      "hosts": [
+        "api.github.com",
+        "github.com"
+      ],
+      "type": "github-advisories"
+    },
+    {
+      "id": "news-euvd-lastvulnerabilities",
+      "publisher": "ENISA EUVD",
+      "url": "https://euvdservices.enisa.europa.eu/api/lastvulnerabilities",
+      "hosts": [
+        "euvdservices.enisa.europa.eu",
+        "euvd.enisa.europa.eu"
+      ],
+      "type": "euvd",
+      "enrichment_only": true
+    },
+    {
+      "id": "news-euvd-criticalvulnerabilities",
+      "publisher": "ENISA EUVD",
+      "url": "https://euvdservices.enisa.europa.eu/api/criticalvulnerabilities",
+      "hosts": [
+        "euvdservices.enisa.europa.eu",
+        "euvd.enisa.europa.eu"
+      ],
+      "type": "euvd",
+      "enrichment_only": true
+    },
+    {
+      "id": "news-euvd-exploitedvulnerabilities",
+      "publisher": "ENISA EUVD",
+      "url": "https://euvdservices.enisa.europa.eu/api/exploitedvulnerabilities",
+      "hosts": [
+        "euvdservices.enisa.europa.eu",
+        "euvd.enisa.europa.eu"
+      ],
+      "type": "euvd",
+      "enrichment_only": true
     }
   ],
   "image_hosts": [
