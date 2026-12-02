@@ -138,6 +138,18 @@ import zlib
         precondition(editorial.related(to: relatedReport), "Relevance must use signed selectors, not device-specific names")
         print("PASS: editorial headlines, breach stories, exact local relevance and copy-only commands")
         print("PASS: news checks appear only for an unambiguous supported signed recipe, correct identity/platform and live publication")
+        let liveStep = "{\"type\":\"step\",\"id\":\"inventory\",\"kind\":\"inventory\",\"status\":\"running\"}"
+        let eventData = try JSONSerialization.data(withJSONObject: ["type": "result", "result": diagnosticJSON])
+        let completedEvent = String(decoding: eventData, as: UTF8.self)
+        var receivedSteps: [ThreatCheckEvent] = []
+        let eventStream = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/printf"), arguments: ["%s\n", liveStep, completedEvent], event: { receivedSteps.append($0) })
+        precondition(receivedSteps.count == 2 && receivedSteps.first?.status == "running")
+        let eventResult = try ThreatCheckEvent.finalResult(eventStream)
+        precondition(eventResult.source == diagnosticResult.source)
+        do { _ = try ThreatCheckEvent.finalResult(Data(liveStep.utf8)); preconditionFailure("Partial check accepted as complete") } catch {}
+        precondition(ThreatCheckEvent.outcome("absent") == "Risk condition not found")
+        precondition(ThreatCheckEvent.outcome("present") == "Risk condition is present")
+        print("PASS: live diagnostic events, explicit final result and no success for partial streams")
         let workerStart = Date()
         do {
             _ = try await diagnosticAgentJSON(URL(fileURLWithPath: "/usr/bin/yes"), arguments: [], seconds: 2, limit: 64)

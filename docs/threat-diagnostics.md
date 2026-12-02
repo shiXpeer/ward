@@ -135,3 +135,28 @@ check. Attack and breach stories without a local diagnostic remain readable news
 To add a story, update publisher JSON with provenance, clear impact/uncertainty and
 advice, validate and republish. To automate a check, separately review a typed recipe.
 Commands from research papers can guide that review; they are not executable policy.
+
+## News reader, images and check activity
+
+News opens as an article page inside Ward, preserving the sidebar and feed filters.
+Whole cards expose a pointer and a reading action. The Check this Mac shortcut only
+opens the reviewed plan; an explicit Start check is required to launch the agent.
+
+Beacon reads publisher-declared Open Graph/Twitter preview images on explicitly
+configured HTTPS hosts. It does not choose arbitrary inline/tracking images. Bounded
+JPEG/PNG/GIF/WebP inputs are decoded after dimension checks, resized and re-encoded as
+JPEG (at most 1200×800 / 512 KiB, metadata removed). Content-addressed media and source
+credit/hash are carried by the signed news publication. The Mac fetches only from its
+selected Beacon, rejects redirects, bounds response bytes and verifies the signed
+SHA-256 before decoding. Missing images retain the themed fallback. Public retention
+is bounded; the private media index is never served. This is article-preview use with
+source attribution, not an unrestricted image search or a full-article mirror.
+
+`diagnose -diagnostic-events` adds bounded JSON-lines step/result events; the default
+single-result CLI remains compatible. Inventory and version stages and each typed
+condition report real starts/completions. The UI shows pending steps before launch,
+live activity during work and retained evidence afterwards. Green is completed work
+or a risk condition absent; orange is a present risk factor, uncertainty or review;
+red denotes matching issue conditions or an explicitly failed step. Missing and
+skipped checks never become green success, and source/recipe/software freshness still
+invalidates historical results. Interrupted streams without a final result are errors.

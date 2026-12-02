@@ -771,6 +771,8 @@ private struct WardPreferences: Codable {
     @Published var diagnosticResults: [ThreatDiagnosticResult] = []
     @Published var checkingThreatID: String?
     @Published var diagnosticIssue = ""
+    @Published var diagnosticSteps: [ThreatCheckEvent] = []
+    @Published var diagnosticRunID: String?
     private var diagnosticProcess: Process?
     private var threatCheckCancelled = false
     func cancelThreatCheck() {
@@ -790,19 +792,23 @@ private struct WardPreferences: Codable {
     }
     func checkThreat(_ item: ThreatArticle) async {
         guard !busy, !checkingAppVersions, !installingApplication, checkingThreatID == nil else { return }
-        busy = true; checkingThreatID = item.id; diagnosticIssue = ""; threatCheckCancelled = false; activity = "Checking this security issue…"
+        busy = true; checkingThreatID = item.id; diagnosticRunID = item.id; diagnosticSteps = []; diagnosticIssue = ""; threatCheckCancelled = false; activity = "Checking this security issue…"
         defer { busy = false; checkingThreatID = nil; diagnosticProcess = nil; activity = "" }
         do {
             guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
             let feedID = beacon.id
             let options = try threatAgentOptions(beacon)
-            let data = try await diagnosticAgentJSON(agent, arguments: ["diagnose", "-source", item.source, "-id", item.idValue] + options,
-                                                   started: { [weak self] process in
+            let data = try await diagnosticAgentJSON(agent, arguments: ["diagnose", "-diagnostic-events", "-source", item.source, "-id", item.idValue] + options,
+                                                   event: { [weak self] event in
+                guard event.type == "step", self?.diagnosticRunID == item.id else { return }
+                if let index = self?.diagnosticSteps.firstIndex(where: { $0.id == event.id }) { self?.diagnosticSteps[index] = event }
+                else if (self?.diagnosticSteps.count ?? 0) < 16 { self?.diagnosticSteps.append(event) }
+            }, started: { [weak self] process in
                 self?.diagnosticProcess = process
                 if self?.threatCheckCancelled == true { process.terminate() }
             })
-            let result = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: data)
+            let result = try ThreatCheckEvent.finalResult(data)
             guard activeFeed == feedID, result.version == 1, result.source == item.source,
                   result.advisory_id == item.idValue else { throw WardError("Check result could not be verified.") }
             diagnosticResults.insert(result, at: 0)
@@ -8986,7 +8992,7 @@ private func wardGlassFill(tint: Color?, shape: RoundedRectangle, strong: Bool) 
     }
 }
 
-private extension View {
+extension View {
     func wardPointer() -> some View {
         modifier(WardPointer())
     }

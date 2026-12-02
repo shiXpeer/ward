@@ -60,6 +60,7 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
 // Own read-only agent subprocess; bounded output and hard deadline, never a shell.
 func diagnosticAgentJSON(_ agent: URL, arguments: [String], seconds: Int = 150,
                          limit: Int = 2 * 1024 * 1024,
+                         event: (@MainActor @Sendable (ThreatCheckEvent) -> Void)? = nil,
                          started: (@MainActor @Sendable (Process) -> Void)? = nil) async throws -> Data {
     try await Task.detached {
         let process = Process(), pipe = Pipe()
@@ -72,18 +73,70 @@ func diagnosticAgentJSON(_ agent: URL, arguments: [String], seconds: Int = 150,
             try await Task.sleep(for: .seconds(seconds))
             if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
         }
-        defer { timeout.cancel() }
+        defer {
+            timeout.cancel()
+            if process.isRunning { _ = kill(process.processIdentifier, SIGKILL); process.waitUntilExit() }
+        }
         try pipe.fileHandleForWriting.close()
         var data = Data()
+        var pending = Data()
+        var eventCount = 0
         while let chunk = try pipe.fileHandleForReading.read(upToCount: 8192), !chunk.isEmpty {
             guard data.count + chunk.count <= limit else {
                 _ = kill(process.processIdentifier, SIGKILL); process.waitUntilExit()
                 throw WardError("Check output exceeded the limit.")
             }
             data.append(chunk)
+            if let event {
+                pending.append(chunk)
+                while let end = pending.firstIndex(of: 10) {
+                    let line = Data(pending[..<end]); pending.removeSubrange(...end)
+                    guard eventCount < 64 else { _ = kill(process.processIdentifier, SIGKILL); throw WardError("Too many check events.") }
+                    let value = try JSONDecoder().decode(ThreatCheckEvent.self, from: line)
+                    eventCount += 1
+                    await event(value)
+                }
+            }
         }
         process.waitUntilExit()
         guard process.terminationStatus == 0 else { throw WardError("Could not finish the check. Update the database and try again.") }
         return data
     }.value
+}
+
+struct ThreatCheckEvent: Decodable, Sendable {
+    let type: String
+    var id, kind, status, detail: String?
+    static func finalResult(_ data: Data) throws -> ThreatDiagnosticResult {
+        let lines = data.split(separator: 10)
+        guard let last = lines.last else { throw WardError("Check returned no result.") }
+        struct Final: Decodable { let type: String; let result: ThreatDiagnosticResult? }
+        let value = try JSONDecoder().decode(Final.self, from: Data(last))
+        guard value.type == "result", let result = value.result else { throw WardError("Check did not finish.") }
+        return result
+    }
+    static func title(_ kind: String) -> String {
+        switch kind {
+        case "inventory": return "Read installed software"
+        case "version_matching": return "Check affected versions"
+        case "host_architecture": return "Check processor type"
+        case "component_binary_bits": return "Inspect library compatibility"
+        case "listener": return "Check the local service"
+        case "json_boolean": return "Read the relevant setting"
+        default: return "Check an operating condition"
+        }
+    }
+    static func outcome(_ status: String) -> String {
+        switch status {
+        case "completed": return "Completed"
+        case "running": return "Checking…"
+        case "absent", "condition_not_observed": return "Risk condition not found"
+        case "not_observed": return "No matching versions found"
+        case "present": return "Risk condition is present"
+        case "needs_review": return "Version needs closer review"
+        case "conditions_observed": return "Issue conditions match"
+        case "failed": return "Could not complete"
+        default: return "Could not fully verify"
+        }
+    }
 }
