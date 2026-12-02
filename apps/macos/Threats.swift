@@ -271,7 +271,7 @@ struct ThreatsPage: View {
                     Spacer()
                     if let receipt {
                         Label(current ? "Checked on this Mac" : "Earlier check", systemImage: current ? "checkmark.circle.fill" : "clock.arrow.circlepath")
-                            .font(.caption.weight(.semibold)).foregroundStyle(current ? Color.green : Color.secondary)
+                            .font(.caption.weight(.semibold)).foregroundStyle(Color.green)
                             .help(receipt.title + (receipt.finished.map { " · " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""))
                     } else if canCheck {
                         Label("Check available", systemImage: "checkmark.shield").font(.caption.weight(.semibold)).foregroundStyle(.indigo)
@@ -299,7 +299,7 @@ struct ThreatsPage: View {
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay {
                 if receipt != nil {
-                    RoundedRectangle(cornerRadius: 20).strokeBorder(LinearGradient(colors: [.green.opacity(current ? 0.9 : 0.35), .mint.opacity(current ? 0.65 : 0.2), .green.opacity(current ? 0.35 : 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+                    RoundedRectangle(cornerRadius: 20).strokeBorder(LinearGradient(colors: [.green.opacity(0.95), .mint.opacity(0.85), .green.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5)
                 } else { RoundedRectangle(cornerRadius: 20).strokeBorder(related ? tint(item).opacity(0.35) : Color.primary.opacity(0.09)) }
             }
             .contentShape(RoundedRectangle(cornerRadius: 20))
@@ -362,6 +362,13 @@ private struct NewsImageView: View {
                 Image(nsImage: bitmap).resizable().scaledToFill()
                     .frame(width: proxy.size.width, height: proxy.size.height).clipped()
                     .accessibilityLabel("Article image · " + (image?.credit ?? ""))
+            } else {
+                ZStack {
+                    Circle().fill(.white.opacity(0.035)).frame(width: 210, height: 210).offset(x: 100, y: -70)
+                    Circle().strokeBorder(.white.opacity(0.06), lineWidth: 1).frame(width: 160, height: 160).offset(x: -110, y: 80)
+                    Image(systemName: "newspaper").font(.system(size: 42, weight: .light))
+                        .foregroundStyle(.white.opacity(0.35))
+                }.frame(width: proxy.size.width, height: proxy.size.height).clipped().accessibilityHidden(true)
             }
         }.task(id: (image?.sha256 ?? "") + (beacon?.feed ?? "")) {
             bitmap = nil
@@ -386,6 +393,7 @@ private struct NewsStoryView: View {
                     Button(action: back) { Label("All news", systemImage: "chevron.left") }.wardGlassButton().wardPointer()
                     Text(item.headline ?? "Security news").font(.system(size: 32, weight: .bold))
                         .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                        .frame(maxWidth: canCheck ? .infinity : 768, alignment: .leading)
                     if geometry.size.width > 1040 && canCheck {
                         HStack(alignment: .top, spacing: 32) {
                             storyContent(wide: true).frame(maxWidth: .infinity, alignment: .leading)
@@ -393,7 +401,7 @@ private struct NewsStoryView: View {
                         }
                     } else {
                         if canCheck { checkColumn }
-                        storyContent(wide: false)
+                        storyContent(wide: false).frame(maxWidth: canCheck ? .infinity : 768, alignment: .leading)
                     }
                 }.frame(maxWidth: 1120, alignment: .leading).padding(28).frame(maxWidth: .infinity)
             }
@@ -505,10 +513,14 @@ private struct NewsCheckPanel: View {
             HStack(spacing: 8) {
                 Label("CHECK AVAILABLE IN WARD", systemImage: "checkmark.shield.fill")
                     .font(.caption.weight(.bold)).tracking(0.4).foregroundStyle(.indigo)
-                Spacer(minLength: 0)
-                Button { showingCommands = true } label: { Image(systemName: "terminal").frame(width: 24, height: 24) }
-                    .wardGlassButton().wardPointer().help("Check commands").accessibilityLabel("Show check commands")
             }
+            Button { showingCommands = true } label: {
+                HStack(spacing: 8) {
+                    Label("Check commands", systemImage: "terminal")
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }.frame(maxWidth: .infinity).padding(.vertical, 3)
+            }.wardGlassButton().wardPointer().help("Check commands").accessibilityLabel("Show check commands")
             Text("Check this issue on your Mac").font(.title3.weight(.semibold))
             Text(checking ? "Checking this issue on your Mac…" : "See whether this issue applies here. Read-only; nothing is changed.")
                 .font(.callout).foregroundStyle(.secondary).lineLimit(2).frame(height: 36, alignment: .topLeading)

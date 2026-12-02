@@ -202,3 +202,8 @@ when they are repeated in the publisher byline.
 Earlier receipts are labelled separately from current checks. The check panel’s
 terminal icon opens a bounded command/explanation sheet with per-command copy;
 command details are no longer permanently appended below the panel.
+
+Missing or unavailable news images use a neutral newspaper illustration. Historical
+completion labels remain green with the same visible gradient outline, while their
+wording still distinguishes earlier results. Check commands uses a labelled button;
+articles without an automatic check keep a readable 768-point text column.
