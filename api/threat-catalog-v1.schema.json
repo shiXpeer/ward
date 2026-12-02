@@ -147,6 +147,36 @@
                 }
               }
             }
+          },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "sha256",
+              "credit",
+              "source_url"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^news-[a-f0-9]{64}\\.jpg$"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "credit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "source_url": {
+                "type": "string",
+                "pattern": "^https://",
+                "maxLength": 2048
+              }
+            }
           }
         }
       }

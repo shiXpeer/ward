@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -26,7 +27,15 @@ type NewsCommand struct {
 	Label   string `json:"label"`
 	Command string `json:"command"`
 }
+type NewsImage struct {
+	Name      string `json:"name"`
+	SHA256    string `json:"sha256"`
+	Credit    string `json:"credit"`
+	SourceURL string `json:"source_url"`
+}
 type ThreatItem struct {
+	Image *NewsImage `json:"image,omitempty"`
+
 	Headline     string        `json:"headline,omitempty"`
 	Dek          string        `json:"dek,omitempty"`
 	Kind         string        `json:"kind,omitempty"`
@@ -45,6 +54,8 @@ type ThreatItem struct {
 	KnownExploited bool     `json:"known_exploited,omitempty"`
 	References     []string `json:"references,omitempty"`
 }
+
+var NewsImageName = regexp.MustCompile(`^news-[a-f0-9]{64}\.jpg$`)
 
 func (c *ThreatCatalog) Validate() error {
 	if c == nil {
@@ -89,6 +100,12 @@ func (c *ThreatCatalog) Validate() error {
 		for _, check := range item.ManualChecks {
 			if !safeThreatText(check.Label, 128) || !safeThreatText(check.Command, 512) {
 				return fmt.Errorf("invalid manual command")
+			}
+		}
+		if image := item.Image; image != nil {
+			u, e := url.Parse(image.SourceURL)
+			if !NewsImageName.MatchString(image.Name) || image.Name != "news-"+image.SHA256+".jpg" || !safeThreatText(image.Credit, 128) || e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || len(image.SourceURL) > 2048 {
+				return fmt.Errorf("invalid news image")
 			}
 		}
 		seen[key] = true

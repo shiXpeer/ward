@@ -254,5 +254,20 @@
         }
       ]
     }
+  ],
+  "image_hosts": [
+    "www.bleepingcomputer.com",
+    "www.bleepstatic.com",
+    "www.microsoft.com",
+    "cdn-dynmedia-1.microsoft.com",
+    "docs.docker.com",
+    "www.docker.com",
+    "blog.jetbrains.com",
+    "resources.jetbrains.com",
+    "opensec.in",
+    "openai.com",
+    "images.ctfassets.net",
+    "github.com",
+    "opengraph.githubassets.com"
   ]
 }

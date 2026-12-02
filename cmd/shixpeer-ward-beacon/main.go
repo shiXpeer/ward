@@ -163,7 +163,7 @@ func run(args []string) error {
 		if e != nil {
 			return e
 		}
-		stories, warnings, e := news.Load(ctx, *newsFile, time.Now())
+		stories, warnings, e := news.Load(ctx, *newsFile, time.Now(), *out)
 		if e != nil {
 			return e
 		}

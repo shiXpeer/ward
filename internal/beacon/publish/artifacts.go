@@ -45,7 +45,7 @@ func Artifacts(dir string) http.Handler {
 	})
 	mux.HandleFunc("GET /v1/{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
-		if name != "manifest.json" && !snapshot.ArtifactName.MatchString(name) {
+		if name != "manifest.json" && !snapshot.ArtifactName.MatchString(name) && !snapshot.NewsImageName.MatchString(name) {
 			http.NotFound(w, r)
 			return
 		}
@@ -75,7 +75,9 @@ func Artifacts(dir string) http.Handler {
 		} else {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
-		if strings.HasSuffix(name, ".wdb") {
+		if snapshot.NewsImageName.MatchString(name) {
+			w.Header().Set("Content-Type", "image/jpeg")
+		} else if strings.HasSuffix(name, ".wdb") {
 			w.Header().Set("Content-Type", "application/octet-stream")
 		} else {
 			w.Header().Set("Content-Type", "application/json")

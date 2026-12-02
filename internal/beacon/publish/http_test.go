@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -17,6 +18,26 @@ func TestOnlyPublicArtifacts(t *testing.T) {
 		h.ServeHTTP(r, httptest.NewRequest(http.MethodGet, path, nil))
 		if r.Code != 404 {
 			t.Fatal(path, r.Code)
+		}
+	}
+}
+
+func TestNewsAssetsOnlyServeContentAddressedJPEG(t *testing.T) {
+	dir := t.TempDir()
+	name := "news-" + strings.Repeat("a", 64) + ".jpg"
+	os.WriteFile(filepath.Join(dir, name), []byte("fixture-jpeg"), 0644)
+	os.WriteFile(filepath.Join(dir, ".news-image-index.json"), []byte("PRIVATE"), 0600)
+	handler := Artifacts(dir)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest("GET", "/v1/"+name, nil))
+	if recorder.Code != 200 || recorder.Header().Get("Content-Type") != "image/jpeg" || !strings.Contains(recorder.Header().Get("Cache-Control"), "immutable") {
+		t.Fatal(recorder.Code, recorder.Header())
+	}
+	for _, path := range []string{"/v1/.news-image-index.json", "/v1/news-cover.svg", "/v1/news-nohash.jpg"} {
+		recorder = httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest("GET", path, nil))
+		if recorder.Code != 404 {
+			t.Fatal("private/unvalidated asset exposed", path)
 		}
 	}
 }

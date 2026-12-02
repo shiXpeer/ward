@@ -25,9 +25,10 @@ import (
 )
 
 type Config struct {
-	Version int                   `json:"version"`
-	Stories []snapshot.ThreatItem `json:"stories"`
-	Feeds   []Feed                `json:"feeds,omitempty"`
+	Version    int                   `json:"version"`
+	Stories    []snapshot.ThreatItem `json:"stories"`
+	ImageHosts []string              `json:"image_hosts,omitempty"`
+	Feeds      []Feed                `json:"feeds,omitempty"`
 }
 type Feed struct {
 	ID        string   `json:"id"`
@@ -45,7 +46,7 @@ type Topic struct {
 
 // Load returns a reviewed core plus current RSS/Atom headlines. Failed sources
 // are reported separately; they cannot cancel a valid core or become empty success.
-func Load(ctx context.Context, file string, now time.Time) (*snapshot.ThreatCatalog, []string, error) {
+func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) (*snapshot.ThreatCatalog, []string, error) {
 	if file == "" {
 		return nil, nil, nil
 	}
@@ -139,6 +140,12 @@ func Load(ctx context.Context, file string, now time.Time) (*snapshot.ThreatCata
 	sort.SliceStable(out.Items, func(i, j int) bool { return out.Items[i].Published > out.Items[j].Published })
 	if len(out.Items) > 100 {
 		out.Items = out.Items[:100]
+	}
+	if len(imageDirs) > 0 && imageDirs[0] != "" {
+		if len(c.ImageHosts) > 24 {
+			return nil, nil, errors.New("too many news image hosts")
+		}
+		enrichImages(ctx, imageDirs[0], out, c.ImageHosts)
 	}
 	return out, warnings, out.Validate()
 }
