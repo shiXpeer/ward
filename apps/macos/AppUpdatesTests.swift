@@ -28,6 +28,14 @@ import zlib
         let failedNewsRecord = AppUpdateRecord(text: "Check failed", newer: false, canInstall: false, reported: "", installed: "1.0")
         precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: failedNewsRecord, fresh: true) == .unknown)
         print("PASS: news version status compares live versions and never labels stale or failed checks current")
+        let installableNewsRecord = AppUpdateRecord(text: "", newer: true, canInstall: true, reported: "2.0", installed: "1.0")
+        precondition(NewsSoftwareVersionPolicy.canUpdate(installed: "1.0", record: installableNewsRecord, fresh: true, isLocal: true, isWard: false))
+        precondition(!NewsSoftwareVersionPolicy.canUpdate(installed: "2.0", record: installableNewsRecord, fresh: true, isLocal: true, isWard: false))
+        precondition(!NewsSoftwareVersionPolicy.canUpdate(installed: "1.0", record: installableNewsRecord, fresh: false, isLocal: true, isWard: false))
+        precondition(!NewsSoftwareVersionPolicy.canUpdate(installed: "1.0", record: installableNewsRecord, fresh: true, isLocal: false, isWard: false))
+        precondition(!NewsSoftwareVersionPolicy.canUpdate(installed: "1.0", record: newsRecord, fresh: true, isLocal: true, isWard: false))
+        precondition(!NewsSoftwareVersionPolicy.canUpdate(installed: "1.0", record: installableNewsRecord, fresh: true, isLocal: true, isWard: true))
+        print("PASS: news Update eligibility rejects stale, unsupported, current, remote and self-update requests")
         func threatFinding(_ id: String, source: String, aliases: [String] = [], status: String = "affected") -> Report.Finding {
             Report.Finding(component: "fixture", installed_version: "1.0", severity: "HIGH", status: status,
                 id: id, reason: "version evidence", recommendation: nil, origin: "fixture", fixed_versions: nil,

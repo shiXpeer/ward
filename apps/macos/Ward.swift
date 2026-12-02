@@ -1302,6 +1302,8 @@ private struct WardPreferences: Codable {
         }
     }
 
+    var newsUpdateInProgress: Bool { installingApplication }
+
     func checkNewsSoftwareVersions() async {
         await checkApplicationVersions(showProgress: false)
     }
@@ -1322,7 +1324,8 @@ private struct WardPreferences: Codable {
                 let record = local ? appUpdateChecks[app.identifier] : nil
                 let status = NewsSoftwareVersionPolicy.status(installed: installed, record: record, fresh: fresh)
                 rows.append(NewsSoftwareVersion(id: key, name: app.name, device: label, installed: installed,
-                    latest: record?.reported ?? "", applicationID: local ? app.identifier : nil, symbol: "app.fill", status: status))
+                    latest: record?.reported ?? "", applicationID: local ? app.identifier : nil, symbol: "app.fill", status: status,
+                    canUpdate: NewsSoftwareVersionPolicy.canUpdate(installed: installed, record: record, fresh: fresh, isLocal: local, isWard: app.identifier == Bundle.main.bundleIdentifier)))
             }
             for package in device.report.inventory.packages where selectors.contains(where: { $0.kind == "package" && $0.value == package.name }) {
                 let key = device.id + ":package:" + package.key
@@ -5025,6 +5028,9 @@ private struct AppUpdateRecord: Codable, Equatable, Sendable {
 }
 
 private enum NewsSoftwareVersionPolicy {
+    static func canUpdate(installed: String, record: AppUpdateRecord?, fresh: Bool, isLocal: Bool, isWard: Bool) -> Bool {
+        isLocal && !isWard && record?.canInstall == true && status(installed: installed, record: record, fresh: fresh) == .update
+    }
     static func status(installed: String, record: AppUpdateRecord?, fresh: Bool) -> NewsSoftwareVersion.Status {
         guard let record, !record.reported.isEmpty, let order = versionOrder(installed, record.reported) else { return .unknown }
         guard fresh else { return .stale }
@@ -6765,8 +6771,23 @@ private struct LastFixRun: Codable {
     }
 }
 
+struct NewsApplicationUpdateSheet: View {
+    @ObservedObject var model: WardModel
+    let bundleID: String
+    var body: some View {
+        if let device = model.devices.first(where: { $0.id == "local" }) {
+            ReportView(updateOnlyBundleID: bundleID, device: device, page: .applications, subtitle: "")
+                .environmentObject(model)
+        }
+    }
+}
+
 struct ReportView: View {
     @EnvironmentObject private var model: WardModel
+    @Environment(\.dismiss) private var dismiss
+    var updateOnlyBundleID: String? = nil
+    @State private var externalUpdateRequest: AppInstallRequest?
+    @State private var externalUpdateLoaded = false
 
     @State private var lastFix = LastFixRun.load()
     @State private var batchVersions: [String] = []
@@ -6855,6 +6876,32 @@ struct ReportView: View {
         ["CRITICAL", "HIGH", "MEDIUM", "LOW", "NEGLIGIBLE"].firstIndex(of: severity.uppercased()) ?? 5
     }
     var body: some View {
+        if let identifier = updateOnlyBundleID {
+            Group {
+                if let request = externalUpdateRequest {
+                    applicationUpdateSheet([request], batch: false)
+                } else {
+                    VStack(spacing: 16) {
+                        if externalUpdateLoaded {
+                            Text("This update is no longer available through Ward.").font(.headline)
+                            Button("Done") { dismiss() }.wardGlassButton()
+                        } else { ProgressView("Preparing update…") }
+                    }.padding(24).frame(width: 600, height: 208)
+                }
+            }.task {
+                guard !externalUpdateLoaded else { return }
+                externalUpdateRequest = availableInstallRequests.first { $0.bundleID == identifier }
+                externalUpdateLoaded = true
+            }
+        } else { reportBody }
+    }
+
+    private func closeApplicationUpdate() {
+        if updateOnlyBundleID != nil { dismiss() }
+        else { appUpdateBatch = nil; appInstall = nil }
+    }
+
+    private var reportBody: some View {
         VStack(alignment: .leading, spacing: 20) {
             if page == .applications && device.id == "local" {
                 DeviceSectionBanner(page: page, subtitle: subtitle, status: updateNote,
@@ -7679,7 +7726,7 @@ struct ReportView: View {
             HStack {
                 if updateAllFinished {
                     Spacer()
-                    Button("Done") { appUpdateBatch = nil; appInstall = nil }
+                    Button("Done", action: closeApplicationUpdate)
                         .wardGlassButton(prominent: true).tint(.green).keyboardShortcut(.defaultAction)
                 } else if installing {
                     Text("\(updateAllResults.count) / \(requests.count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
@@ -7689,7 +7736,7 @@ struct ReportView: View {
                             .wardGlassButton().disabled(stopUpdateAll)
                     }
                 } else {
-                    Button("Close") { appUpdateBatch = nil; appInstall = nil }.wardGlassButton()
+                    Button("Close", action: closeApplicationUpdate).wardGlassButton()
                     Spacer()
                     if !canUpdate { Text("Update in the app itself.").font(.callout).foregroundStyle(.orange) }
                     Button(batch ? (running ? "Quit, Update All & Reopen" : "Update all") : updateButtonTitle(requests.first?.bundleID ?? "")) {

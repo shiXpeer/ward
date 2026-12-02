@@ -389,11 +389,14 @@ struct NewsSoftwareVersion: Identifiable {
     let applicationID: String?
     let symbol: String
     let status: Status
+    var canUpdate = false
 }
 
 private struct NewsSoftwareVersionsView: View {
     @ObservedObject var model: WardModel
     let item: ThreatArticle
+    private struct UpdateTarget: Identifiable { let id: String }
+    @State private var updateTarget: UpdateTarget?
     var body: some View {
         let rows = model.newsSoftwareVersions(for: item)
         if !rows.isEmpty {
@@ -421,9 +424,15 @@ private struct NewsSoftwareVersionsView: View {
                         Spacer(minLength: 8)
                         Label(title(row.status), systemImage: symbol(row.status))
                             .font(.caption.weight(.semibold)).foregroundStyle(tint(row.status))
+                        if row.canUpdate, let identifier = row.applicationID {
+                            Button("Update") { updateTarget = UpdateTarget(id: identifier) }
+                                .wardGlassButton(prominent: true)
+                                .disabled(model.checkingAppVersions || model.busy || model.newsUpdateInProgress)
+                        }
                     }
                 }
             }.padding(14).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+                .sheet(item: $updateTarget) { target in NewsApplicationUpdateSheet(model: model, bundleID: target.id) }
         }
     }
     private func title(_ status: NewsSoftwareVersion.Status) -> String {

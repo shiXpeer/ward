@@ -220,3 +220,12 @@ article’s Check versions action reuses the normal backend check without leavin
 the article. Remote devices and packages use report inventory only and explicitly
 leave the latest version unknown; local Mac update results are never reused for
 another device. Version currency is separate from vulnerability applicability.
+
+A supported, fresh local application update in an article exposes Update directly
+on its version row. This opens ReportView in update-only presentation mode and
+reuses the exact applicationUpdateSheet, request policy, verified installer,
+progress, quit/reopen handling and reconciliation used in Applications. It does
+not navigate to the Applications section. Unsupported channels, stale results,
+remote-device inventory and already-current versions do not offer installation.
+The request is captured on opening so reconciliation cannot replace the progress
+sheet mid-install; Close/Done dismiss back to the same news article.
