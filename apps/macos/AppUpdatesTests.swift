@@ -19,6 +19,13 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        let newsArguments = NewsRefreshArguments.make(state: URL(fileURLWithPath: "/tmp/news-fixture"),
+            manifest: URL(string: "https://example.test/v1/manifest.json")!, trustedKey: "/tmp/feed.pub", caFile: "/tmp/ca.crt")
+        precondition(newsArguments.prefix(2) == ["threats", "-refresh-news"])
+        precondition(newsArguments[newsArguments.firstIndex(of: "-feed-url")! + 1] == "https://example.test/v1/manifest.json")
+        precondition(newsArguments[newsArguments.firstIndex(of: "-ca-file")! + 1] == "/tmp/ca.crt")
+        precondition(!newsArguments.contains("update") && !newsArguments.contains("scan"))
+        print("PASS: news refresh passes the feed URL, trust and private CA without a database-update command")
         let newsRecord = AppUpdateRecord(text: "", newer: true, canInstall: false, reported: "2.0", installed: "1.0")
         precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: newsRecord, fresh: true) == .update)
         precondition(NewsSoftwareVersionPolicy.status(installed: "2.0", record: newsRecord, fresh: true) == .current)

@@ -198,15 +198,16 @@ struct ThreatsPage: View {
                     Spacer()
                     Button {
                         Task {
-                            await model.localScan(update: true, updateOnly: true, followUp: false)
                             await model.refreshThreats()
                         }
                     } label: {
                         VStack(spacing: 6) {
                             Image(systemName: "arrow.clockwise").font(.system(size: 28, weight: .medium))
+                                .rotationEffect(.degrees(model.loadingThreats ? 360 : 0))
+                                .animation(model.loadingThreats && !reduceMotion ? .linear(duration: 1).repeatForever(autoreverses: false) : .default, value: model.loadingThreats)
                                 .frame(width: 64, height: 64).background(.indigo.opacity(0.18), in: RoundedRectangle(cornerRadius: 18))
-                            Text("Refresh").font(.caption.weight(.semibold))
-                        }
+                            Text(model.loadingThreats ? "Refreshing…" : "Refresh").font(.caption.weight(.semibold))
+                        }.frame(width: 90)
                     }.buttonStyle(.plain).disabled(model.loadingThreats || model.busy || model.checkingAppVersions)
                 }.padding(24).frame(maxWidth: .infinity, alignment: .leading).wardBanner(tint: .indigo)
                 HStack(spacing: 10) {

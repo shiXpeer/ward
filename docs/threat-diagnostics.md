@@ -229,3 +229,13 @@ not navigate to the Applications section. Unsupported channels, stale results,
 remote-device inventory and already-current versions do not offer installation.
 The request is captured on opening so reconciliation cannot replace the progress
 sheet mid-install; Close/Done dismiss back to the same news article.
+
+News Refresh calls `threats -refresh-news`, not the database update command. The
+agent fetches only the signed manifest and keeps a separate metadata replay cache
+under `database/news/`; installed `database/current.json` and objects are untouched.
+Both the installed revision and prior news revision constrain accepted metadata,
+and later database updates cannot roll back behind authenticated news. News errors
+never silently trigger an object download. Available automatic diagnostics still
+come from the installed verified database, so a newer remote recipe is not offered
+before its rules are installed. Loading remains in the news button, not the global
+database progress screen. Plain `threats` retains its offline behavior.

@@ -138,6 +138,10 @@ func (c *Client) update(ctx context.Context, poll, checkOnly bool) (Result, erro
 	if e != nil && !errors.Is(e, os.ErrNotExist) {
 		return result, e
 	}
+	newsPointer, newsFloor, newsErr := current(filepath.Join(c.Dir, "news"), c.TrustedKey, false, c.now())
+	if newsErr != nil && !errors.Is(newsErr, os.ErrNotExist) {
+		return result, newsErr
+	}
 	etag := ""
 	if poll && previous.ExpiresAt.After(c.now()) && !previous.CreatedAt.After(c.now().Add(5*time.Minute)) {
 		etag = snapshot.ManifestETag(old.Envelope)
@@ -157,6 +161,9 @@ func (c *Client) update(ctx context.Context, poll, checkOnly bool) (Result, erro
 		if _, err := snapshot.Verify(old.Envelope, c.TrustedKey, c.now()); err != nil {
 			return result, err
 		}
+		if previous.Revision < newsFloor.Revision {
+			return result, errors.New("database response predates verified news")
+		}
 		return resultFor(previous), nil
 	}
 	raw, e := io.ReadAll(io.LimitReader(resp.Body, snapshot.MaxManifest+1))
@@ -169,6 +176,9 @@ func (c *Client) update(ctx context.Context, poll, checkOnly bool) (Result, erro
 		return result, e
 	}
 
+	if m.Revision < newsFloor.Revision || (m.Revision == newsFloor.Revision && newsFloor.Revision > 0 && snapshot.PayloadDigest(newsPointer.Envelope) != snapshot.PayloadDigest(raw)) {
+		return result, errors.New("snapshot predates or conflicts with verified news")
+	}
 	if m.Revision < previous.Revision || (m.Revision == previous.Revision && snapshot.PayloadDigest(old.Envelope) != snapshot.PayloadDigest(raw)) {
 		return result, errors.New("rollback or conflicting snapshot revision rejected")
 	}

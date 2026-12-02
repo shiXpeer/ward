@@ -22,6 +22,15 @@ struct FindingStaysOpen: LocalizedError {
     var errorDescription: String? { message }
 }
 
+enum NewsRefreshArguments {
+    static func make(state: URL, manifest: URL, trustedKey: String, caFile: String?) -> [String] {
+        var arguments = ["threats", "-refresh-news", "-config", state.appendingPathComponent("agent.json").path,
+            "-state", state.path, "-feed-url", manifest.absoluteString, "-trusted-key", trustedKey]
+        if let caFile, !caFile.isEmpty { arguments += ["-ca-file", caFile] }
+        return arguments
+    }
+}
+
 struct Beacon: Codable, Identifiable {
     var id = UUID()
     var name: String
@@ -839,8 +848,10 @@ private struct WardPreferences: Codable {
             }
             let feedID = beacon.id
             let state = root.appendingPathComponent(feedID.uuidString)
-            let arguments = ["threats", "-config", state.appendingPathComponent("agent.json").path,
-                             "-state", state.path, "-trusted-key", try trustFile(beacon.feedKey, named: "feed.pub")]
+            let arguments = NewsRefreshArguments.make(state: state,
+                manifest: try Wire.origin(beacon.feed).appendingPathComponent("v1/manifest.json"),
+                trustedKey: try trustFile(beacon.feedKey, named: "feed.pub"),
+                caFile: beacon.caFile.isEmpty ? nil : try trustFile(beacon.caFile, named: "ca.crt"))
             let publication = try await Task.detached {
                 let process = Process(), pipe = Pipe()
                 process.executableURL = agent; process.arguments = arguments
@@ -859,7 +870,7 @@ private struct WardPreferences: Codable {
                     data.append(chunk)
                 }
                 process.waitUntilExit()
-                guard process.terminationStatus == 0 else { throw WardError("Could not verify the installed advisory feed. Update the signed database and try again.") }
+                guard process.terminationStatus == 0 else { throw WardError("Could not refresh the signed news feed. Try again shortly.") }
                 let result = try JSONDecoder().decode(ThreatPublication.self, from: data)
                 guard result.expiry.map({ $0 > Date() }) == true,
                       result.catalog.map({ $0.version == 1 && $0.scope == "critical-and-known-exploited" && $0.items.count <= 200 }) ?? true else {

@@ -81,6 +81,7 @@ func run(args []string) error {
 	keyfile := fs.String("trusted-key", "", "trusted feed.pub, provisioned out of band")
 	cafile := fs.String("ca-file", "", "private Beacon CA certificate; omit for public/GitHub HTTPS")
 	allow := fs.String("allow-hosts", "", "additional HTTPS redirect/artifact hostnames, comma-separated")
+	refreshNews := fs.Bool("refresh-news", false, "threats: fetch signed news metadata only, without installing database objects")
 	progressJSON := fs.Bool("progress-json", false, "emit scan or update progress as JSON lines on stderr")
 	formula := fs.String("verify-formula", "", "scan only one installed Homebrew formula and emit JSON")
 	verifyIDs := fs.String("verify-advisories", "", "comma-separated advisory IDs for formula verification")
@@ -188,18 +189,42 @@ func run(args []string) error {
 	}
 
 	if cmd == "threats" {
-		db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
-		if err != nil {
-			return err
+		var manifest snapshot.Manifest
+		if *refreshNews {
+			if *raw == "" {
+				return errors.New("news source is not configured")
+			}
+			hosts := strings.FieldsFunc(*allow, func(r rune) bool { return r == ',' })
+			httpc, err := netpolicy.Client(*cafile, hosts)
+			if err != nil {
+				return err
+			}
+			client := database.Client{URL: *raw, HTTP: httpc, TrustedKey: pub, AllowedHosts: hosts, Dir: filepath.Join(*dir, "database")}
+			manifest, err = client.NewsManifest(ctx)
+			if err != nil {
+				return err
+			}
+			// Only installed diagnostic recipes may be offered for execution.
+			manifest.Diagnostics = nil
+			if db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub); err == nil {
+				manifest.Diagnostics = db.Manifest.Diagnostics
+				db.Close()
+			}
+		} else {
+			db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+			if err != nil {
+				return err
+			}
+			defer db.Close()
+			manifest = db.Manifest
 		}
-		defer db.Close()
 		return json.NewEncoder(os.Stdout).Encode(struct {
 			Revision    int64                   `json:"revision"`
 			Created     time.Time               `json:"created_at"`
 			Expires     time.Time               `json:"expires_at"`
 			Catalog     *snapshot.ThreatCatalog `json:"catalog"`
 			Diagnostics *diagnosticmodel.Policy `json:"diagnostics,omitempty"`
-		}{db.Manifest.Revision, db.Manifest.CreatedAt, db.Manifest.ExpiresAt, db.Manifest.Threats, db.Manifest.Diagnostics})
+		}{manifest.Revision, manifest.CreatedAt, manifest.ExpiresAt, manifest.Threats, manifest.Diagnostics})
 	}
 	if cmd == "scan" {
 		if *formula != "" {
