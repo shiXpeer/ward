@@ -18,11 +18,12 @@ import (
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/filelock"
 	"shixpeer.com/ward/internal/snapshot"
+	"shixpeer.com/ward/pkg/diagnostics"
 	"strings"
 	"time"
 )
 
-func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time) (snapshot.Manifest, error) {
+func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, policies ...*diagnostics.Policy) (snapshot.Manifest, error) {
 	var m snapshot.Manifest
 	if len(key) != ed25519.PrivateKeySize {
 		return m, errors.New("invalid signing key")
@@ -39,6 +40,12 @@ func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 	}
 	defer unlock()
 	m = snapshot.Manifest{Version: snapshot.Version, Format: compactdb.Format, Revision: now.UnixNano(), CreatedAt: now.UTC(), ExpiresAt: now.Add(ttl).UTC(), BaseURL: base, Profile: s.Profile, Generation: s.Generation, Sources: s.Sources, ProductPolicy: s.ProductPolicy}
+	if len(policies) > 0 {
+		m.Diagnostics = policies[0]
+		if e := m.Diagnostics.Validate(); e != nil {
+			return m, e
+		}
+	}
 	news, err := catalog.NewsFromSummary(ctx, s)
 	if err != nil {
 		return m, err

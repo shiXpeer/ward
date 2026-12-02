@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward diagnostic result v1",
+  "type": "object",
+  "required": [
+    "version",
+    "source",
+    "advisory_id",
+    "publication_revision",
+    "started_at",
+    "finished_at",
+    "status",
+    "summary",
+    "matches",
+    "review",
+    "coverage_gaps",
+    "evidence",
+    "compromise"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+    },
+    "advisory_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+    },
+    "publication_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "failed",
+        "inconclusive",
+        "needs_review",
+        "not_observed",
+        "condition_not_observed",
+        "conditions_observed"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "matches": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "review": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "coverage_gaps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "recipe_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+    },
+    "recipe_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "evidence": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": [
+          "check_id",
+          "kind",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    "compromise": {
+      "const": "not_checked"
+    },
+    "components": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "component",
+          "version",
+          "origin",
+          "status"
+        ],
+        "properties": {
+          "component": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "status": {
+            "enum": [
+              "affected",
+              "review"
+            ]
+          }
+        }
+      }
+    },
+    "omitted_matches": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

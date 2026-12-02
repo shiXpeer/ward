@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"shixpeer.com/ward/internal/agent/database"
+	diagnostic "shixpeer.com/ward/internal/agent/diagnostics"
 	"shixpeer.com/ward/internal/agent/scan"
 	"shixpeer.com/ward/internal/agent/state"
 	"shixpeer.com/ward/pkg/inventory"
@@ -94,6 +95,11 @@ func runScanWithProgress(ctx context.Context, dir, dest string, key ed25519.Publ
 	}
 	if dest == "" {
 		dest = dir
+	}
+	if results, err := diagnostic.Load(filepath.Join(dir, "diagnostics")); err == nil {
+		report.Diagnostics = results
+	} else {
+		report.Coverage = append(report.Coverage, inventory.Note{Code: inventory.Unavailable, Source: "diagnostic-history", Detail: "Saved diagnostic results could not be read"})
 	}
 	emit(scanProgress{Stage: "report", Matches: report.Confirmed, Review: report.Review})
 	if err = scan.Save(dest, report); err != nil {

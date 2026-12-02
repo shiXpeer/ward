@@ -27,6 +27,7 @@ import (
 	"shixpeer.com/ward/internal/paths"
 	"shixpeer.com/ward/internal/productid"
 	"shixpeer.com/ward/internal/updategateway"
+	"shixpeer.com/ward/pkg/diagnostics"
 	"strings"
 	"sync"
 	"syscall"
@@ -79,6 +80,7 @@ func run(args []string) error {
 	ttl := fs.Duration("ttl", 24*time.Hour, "signed snapshot lifetime, maximum 7 days")
 	profile := fs.String("profile", "all", "public publication profile: all or prototype (Ubuntu 24.04, Debian 12, macOS)")
 	base := fs.String("base-url", "", "immutable HTTPS artifact directory URL (for GitHub exports)")
+	recipesFile := fs.String("diagnostic-recipes", "", "reviewed read-only diagnostic recipes JSON")
 	if e := fs.Parse(args[1:]); e != nil {
 		return e
 	}
@@ -155,7 +157,11 @@ func run(args []string) error {
 			return e
 		}
 		started := time.Now()
-		m, e := exporter.Export(ctx, *out, summary, key, *base, *ttl, time.Now())
+		policy, e := diagnostics.LoadPolicy(*recipesFile)
+		if e != nil {
+			return e
+		}
+		m, e := exporter.Export(ctx, *out, summary, key, *base, *ttl, time.Now(), policy)
 		if e == nil {
 			fmt.Printf("exported revision=%d objects=%d profile=%s publication=%s\n", m.Revision, len(m.Objects), m.Profile, time.Since(started).Round(time.Millisecond))
 		}

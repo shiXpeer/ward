@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "recipes": [
+    {
+      "id": "cve-2026-5121-binary-width-darwin",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-5121"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "The vendor advisory and upstream fix establish a 32-bit size_t overflow condition. Inspect all matching Homebrew library binaries; other origins remain unknown.",
+      "checks": [
+        {
+          "id": "required-32-bit-library",
+          "kind": "component_binary_bits",
+          "equals": "32",
+          "path": "lib/libarchive.13.dylib"
+        }
+      ]
+    },
+    {
+      "id": "cve-2026-5121-binary-width-linux",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-5121"
+      ],
+      "platforms": [
+        "linux"
+      ],
+      "summary": "The vendor advisory and upstream fix establish a 32-bit size_t overflow condition. Inspect all matching Homebrew library binaries; other origins remain unknown.",
+      "checks": [
+        {
+          "id": "required-32-bit-library",
+          "kind": "component_binary_bits",
+          "equals": "32",
+          "path": "lib/libarchive.so.13"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+# Manual threat diagnostics v1
+
+Ward's Check button checks This Mac with a fresh local inventory and one authenticated
+installed database publication. The same agent command works on Linux:
+
+```
+shixpeer-ward-agent diagnose -source SOURCE -id ADVISORY_ID
+shixpeer-ward-agent diagnostic-history
+```
+
+Normal saved agent configuration supplies the state directory and signing key. Neither
+command fetches network data or changes software, services or system configuration.
+An expired/unverifiable database fails the check. A pending failed-attempt record is saved
+before collection; cancellation/crash cannot leave the new attempt labelled successful.
+
+## Source identity and scope
+
+The query is limited to the requested source/advisory and its explicitly signed aliases.
+Cross-source association uses CVE identity, not coincidental vendor IDs or product strings.
+Version matching and operating conditions remain separate. Known exploitation elsewhere
+never establishes local compromise. A no-match result with incomplete coverage is inconclusive.
+
+An optional `diagnostics` policy in signed manifest v3 carries recipes v1. Older clients
+ignore it. Supply the reviewed operator file using Beacon's `-diagnostic-recipes FILE`
+option for export/run. The checked-in `configs/threat-diagnostics.json` carries the first reviewed word-size
+recipes; source-specific applicability is not inferred automatically from article prose.
+Adding reviewed recipes to this file requires only publisher deployment, not agent rebuilding
+when the existing operation set suffices. New operation types require compatible agents.
+
+Supported primitives:
+
+- `component_binary_bits`: bounded Mach-O/ELF metadata reads for each matched Homebrew
+  keg. Relative paths stay inside that exact installed version using `os.OpenRoot`.
+  Mixed-width fat binaries and mixed component widths remain unknown, preventing cross-component attribution. Missing/unsupported binaries,
+  uninspected origins, omitted matches and malformed headers prevent an absence verdict.
+  No binary is loaded or executed. This is not a general binary-integrity or compromise check.
+
+- `host_architecture`: exact host architecture comparison. Does not determine every
+  application/container architecture.
+- `listener`: reports a matching local listener. Does not prove service ownership or
+  Internet reachability; a missing listener is unknown without a completeness certificate.
+- `json_boolean`: compare an explicitly named boolean in a regular JSON file below `/etc/`.
+  Uses `os.OpenRoot`, refuses root escape, non-regular files, duplicate JSON keys, unsupported
+  shapes, excessive nesting and more than 64 KiB. No raw file contents or actual setting
+  values enter the saved evidence. Missing/unreadable files are unavailable, never false.
+
+Recipe checks are an AND expression; any unknown/failed probe prevents a conclusive condition
+result. Even a negative condition result is scoped to the performed observations, not a
+clean bill of health. Multiple matching recipes remain review-only instead of guessing
+which interpretation wins. Probe conclusions are only as specific as their reviewed rule;
+all-positive conditions are not proof of exploitation or compromise.
+
+## Limits and history
+
+Policy: version 1, 128 KiB, 128 recipes, 16 advisory IDs and 8 typed checks per recipe.
+No shell, arbitrary arguments, executable text, write operations, escalation or network
+probe is accepted. Collection/analysis is limited to two minutes; the UI worker is killed
+at 150 seconds or oversized output. It runs with the existing user's privileges, not in
+an OS sandbox. Typed filesystem and execution restrictions are the security boundary.
+
+History is local `STATE/diagnostics/history.json`, atomic mode 0600 under a private directory,
+serialized by a file lock, at most 100 results / 2 MiB. It records source/advisory identity,
+publication revision, times, recipe revision, scoped outcome and typed observations.
+Results require a new check after publication changes, a newer report or 24 hours. Normal
+server reports include saved diagnostic results for encrypted relay transport. Ward does
+not send remote-execution requests: manual server diagnostics must run on that server
+using an updated agent. Background automation is a later delivery.
+
+## Verification
+
+Fixture tests use temporary signed databases and configuration roots. They cover affected
+versions, recipe positive/negative/unknown results, duplicate keys, escaped symlinks, size
+limits, interrupted history, persistence permissions and unsafe recipe rejection.
+In Ward: Threats → Check this Mac → Details. Restart Ward and verify the result remains;
+run again for history. Cancelling leaves a failed/interrupted attempt, not success. Server
+views display saved server results and Open server report rather than pretending to check
+servers from the Mac.
+
+## First reviewed production condition
+
+CVE-2026-5121 is a 32-bit `size_t` overflow. The
+[upstream fix/reproducer](https://github.com/libarchive/libarchive/pull/2934) explains
+that the arithmetic does not wrap on 64-bit builds; the
+[vendor advisory](https://access.redhat.com/security/cve/cve-2026-5121) also limits this
+flaw to 32-bit systems. The signed recipes inspect the actual matched library files,
+not the Mac's host architecture. Product paths and CVE identity live only in policy data;
+the scanner implements format/manager primitives. Both the macOS and Linux Homebrew
+library layouts are represented. Other installation origins remain unknown.
+
+A negative result applies only to these inspected installed libraries. It does not
+exclude private/bundled copies, other vulnerabilities, or prior compromise.

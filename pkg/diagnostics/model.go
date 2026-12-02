@@ -1,0 +1,187 @@
+// Package diagnostics defines the v1 signed read-only diagnostic contract.
+package diagnostics
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+)
+
+const Version = 1
+
+var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:+@~-]{0,255}$`)
+
+type Policy struct {
+	Version int      `json:"version"`
+	Recipes []Recipe `json:"recipes"`
+}
+type Recipe struct {
+	ID          string   `json:"id"`
+	Revision    int      `json:"revision"`
+	Source      string   `json:"source"`
+	AdvisoryIDs []string `json:"advisory_ids"`
+	Platforms   []string `json:"platforms"`
+	Summary     string   `json:"summary"`
+	Checks      []Check  `json:"checks"`
+}
+type Check struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+	// Values are arguments to typed observers, never shell commands or expressions.
+	Equals   string   `json:"equals,omitempty"`
+	Path     string   `json:"path,omitempty"`
+	Keys     []string `json:"keys,omitempty"`
+	Port     int      `json:"port,omitempty"`
+	Protocol string   `json:"protocol,omitempty"`
+}
+
+func (p *Policy) Validate() error {
+	if p == nil {
+		return nil
+	}
+	raw, e := json.Marshal(p)
+	if e != nil || len(raw) > 128<<10 || p.Version != Version || len(p.Recipes) > 128 {
+		return errors.New("unsupported diagnostic policy or limits")
+	}
+	seen := map[string]bool{}
+	for _, r := range p.Recipes {
+		if !identifier.MatchString(r.ID) || seen[r.ID] || r.Revision < 1 || !identifier.MatchString(r.Source) || len(r.AdvisoryIDs) == 0 || len(r.AdvisoryIDs) > 16 || len(r.Platforms) == 0 || len(r.Platforms) > 2 || len(r.Checks) == 0 || len(r.Checks) > 8 || r.Summary == "" || len(r.Summary) > 512 {
+			return errors.New("invalid diagnostic recipe")
+		}
+		seen[r.ID] = true
+		for _, id := range r.AdvisoryIDs {
+			if !identifier.MatchString(id) {
+				return errors.New("invalid diagnostic advisory ID")
+			}
+		}
+		for _, platform := range r.Platforms {
+			if platform != "linux" && platform != "darwin" {
+				return errors.New("unsupported diagnostic platform")
+			}
+		}
+		checks := map[string]bool{}
+		for _, c := range r.Checks {
+			if !identifier.MatchString(c.ID) || checks[c.ID] {
+				return errors.New("invalid diagnostic check ID")
+			}
+			checks[c.ID] = true
+			switch c.Kind {
+			case "host_architecture":
+				if !identifier.MatchString(c.Equals) || c.Path != "" || len(c.Keys) != 0 || c.Port != 0 || c.Protocol != "" {
+					return errors.New("invalid architecture check")
+				}
+			case "listener":
+				if c.Port < 1 || c.Port > 65535 || (c.Protocol != "tcp" && c.Protocol != "udp") || c.Equals != "" || c.Path != "" || len(c.Keys) != 0 {
+					return errors.New("invalid listener check")
+				}
+			case "component_binary_bits":
+				if (c.Equals != "32" && c.Equals != "64") || c.Path == "" || path.IsAbs(c.Path) || path.Clean(c.Path) != c.Path || strings.HasPrefix(c.Path, "../") || c.Path == ".." || len(c.Path) > 256 || strings.ContainsAny(c.Path, "\x00\r\n") || len(c.Keys) != 0 || c.Port != 0 || c.Protocol != "" {
+					return errors.New("invalid component binary check")
+				}
+			case "json_boolean":
+				if !strings.HasPrefix(c.Path, "/etc/") || path.Clean(c.Path) != c.Path || strings.ContainsAny(c.Path, "\x00\r\n") || !strings.HasSuffix(c.Path, ".json") || len(c.Path) > 256 || len(c.Keys) == 0 || len(c.Keys) > 8 || (c.Equals != "true" && c.Equals != "false") || c.Port != 0 || c.Protocol != "" {
+					return errors.New("invalid bounded JSON configuration check")
+				}
+				for _, k := range c.Keys {
+					if !identifier.MatchString(k) {
+						return errors.New("invalid JSON key")
+					}
+				}
+			default:
+				return errors.New("unsupported diagnostic operation")
+			}
+		}
+	}
+	return nil
+}
+func LoadPolicy(file string) (*Policy, error) {
+	if file == "" {
+		return nil, nil
+	}
+	f, e := os.Open(file)
+	if e != nil {
+		return nil, e
+	}
+	defer f.Close()
+	raw, e := io.ReadAll(io.LimitReader(f, (128<<10)+1))
+	if e != nil || len(raw) > 128<<10 {
+		return nil, errors.New("diagnostic policy exceeds limit")
+	}
+	d := json.NewDecoder(strings.NewReader(string(raw)))
+	d.DisallowUnknownFields()
+	var p Policy
+	if e = d.Decode(&p); e != nil {
+		return nil, e
+	}
+	if e = d.Decode(new(any)); e != io.EOF {
+		return nil, errors.New("trailing diagnostic policy data")
+	}
+	return &p, p.Validate()
+}
+
+type Evidence struct {
+	CheckID string `json:"check_id"`
+	Kind    string `json:"kind"`
+	Status  string `json:"status"`
+	Detail  string `json:"detail"`
+}
+type MatchedComponent struct {
+	Component string `json:"component"`
+	Version   string `json:"version"`
+	Origin    string `json:"origin"`
+	Status    string `json:"status"`
+}
+type Result struct {
+	Components          []MatchedComponent `json:"components,omitempty"`
+	OmittedMatches      int                `json:"omitted_matches,omitempty"`
+	Version             int                `json:"version"`
+	Source              string             `json:"source"`
+	AdvisoryID          string             `json:"advisory_id"`
+	PublicationRevision int64              `json:"publication_revision"`
+	StartedAt           time.Time          `json:"started_at"`
+	FinishedAt          time.Time          `json:"finished_at"`
+	Status              string             `json:"status"`
+	Summary             string             `json:"summary"`
+	Matches             int                `json:"matches"`
+	Review              int                `json:"review"`
+	CoverageGaps        int                `json:"coverage_gaps"`
+	RecipeID            string             `json:"recipe_id,omitempty"`
+	RecipeRevision      int                `json:"recipe_revision,omitempty"`
+	Evidence            []Evidence         `json:"evidence"`
+	Compromise          string             `json:"compromise"`
+}
+
+var cveIdentity = regexp.MustCompile(`^CVE-[0-9]{4}-[0-9]{4,}$`)
+
+func ValidCVE(id string) bool { return cveIdentity.MatchString(id) }
+
+func ValidIdentity(source, id string) bool {
+	return identifier.MatchString(source) && identifier.MatchString(id)
+}
+
+func (r Result) Validate() error {
+	if len(r.Components) > 32 || r.OmittedMatches < 0 || r.Version != 1 || !ValidIdentity(r.Source, r.AdvisoryID) || r.StartedAt.IsZero() || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.IsZero() || len(r.Evidence) > 10 || len(r.Summary) > 512 || r.Matches < 0 || r.Review < 0 || r.CoverageGaps < 0 || r.Compromise != "not_checked" {
+		return errors.New("invalid diagnostic result")
+	}
+	switch r.Status {
+	case "failed", "inconclusive", "needs_review", "not_observed", "condition_not_observed", "conditions_observed":
+	default:
+		return errors.New("unknown diagnostic outcome")
+	}
+	for _, c := range r.Components {
+		if len(c.Component) > 256 || len(c.Version) > 128 || len(c.Origin) > 512 || (c.Status != "affected" && c.Status != "review") {
+			return errors.New("diagnostic component limit")
+		}
+	}
+	for _, e := range r.Evidence {
+		if len(e.Detail) > 512 || len(e.CheckID) > 256 || len(e.Kind) > 64 {
+			return errors.New("diagnostic evidence limit")
+		}
+	}
+	return nil
+}

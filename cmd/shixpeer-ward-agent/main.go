@@ -16,6 +16,7 @@ import (
 	"shixpeer.com/ward/internal/agent/agent"
 	"shixpeer.com/ward/internal/agent/collect"
 	"shixpeer.com/ward/internal/agent/database"
+	diagnostic "shixpeer.com/ward/internal/agent/diagnostics"
 	"shixpeer.com/ward/internal/agent/scan"
 	"shixpeer.com/ward/internal/agent/state"
 	"shixpeer.com/ward/internal/compactdb"
@@ -23,6 +24,7 @@ import (
 	"shixpeer.com/ward/internal/netpolicy"
 	"shixpeer.com/ward/internal/paths"
 	"shixpeer.com/ward/internal/snapshot"
+	diagnosticmodel "shixpeer.com/ward/pkg/diagnostics"
 	"strings"
 	"syscall"
 	"time"
@@ -62,11 +64,11 @@ func run(args []string) error {
 		return nil
 	}
 	if args[0] == "help" || args[0] == "--help" {
-		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
+		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), diagnose (read-only local check), diagnostic-history (saved checks), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
 		return nil
 	}
 	cmd := args[0]
-	if cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
+	if cmd != "diagnose" && cmd != "diagnostic-history" && cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
 		return errors.New("unknown command")
 	}
 	if paths.Root() == "" {
@@ -87,6 +89,7 @@ func run(args []string) error {
 	group := fs.String("group", "p", "lookup: p (package), v (advisory), r (risk)")
 	ecosystem := fs.String("ecosystem", "", "lookup package ecosystem, e.g. Debian:bookworm")
 	pkg := fs.String("package", "", "lookup source package name")
+	diagnosticSource := fs.String("source", "", "diagnose: original advisory source")
 	id := fs.String("id", "", "lookup advisory/CVE identifier")
 	limit := fs.Int("limit", 100, "maximum local lookup rows, 1..10000")
 	collectEvery := fs.Duration("collect-interval", 15*time.Minute, "scan/report interval")
@@ -133,6 +136,44 @@ func run(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	if cmd == "diagnostic-history" {
+		results, err := diagnostic.Load(filepath.Join(*dir, "diagnostics"))
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(results)
+	}
+	if cmd == "diagnose" {
+		if !diagnosticmodel.ValidIdentity(*diagnosticSource, *id) {
+			return errors.New("diagnose requires a valid -source and -id")
+		}
+		now := time.Now().UTC()
+		attempt := diagnosticmodel.Result{Version: 1, Source: *diagnosticSource, AdvisoryID: *id, StartedAt: now, FinishedAt: now, Status: "failed", Summary: "The check was interrupted. Try again.", Evidence: []diagnosticmodel.Evidence{}, Compromise: "not_checked"}
+		if err := diagnostic.Save(ctx, *dir, attempt); err != nil {
+			return err
+		}
+		db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+		if err != nil {
+			attempt.Summary = "The database could not be verified. Update it and try again."
+			if err = diagnostic.Save(ctx, *dir, attempt); err != nil {
+				return err
+			}
+			return json.NewEncoder(os.Stdout).Encode(attempt)
+		}
+		defer db.Close()
+		result, err := diagnostic.Run(ctx, db, *diagnosticSource, *id, (collect.Host{DockerSnapshotPath: filepath.Join(*dir, collect.DockerSnapshotFile)}).SoftwareSnapshot)
+		result.StartedAt = attempt.StartedAt
+		if err != nil {
+			result.FinishedAt = time.Now().UTC()
+			result.Status = "failed"
+			result.Summary = "The check could not be completed. Try again after updating the database."
+		}
+		if saveErr := diagnostic.Save(ctx, *dir, result); saveErr != nil {
+			return saveErr
+		}
+		return json.NewEncoder(os.Stdout).Encode(result)
+	}
 
 	if cmd == "threats" {
 		db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)

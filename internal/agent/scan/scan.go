@@ -18,6 +18,7 @@ import (
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/cpe"
 	"shixpeer.com/ward/internal/snapshot"
+	"shixpeer.com/ward/pkg/diagnostics"
 	"shixpeer.com/ward/pkg/inventory"
 )
 
@@ -71,23 +72,24 @@ type Publication struct {
 	Sources  []compactdb.SourceStatus `json:"sources"`
 }
 type Report struct {
-	Hostname        string             `json:"hostname,omitempty"`
-	UbuntuEvidence  UbuntuEvidence     `json:"ubuntu_evidence"`
-	ReviewScopes    map[string]int     `json:"review_scopes,omitempty"`
-	ReviewReasons   map[string]int     `json:"review_reasons,omitempty"`
-	FormatVersion   int                `json:"format_version"`
-	GeneratedAt     time.Time          `json:"generated_at"`
-	Offline         bool               `json:"offline"`
-	Status          string             `json:"status"`
-	Database        *Publication       `json:"database,omitempty"`
-	Inventory       inventory.Snapshot `json:"inventory"`
-	Components      []Component        `json:"components"`
-	Findings        []Finding          `json:"findings"`
-	Coverage        []inventory.Note   `json:"coverage"`
-	OmittedFindings int                `json:"omitted_findings,omitempty"`
-	VEXResolved     int                `json:"ubuntu_vex_resolved,omitempty"`
-	Confirmed       int                `json:"confirmed"`
-	Review          int                `json:"requires_review"`
+	Diagnostics     []diagnostics.Result `json:"diagnostics,omitempty"`
+	Hostname        string               `json:"hostname,omitempty"`
+	UbuntuEvidence  UbuntuEvidence       `json:"ubuntu_evidence"`
+	ReviewScopes    map[string]int       `json:"review_scopes,omitempty"`
+	ReviewReasons   map[string]int       `json:"review_reasons,omitempty"`
+	FormatVersion   int                  `json:"format_version"`
+	GeneratedAt     time.Time            `json:"generated_at"`
+	Offline         bool                 `json:"offline"`
+	Status          string               `json:"status"`
+	Database        *Publication         `json:"database,omitempty"`
+	Inventory       inventory.Snapshot   `json:"inventory"`
+	Components      []Component          `json:"components"`
+	Findings        []Finding            `json:"findings"`
+	Coverage        []inventory.Note     `json:"coverage"`
+	OmittedFindings int                  `json:"omitted_findings,omitempty"`
+	VEXResolved     int                  `json:"ubuntu_vex_resolved,omitempty"`
+	Confirmed       int                  `json:"confirmed"`
+	Review          int                  `json:"requires_review"`
 }
 
 type UbuntuEvidence struct {
