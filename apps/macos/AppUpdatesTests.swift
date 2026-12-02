@@ -19,6 +19,15 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        let newsRecord = AppUpdateRecord(text: "", newer: true, canInstall: false, reported: "2.0", installed: "1.0")
+        precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: newsRecord, fresh: true) == .update)
+        precondition(NewsSoftwareVersionPolicy.status(installed: "2.0", record: newsRecord, fresh: true) == .current)
+        precondition(NewsSoftwareVersionPolicy.status(installed: "3.0", record: newsRecord, fresh: true) == .current)
+        precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: newsRecord, fresh: false) == .stale)
+        precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: nil, fresh: true) == .unknown)
+        let failedNewsRecord = AppUpdateRecord(text: "Check failed", newer: false, canInstall: false, reported: "", installed: "1.0")
+        precondition(NewsSoftwareVersionPolicy.status(installed: "1.0", record: failedNewsRecord, fresh: true) == .unknown)
+        print("PASS: news version status compares live versions and never labels stale or failed checks current")
         func threatFinding(_ id: String, source: String, aliases: [String] = [], status: String = "affected") -> Report.Finding {
             Report.Finding(component: "fixture", installed_version: "1.0", severity: "HIGH", status: status,
                 id: id, reason: "version evidence", recommendation: nil, origin: "fixture", fixed_versions: nil,

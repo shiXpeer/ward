@@ -211,3 +211,12 @@ The article metadata reuses the card’s deduplicated publisher and sits before 
 introductory description. The labelled commands action sits directly below Start
 check / Check again. News cards reinforce the hand cursor continuously across their
 entire hover region, including the cover and blank areas.
+
+News articles show installed software versions using the same signed product
+selectors as relevance matching. Local application rows compare the live bundle
+version against the existing backend update results. Current results last one
+hour; stale, unsupported and failed checks never become “Latest version”. The
+article’s Check versions action reuses the normal backend check without leaving
+the article. Remote devices and packages use report inventory only and explicitly
+leave the latest version unknown; local Mac update results are never reused for
+another device. Version currency is separate from vulnerability applicability.

@@ -383,6 +383,60 @@ private struct NewsImageView: View {
     }
 }
 
+struct NewsSoftwareVersion: Identifiable {
+    enum Status { case update, current, stale, unknown }
+    let id, name, device, installed, latest: String
+    let applicationID: String?
+    let symbol: String
+    let status: Status
+}
+
+private struct NewsSoftwareVersionsView: View {
+    @ObservedObject var model: WardModel
+    let item: ThreatArticle
+    var body: some View {
+        let rows = model.newsSoftwareVersions(for: item)
+        if !rows.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("On your devices").font(.headline)
+                    Spacer()
+                    if rows.contains(where: { $0.applicationID != nil }) {
+                        Button(model.checkingAppVersions ? "Checking…" : "Check versions") {
+                            Task { await model.checkNewsSoftwareVersions() }
+                        }.wardGlassButton().disabled(model.checkingAppVersions || model.busy)
+                    }
+                }
+                ForEach(rows) { row in
+                    HStack(alignment: .top, spacing: 10) {
+                        Group {
+                            if let icon = NewsProductIcons.icon(row.applicationID) { Image(nsImage: icon).resizable() }
+                            else { Image(systemName: row.symbol).resizable().scaledToFit().foregroundStyle(.indigo) }
+                        }.frame(width: 24, height: 24)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(row.name + " · " + row.device).font(.callout.weight(.semibold))
+                            Text(row.installed.isEmpty ? "Installed version unavailable" : row.installed + (row.status == .update ? " → " + row.latest : ""))
+                                .font(.callout.monospaced()).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Label(title(row.status), systemImage: symbol(row.status))
+                            .font(.caption.weight(.semibold)).foregroundStyle(tint(row.status))
+                    }
+                }
+            }.padding(14).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+    private func title(_ status: NewsSoftwareVersion.Status) -> String {
+        switch status { case .update: return "Update available"; case .current: return "Latest version"; case .stale: return "Check again"; case .unknown: return "Latest version unknown" }
+    }
+    private func symbol(_ status: NewsSoftwareVersion.Status) -> String {
+        switch status { case .update: return "arrow.up.circle.fill"; case .current: return "checkmark.circle.fill"; case .stale: return "clock.arrow.circlepath"; case .unknown: return "questionmark.circle" }
+    }
+    private func tint(_ status: NewsSoftwareVersion.Status) -> Color {
+        switch status { case .update: return .orange; case .current: return .green; case .stale, .unknown: return .secondary }
+    }
+}
+
 private struct NewsStoryView: View {
     @ObservedObject var model: WardModel
     let item: ThreatArticle
@@ -425,6 +479,7 @@ private struct NewsStoryView: View {
                 HStack(spacing: 10) { metadata }
                 VStack(alignment: .leading, spacing: 8) { metadata }
             }
+            NewsSoftwareVersionsView(model: model, item: item)
             if let dek = item.dek {
                 Text(dek).font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }

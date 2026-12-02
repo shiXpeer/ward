@@ -1302,6 +1302,43 @@ private struct WardPreferences: Codable {
         }
     }
 
+    func checkNewsSoftwareVersions() async {
+        await checkApplicationVersions(showProgress: false)
+    }
+
+    func newsSoftwareVersions(for article: ThreatArticle) -> [NewsSoftwareVersion] {
+        let selectors = (article.subjects ?? []) + (article.products ?? []).flatMap { $0.subjects ?? [] }
+        let checked = AppUpdateStore.load()?.date
+        let fresh = checked.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) < AppUpdateStore.ttl } == true
+        var rows: [NewsSoftwareVersion] = [], seen = Set<String>()
+        for device in devices where device.id == "local" || servers.contains(where: { $0.id == device.id }) {
+            let local = device.id == "local"
+            let label = local ? "This Mac" : device.name
+            for app in device.report.inventory.applications {
+                guard selectors.contains(where: { $0.kind == "application_id" ? app.identifier == $0.value : $0.kind == "application_prefix" && $0.value.hasSuffix(".") && app.identifier.hasPrefix($0.value) }) else { continue }
+                let key = device.id + ":app:" + app.key
+                guard seen.insert(key).inserted else { continue }
+                let installed = local ? liveVersion(app) : app.version
+                let record = local ? appUpdateChecks[app.identifier] : nil
+                let status = NewsSoftwareVersionPolicy.status(installed: installed, record: record, fresh: fresh)
+                rows.append(NewsSoftwareVersion(id: key, name: app.name, device: label, installed: installed,
+                    latest: record?.reported ?? "", applicationID: local ? app.identifier : nil, symbol: "app.fill", status: status))
+            }
+            for package in device.report.inventory.packages where selectors.contains(where: { $0.kind == "package" && $0.value == package.name }) {
+                let key = device.id + ":package:" + package.key
+                guard seen.insert(key).inserted else { continue }
+                rows.append(NewsSoftwareVersion(id: key, name: package.name, device: label, installed: package.version,
+                    latest: "", applicationID: nil, symbol: "shippingbox.fill", status: .unknown))
+            }
+            let host = device.report.inventory.host
+            if selectors.contains(where: { $0.kind == "os" ? $0.value == host.os : $0.kind == "distribution" && $0.value == host.release?["ID"] }) {
+                rows.append(NewsSoftwareVersion(id: device.id + ":os", name: host.release?["NAME"] ?? (host.os == "darwin" ? "macOS" : host.os ?? "Operating system"),
+                    device: label, installed: host.release?["VERSION_ID"] ?? "", latest: "", applicationID: nil, symbol: "desktopcomputer", status: .unknown))
+            }
+        }
+        return rows
+    }
+
     fileprivate func checkApplicationVersions(_ provided: [Report.Inventory.Application]? = nil, showProgress: Bool = false) async {
         guard !checkingAppVersions, !installingApplication, !busy else { return }
         checkingAppVersions = true
@@ -4985,6 +5022,14 @@ private struct AppUpdateRecord: Codable, Equatable, Sendable {
     var canInstall: Bool
     var reported: String
     var installed: String
+}
+
+private enum NewsSoftwareVersionPolicy {
+    static func status(installed: String, record: AppUpdateRecord?, fresh: Bool) -> NewsSoftwareVersion.Status {
+        guard let record, !record.reported.isEmpty, let order = versionOrder(installed, record.reported) else { return .unknown }
+        guard fresh else { return .stale }
+        return order == .orderedAscending ? .update : .current
+    }
 }
 
 private enum AppUpdateReconciliation {
