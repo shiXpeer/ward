@@ -25,12 +25,21 @@ import (
 // Run verifies current installed software using one already authenticated publication.
 // collect is the existing unprivileged inventory collector, injectable in fixture tests.
 func Run(ctx context.Context, db *database.Reader, source, id string, collect func(context.Context) (inventory.Snapshot, error)) (model.Result, error) {
+	return RunWithProgress(ctx, db, source, id, collect, nil)
+}
+func RunWithProgress(ctx context.Context, db *database.Reader, source, id string, collect func(context.Context) (inventory.Snapshot, error), progress func(model.Progress)) (model.Result, error) {
+	emit := func(id, kind, status, detail string) {
+		if progress != nil {
+			progress(model.Progress{Type: "step", ID: id, Kind: kind, Status: status, Detail: detail})
+		}
+	}
 	r := model.Result{Version: 1, Source: source, AdvisoryID: id, PublicationRevision: db.Manifest.Revision, StartedAt: time.Now().UTC(), Status: "inconclusive", Summary: "The check could not be completed.", Evidence: []model.Evidence{}, Compromise: "not_checked"}
 	if !model.ValidIdentity(source, id) {
 		return r, errors.New("invalid diagnostic identity")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
+	emit("inventory", "inventory", "running", "Reading installed software on this Mac.")
 	snap, e := collect(ctx)
 	if e != nil {
 		r.FinishedAt = time.Now().UTC()
@@ -40,6 +49,8 @@ func Run(ctx context.Context, db *database.Reader, source, id string, collect fu
 		r.FinishedAt = time.Now().UTC()
 		return r, e
 	}
+	emit("inventory", "inventory", "completed", "Installed software inventory refreshed.")
+	emit("versions", "version_matching", "running", "Comparing installed versions with this issue.")
 	report := scan.New(snap)
 	ids := map[string]bool{id: true}
 	// Only aliases explicitly published for this source/ID may widen the query.
@@ -96,6 +107,7 @@ func Run(ctx context.Context, db *database.Reader, source, id string, collect fu
 		r.Summary = "No matches found in checked software; some software could not be checked."
 	}
 	r.Evidence = append(r.Evidence, model.Evidence{CheckID: "versions", Kind: "version_matching", Status: r.Status, Detail: "Fresh local inventory and signed advisory rules; this does not establish runtime exploitability."})
+	emit("versions", "version_matching", r.Status, r.Summary)
 	policy := db.Manifest.Diagnostics
 	if policy != nil && r.Matches+r.Review > 0 {
 		// Multiple matching recipes are not combined into a fabricated definitive verdict.
@@ -122,6 +134,7 @@ func Run(ctx context.Context, db *database.Reader, source, id string, collect fu
 					r.FinishedAt = time.Now().UTC()
 					return r, e
 				}
+				emit(check.ID, check.Kind, "running", "Checking a required operating condition.")
 				evidence := model.Evidence{CheckID: check.ID, Kind: check.Kind, Status: "unknown", Detail: "Host observations cannot establish conditions inside matched containers."}
 				if !foreignScope {
 					evidence = observe(ctx, snap, check, "/etc")
@@ -130,6 +143,7 @@ func Run(ctx context.Context, db *database.Reader, source, id string, collect fu
 				if check.Kind == "component_binary_bits" && !foreignScope {
 					evidence = observeComponentBits(r.Components, r.OmittedMatches, check, binaryRoots)
 				}
+				emit(check.ID, check.Kind, evidence.Status, evidence.Detail)
 				r.Evidence = append(r.Evidence, evidence)
 				absent = absent || evidence.Status == "absent"
 				unknown = unknown || evidence.Status != "present" && evidence.Status != "absent"

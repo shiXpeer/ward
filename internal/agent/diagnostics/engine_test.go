@@ -165,3 +165,20 @@ func TestSavedAttemptAndHistory(t *testing.T) {
 		t.Fatal("corrupt history accepted")
 	}
 }
+
+func TestProgressOnlyCompletesWorkThatRan(t *testing.T) {
+	db := fixture(t, true)
+	events := []model.Progress{}
+	result, e := RunWithProgress(context.Background(), db, "vendor", "CVE-2026-1234", func(context.Context) (inventory.Snapshot, error) { return inventoryFor("aarch64", "1"), nil }, func(p model.Progress) { events = append(events, p) })
+	if e != nil || result.Status != "condition_not_observed" {
+		t.Fatal(result, e)
+	}
+	if len(events) != 6 || events[0].ID != "inventory" || events[0].Status != "running" || events[1].Status != "completed" || events[2].ID != "versions" || events[4].Status != "running" || events[5].Status != "absent" {
+		t.Fatalf("wrong observation lifecycle: %+v", events)
+	}
+	events = nil
+	_, e = RunWithProgress(context.Background(), db, "vendor", "CVE-2026-1234", func(context.Context) (inventory.Snapshot, error) { return inventory.Snapshot{}, context.Canceled }, func(p model.Progress) { events = append(events, p) })
+	if e == nil || len(events) != 1 || events[0].Status != "running" {
+		t.Fatal("failed collection must never invent completed stages", events, e)
+	}
+}

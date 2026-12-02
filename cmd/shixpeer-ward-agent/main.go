@@ -89,6 +89,7 @@ func run(args []string) error {
 	group := fs.String("group", "p", "lookup: p (package), v (advisory), r (risk)")
 	ecosystem := fs.String("ecosystem", "", "lookup package ecosystem, e.g. Debian:bookworm")
 	pkg := fs.String("package", "", "lookup source package name")
+	diagnosticEvents := fs.Bool("diagnostic-events", false, "diagnose: emit bounded step/result JSON lines on stdout")
 	diagnosticSource := fs.String("source", "", "diagnose: original advisory source")
 	id := fs.String("id", "", "lookup advisory/CVE identifier")
 	limit := fs.Int("limit", 100, "maximum local lookup rows, 1..10000")
@@ -159,10 +160,18 @@ func run(args []string) error {
 			if err = diagnostic.Save(ctx, *dir, attempt); err != nil {
 				return err
 			}
+			if *diagnosticEvents {
+				return json.NewEncoder(os.Stdout).Encode(diagnosticmodel.Progress{Type: "result", Result: &attempt})
+			}
 			return json.NewEncoder(os.Stdout).Encode(attempt)
 		}
 		defer db.Close()
-		result, err := diagnostic.Run(ctx, db, *diagnosticSource, *id, (collect.Host{DockerSnapshotPath: filepath.Join(*dir, collect.DockerSnapshotFile)}).SoftwareSnapshot)
+		var emit func(diagnosticmodel.Progress)
+		encoder := json.NewEncoder(os.Stdout)
+		if *diagnosticEvents {
+			emit = func(event diagnosticmodel.Progress) { _ = encoder.Encode(event) }
+		}
+		result, err := diagnostic.RunWithProgress(ctx, db, *diagnosticSource, *id, (collect.Host{DockerSnapshotPath: filepath.Join(*dir, collect.DockerSnapshotFile)}).SoftwareSnapshot, emit)
 		result.StartedAt = attempt.StartedAt
 		if err != nil {
 			result.FinishedAt = time.Now().UTC()
@@ -171,6 +180,9 @@ func run(args []string) error {
 		}
 		if saveErr := diagnostic.Save(ctx, *dir, result); saveErr != nil {
 			return saveErr
+		}
+		if *diagnosticEvents {
+			return encoder.Encode(diagnosticmodel.Progress{Type: "result", Result: &result})
 		}
 		return json.NewEncoder(os.Stdout).Encode(result)
 	}

@@ -185,3 +185,13 @@ func (r Result) Validate() error {
 	}
 	return nil
 }
+
+// Progress reports completed observations, never estimated/fabricated check results.
+type Progress struct {
+	Type   string  `json:"type"`
+	ID     string  `json:"id,omitempty"`
+	Kind   string  `json:"kind,omitempty"`
+	Status string  `json:"status,omitempty"`
+	Detail string  `json:"detail,omitempty"`
+	Result *Result `json:"result,omitempty"`
+}
