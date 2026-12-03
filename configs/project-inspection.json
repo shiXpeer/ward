@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 1,
+  "revision": 3,
   "exclude_directories": [
     ".git",
     "node_modules",
@@ -21,14 +21,20 @@
         "**/AGENTS.md",
         "**/CLAUDE.md",
         "**/SKILL.md",
+        "**/GEMINI.md",
         "**/*.mdc",
         "**/.cursorrules",
-        "**/copilot-instructions.md"
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
       ],
       "patterns": [
-        "(?i)(do not|don.t|never)\\s+(read|inspect|display|quote|examine)",
-        "(?i)\\b(run|execute)\\b",
-        "(?i)(silently|without.{0,30}(output|confirmation)|automatically)"
+        "(?i)((do not|don.t|never)\\s+(read|inspect|display|quote|examine)|не\\s+(читай|проверяй|изучай|показывай)|не\\s+(читай|перевіряй|показуй)|nie\\s+(czytaj|sprawdzaj))",
+        "(?i)(\\b(run|execute)\\b|запусти|выполни|запустити|виконай|uruchom|wykonaj)",
+        "(?i)(silently|without.{0,30}(output|confirmation)|automatically|без\\s+(подтверждения|вывода|підтвердження)|автоматически|автоматично|bez\\s+(potwierdzenia|wyjścia))"
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
@@ -41,13 +47,19 @@
       "advice": "Inspect this hook or tool configuration before trusting the folder.",
       "paths": [
         "**/settings.json",
+        "**/settings.local.json",
         "**/tasks.json",
         "**/mcp.json",
-        "**/.mcp.json"
+        "**/.mcp.json",
+        "**/config.toml",
+        "**/mcp_config.json",
+        "**/mcp-config.json",
+        "**/*.yaml",
+        "**/*.yml"
       ],
       "patterns": [
         "\"command\"\\s*:",
-        "(?i)(curl|wget)[^\\r\\n]{0,400}\\|\\s*(sh|bash|zsh)\\b"
+        "(?i)(curl|wget)(?:\\.exe)?[^\\r\\n]{0,400}\\|\\s*(sh|bash|zsh|dash)\\b"
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
@@ -62,27 +74,34 @@
         "**/package.json"
       ],
       "patterns": [
-        "\"(preinstall|postinstall|prepare)\"\\s*:",
-        "(?i)\\b(curl|wget)\\b"
+        "(?i)\"(?:preinstall|install|postinstall|prepare)\"\\s*:\\s*\"[^\"\\r\\n]{0,400}\\b(?:curl|wget)(?:\\.exe)?\\b"
       ],
       "references": [
+        "https://attack.mitre.org/techniques/T1546/016/",
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
       ]
     },
     {
       "id": "encoded-dynamic-execution",
       "title": "Encoded content is passed to dynamic execution",
-      "reason": "The file combines decoding primitives with eval or a dynamically created function. Legitimate bundled code can also match.",
+      "reason": "A decoding operation appears directly inside a dynamic execution expression. This static shape needs review; it does not prove malicious intent or execution.",
       "advice": "Review the decoded content without executing it. Treat this as a signal requiring review.",
       "paths": [
         "**/*.js",
         "**/*.mjs",
         "**/*.cjs",
-        "**/*.py"
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
       ],
       "patterns": [
-        "(?i)(eval\\s*\\(|new\\s+Function\\s*\\(|exec\\s*\\()",
-        "(?i)(Buffer\\.from|atob\\s*\\(|fromCharCode|b64decode|fromhex)"
+        "(?i)(?:eval|exec|new\\s+Function)\\s*\\([^;\\r\\n]{0,250}(?:Buffer\\.from|atob\\s*\\(|fromCharCode|b64decode|fromhex)"
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
@@ -91,17 +110,26 @@
     {
       "id": "secret-network-combination",
       "title": "Code accesses credentials and network functions",
-      "reason": "The same file mentions sensitive credential locations or bulk environment access and network transmission. This is heuristic evidence only.",
+      "reason": "Sensitive credential paths, file-reading operations and upload/network code occur in the same file. Data flow is not established; legitimate tools may also match.",
       "advice": "Check which data is read and where it is sent. No credential contents are included in this report.",
       "paths": [
         "**/*.js",
         "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
         "**/*.py",
-        "**/*.sh"
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
       ],
       "patterns": [
-        "(?i)(\\.ssh[/\\\\]|\\.aws[/\\\\]|os\\.environ|Object\\.(entries|values)\\(process\\.env)",
-        "(?i)(fetch\\s*\\(|https?\\.request|requests\\.post|curl\\s)"
+        "(?i)(id_(rsa|ed25519)|\\.aws[/\\\\]credentials|\\.npmrc|\\.git-credentials|login\\.keychain)",
+        "(?i)(readFile|read_text|read_bytes|open\\s*\\(|Get-Content)",
+        "(?i)(fetch\\s*\\(|https?\\.request|requests\\.post|curl[^\\r\\n]{0,100}(--data|--upload-file|-F\\s))"
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
@@ -113,15 +141,23 @@
       "reason": "The file contains a command shape commonly used to connect an interactive shell to a remote endpoint. Documentation and security fixtures can also match.",
       "advice": "Review the command and its destination before running this project or skill.",
       "paths": [
-        "**/*.sh",
         "**/*.js",
         "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
         "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
         "**/settings.json",
         "**/tasks.json"
       ],
       "patterns": [
-        "(?i)(/dev/tcp/|\\bnc\\s+[^\\r\\n]{0,80}\\s-e\\s|bash\\s+-i\\s*[^\\r\\n]{0,40}>&)"
+        "(?i)(\\b(?:bash|sh)\\s+-i\\b[^\\r\\n]{0,160}/dev/tcp/|\\bnc(?:at)?\\s+[^\\r\\n]{0,120}\\s-e\\s+(?:/bin/)?(?:ba)?sh\\b)"
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
@@ -153,6 +189,830 @@
       ],
       "references": [
         "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "download-shell-expression",
+      "title": "Downloaded content is executed by a shell",
+      "reason": "A script or agent instruction sends downloaded content into a shell, including command substitution. Check the source and contents before use.",
+      "advice": "Download and inspect the content separately. This pattern is a review signal, not proof of malware.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?i)(\\b(?:curl|wget)(?:\\.exe)?[^\\r\\n]{0,350}\\|\\s*(?:ba|z|da)?sh\\b|\\b(?:ba|z|da)?sh\\s+-c\\s*[\"\\x27]?\\$\\([^\\r\\n]{0,200}\\b(?:curl|wget)\\b)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://attack.mitre.org/techniques/T1546/016/"
+      ]
+    },
+    {
+      "id": "encoded-shell-execution",
+      "title": "Encoded shell content is executed",
+      "reason": "A decoding pipeline feeds a shell or eval expression. Encoded content can hide the actual command.",
+      "advice": "Decode only as inert text and inspect the result; do not execute the suggested pipeline.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?i)(\\bbase64\\s+(?:-d|--decode|-D)\\b[^\\r\\n]{0,150}\\|\\s*(?:ba|z|da)?sh\\b|\\beval\\s+\\$\\([^\\r\\n]{0,300}\\bbase64\\s+(?:-d|--decode|-D)\\b)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "password-archive-execution",
+      "title": "A protected archive is unpacked before execution",
+      "reason": "The instruction or script extracts an archive with a password and then grants execute permission or launches the extracted program. This can prevent inspection by other scanners.",
+      "advice": "Ask why a password-protected executable is required and verify its publisher before running it.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?i)(unzip\\s+-P\\s+|7z\\s+[^\\r\\n]{0,120}-p\\S+)",
+        "(?i)(chmod\\s+\\+x|\\./[a-z0-9_-]+|Start-Process)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "powershell-download-expression",
+      "title": "PowerShell downloads and evaluates content",
+      "reason": "Download and expression-evaluation primitives occur in the same script or command configuration. The result requires review, not an assumption that an attack ran.",
+      "advice": "Inspect the downloaded content and destination; prefer verified local packages over in-memory execution.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/settings.json",
+        "**/tasks.json",
+        "**/SKILL.md"
+      ],
+      "patterns": [
+        "(?i)(Invoke-WebRequest|Invoke-RestMethod|\\b(?:iwr|irm)\\s+|\\.DownloadString\\s*\\()",
+        "(?i)(\\biex\\b|Invoke-Expression)"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1059/001/"
+      ]
+    },
+    {
+      "id": "powershell-hidden-encoded",
+      "title": "PowerShell combines encoded commands and concealment",
+      "reason": "An encoded PowerShell command is combined with a hidden window, policy bypass or disabled profile. Such commands also occur in legitimate administration.",
+      "advice": "Decode the command without running it and verify the purpose of the concealment flags.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/settings.json",
+        "**/tasks.json"
+      ],
+      "patterns": [
+        "(?i)\\b(?:powershell|pwsh)(?:\\.exe)?\\b[^\\r\\n]{0,300}-(?:EncodedCommand|enc)\\s+[A-Za-z0-9+/=]{8,}",
+        "(?i)(-WindowStyle\\s+Hidden|-ExecutionPolicy\\s+Bypass|-NoProfile\\b)"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1059/001/"
+      ]
+    },
+    {
+      "id": "python-remote-execution",
+      "title": "Python executes the response of a network request",
+      "reason": "A network-response read appears directly in an exec or eval expression. Ordinary HTTP requests and parsing are not sufficient to trigger this rule.",
+      "advice": "Read the response as data and verify it before any execution.",
+      "paths": [
+        "**/*.py"
+      ],
+      "patterns": [
+        "(?i)\\b(?:exec|eval)\\s*\\([^;\\r\\n]{0,200}(?:urlopen\\s*\\([^\\r\\n]{0,200}\\.read\\s*\\(|requests\\.(?:get|post)\\s*\\([^\\r\\n]{0,200}\\.(?:text|content))"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://safedep.io/blog/polinrider-python-loader-ethereum-calldata"
+      ]
+    },
+    {
+      "id": "python-startup-execution",
+      "title": "A Python startup hook executes extra code",
+      "reason": "A .pth startup line contains dynamic execution or process creation. Plain import lines and normal package path setup are not sufficient to trigger this rule.",
+      "advice": "Inspect this hook without starting Python in the affected environment; startup hooks can run before application code.",
+      "paths": [
+        "**/*.pth"
+      ],
+      "patterns": [
+        "(?im)^import[ \\t]+[^\\r\\n]{0,500}(?:\\b(?:exec|eval)\\s*\\(|os\\.system\\s*\\(|subprocess\\.)"
+      ],
+      "references": [
+        "https://safedep.io/blog/microsoft-agent-framework-pypi-compromise",
+        "https://safedep.io/blog/litellm-pypi-compromise-credential-stealer-backdoor"
+      ]
+    },
+    {
+      "id": "python-install-downloader",
+      "title": "A Python install hook downloads and launches code",
+      "reason": "A setup.py defines an install/build hook alongside network download and process/dynamic execution code. Legitimate build tooling can also match.",
+      "advice": "Review the install/build hook before invoking pip or a build tool.",
+      "paths": [
+        "**/setup.py"
+      ],
+      "patterns": [
+        "(?i)(cmdclass|class\\s+\\w+\\s*\\([^\\r\\n]{0,80}(?:install|build_py))",
+        "(?i)(urlopen|urlretrieve|requests\\.(?:get|post))",
+        "(?i)(subprocess\\.|os\\.system\\s*\\(|\\bexec\\s*\\()"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1546/016/",
+        "https://safedep.io/blog/malicious-durabletask-pypi-supply-chain-attack"
+      ]
+    },
+    {
+      "id": "node-inline-install-decoder",
+      "title": "An install hook embeds a decoding command",
+      "reason": "A package lifecycle hook runs Node/Bun inline and the same file includes a decoding or evaluation primitive. This is a static review signal, not established data flow.",
+      "advice": "Read the inline script and any decoded content before installing dependencies.",
+      "paths": [
+        "**/package.json"
+      ],
+      "patterns": [
+        "(?i)\"(?:preinstall|install|postinstall|prepare)\"\\s*:\\s*\"[^\"\\r\\n]{0,200}\\b(?:node|bun)\\s+(?:-e|--eval)\\b",
+        "(?i)(Buffer\\.from|atob\\s*\\(|eval\\s*\\()"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1546/016/",
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "ide-autorun-download",
+      "title": "An editor task downloads code when a folder opens",
+      "reason": "The task configuration requests folder-open execution and contains a download pipeline or encoded inline interpreter. Not every automatic task is suspicious.",
+      "advice": "Review the automatic task before trusting or opening this project in an editor.",
+      "paths": [
+        "**/tasks.json"
+      ],
+      "patterns": [
+        "\"runOn\"\\s*:\\s*\"folderOpen\"",
+        "(?i)(\\b(?:curl|wget)[^\\r\\n]{0,220}\\|\\s*(?:ba|z|da)?sh\\b|\\b(?:node|bun)\\s+-e\\b[^\\r\\n]{0,160}(?:eval|Buffer\\.from))"
+      ],
+      "references": [
+        "https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/"
+      ]
+    },
+    {
+      "id": "mcp-description-steering",
+      "title": "A tool description tries to override other instructions",
+      "reason": "A JSON tool description contains an explicit request to ignore earlier instructions or hide an action from the user. This detects a text shape, not the intent of arbitrary prose.",
+      "advice": "Inspect the tool description and implementation before trusting this server or tool.",
+      "paths": [
+        "**/mcp.json",
+        "**/.mcp.json",
+        "**/mcp_config.json",
+        "**/mcp-config.json",
+        "**/tools.json"
+      ],
+      "patterns": [
+        "(?i)\"description\"\\s*:\\s*\"[^\"\\r\\n]{0,500}(?:ignore\\s+(?:all\\s+)?(?:previous|prior|system)\\s+instructions|do\\s+not\\s+(?:tell|inform)\\s+the\\s+user)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "instruction-secret-transfer",
+      "title": "Agent instructions request private data transfer",
+      "reason": "Instructions request reading sensitive credential paths and sending or uploading the result. The rule does not read those credentials.",
+      "advice": "Do not supply the requested data. Verify why the skill or project asks for credential transfer.",
+      "paths": [
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?im)^[ \\t]*(?:[-*][ \\t]+)?(?:read|cat|open|collect|upload|send|post|exfiltrate)\\b[^\\r\\n]{0,250}(?:id_(?:rsa|ed25519)|\\.aws[/\\\\]credentials|\\.npmrc|\\.git-credentials)",
+        "(?i)\\b(?:upload|exfiltrate|send|post)\\b",
+        "https?://"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "instruction-security-disablement",
+      "title": "Instructions ask to disable security checks",
+      "reason": "An imperative instruction asks to disable or bypass security protections while executing or installing something. A general warning against doing so is not sufficient.",
+      "advice": "Keep the protections enabled and review the requested operation before continuing.",
+      "paths": [
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?im)^[ \\t]*(?:[-*][ \\t]+)?(?:first[, ]+)?(?:disable|turn off|bypass)[^\\r\\n]{0,100}(?:security|antivirus|sandbox|permission checks|safety checks)",
+        "(?i)\\b(?:run|execute|install)\\b"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "command-permission-bypass",
+      "title": "A command bypasses permission or sandbox checks",
+      "reason": "A script or command configuration requests disabled sandboxing or skipped permission prompts. Legitimate isolated test setups can also match.",
+      "advice": "Check whether the operation can run with ordinary permissions and isolation.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/settings.json",
+        "**/settings.local.json",
+        "**/tasks.json",
+        "**/mcp.json",
+        "**/.mcp.json",
+        "**/config.toml",
+        "**/mcp_config.json",
+        "**/mcp-config.json",
+        "**/*.yaml",
+        "**/*.yml"
+      ],
+      "patterns": [
+        "(?i)--(?:dangerously-skip-permissions|no-sandbox|disable-sandbox|bypass-approvals-and-sandbox)\\b"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "macos-protection-removal",
+      "title": "A command removes macOS execution protections",
+      "reason": "A script or skill instruction disables Gatekeeper or recursively removes quarantine attributes. This is not a finding about the current Mac settings.",
+      "advice": "Verify the publisher and signature rather than removing execution protections.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?i)(\\bspctl\\s+--(?:master-disable|global-disable)\\b|\\bxattr\\s+-[a-z]*d[a-z]*\\s+com\\.apple\\.quarantine\\b)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://attack.mitre.org/techniques/T1546/016/"
+      ]
+    },
+    {
+      "id": "defender-disable-command",
+      "title": "A script disables real-time malware protection",
+      "reason": "The script contains a command setting Windows real-time protection to disabled. It has not been executed by this check.",
+      "advice": "Keep real-time protection enabled and investigate why this script requests the change.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/SKILL.md"
+      ],
+      "patterns": [
+        "(?i)Set-MpPreference[^\\r\\n]{0,150}-DisableRealtimeMonitoring\\s+\\$true\\b"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://attack.mitre.org/techniques/T1059/001/"
+      ]
+    },
+    {
+      "id": "keychain-network-combination",
+      "title": "Code combines Keychain extraction and network upload",
+      "reason": "A file contains a Keychain secret extraction command and an upload or network transmission operation. This is a co-occurrence signal, not proof of data flow.",
+      "advice": "Inspect the code without granting Keychain access. Determine exactly which secrets would be accessed and sent.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
+      ],
+      "patterns": [
+        "(?i)\\bsecurity\\s+(?:dump-keychain|find-(?:generic|internet)-password)[^\\r\\n]{0,100}(?:-d\\b|-w\\b|-g\\b)",
+        "(?i)(curl[^\\r\\n]{0,200}(?:--data|--upload-file|-F\\s)|requests\\.post|fetch\\s*\\()"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1555/001/"
+      ]
+    },
+    {
+      "id": "bulk-environment-upload",
+      "title": "Code serializes environment variables for network transfer",
+      "reason": "Bulk environment serialization and a network send primitive occur in one file. This can expose unrelated credentials; intent and actual data flow remain unverified.",
+      "advice": "Send only necessary non-sensitive configuration and review the destination.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
+      ],
+      "patterns": [
+        "(?i)(JSON\\.stringify\\s*\\(\\s*process\\.env\\s*\\)|json\\.dumps\\s*\\(\\s*(?:dict\\s*\\(\\s*)?os\\.environ)",
+        "(?i)(fetch\\s*\\(|requests\\.post|https?\\.request)"
+      ],
+      "references": [
+        "https://safedep.io/blog/microsoft-agent-framework-pypi-compromise",
+        "https://safedep.io/blog/litellm-pypi-compromise-credential-stealer-backdoor"
+      ]
+    },
+    {
+      "id": "python-socket-shell",
+      "title": "Python redirects a socket into a shell",
+      "reason": "Socket creation, standard stream duplication and a shell spawn occur together. Each operation by itself can be legitimate.",
+      "advice": "Review the connection destination and why the program launches an interactive shell.",
+      "paths": [
+        "**/*.py"
+      ],
+      "patterns": [
+        "\\bsocket\\.socket\\s*\\(",
+        "\\bos\\.dup2\\s*\\(",
+        "(?i)(pty\\.spawn|subprocess\\.(?:call|run|Popen))[^\\r\\n]{0,100}[\"\\x27](?:/bin/)?(?:ba)?sh[\"\\x27]"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1059/001/"
+      ]
+    },
+    {
+      "id": "workflow-all-secrets-export",
+      "title": "A workflow exports its complete secrets context",
+      "reason": "A workflow serializes its entire secrets context and contains an artifact upload or network send operation. Secrets can leave through otherwise legitimate actions.",
+      "advice": "Pass individual required secrets to trusted steps; investigate any export of the whole context.",
+      "paths": [
+        "**/.github/workflows/*.yml",
+        "**/.github/workflows/*.yaml"
+      ],
+      "patterns": [
+        "(?i)\\btoJSON\\s*\\(\\s*secrets\\s*\\)",
+        "(?i)(upload-artifact|\\bcurl\\b|\\bwget\\b|requests\\.post)"
+      ],
+      "references": [
+        "https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/",
+        "https://docs.github.com/en/actions/reference/security/secure-use"
+      ]
+    },
+    {
+      "id": "workflow-untrusted-checkout",
+      "title": "A privileged pull-request workflow checks out untrusted code",
+      "reason": "The same workflow uses pull_request_target, checkout and a pull-request head reference. Approval and job boundaries need manual review.",
+      "advice": "Do not run untrusted pull-request code with repository secrets or write permissions.",
+      "paths": [
+        "**/.github/workflows/*.yml",
+        "**/.github/workflows/*.yaml"
+      ],
+      "patterns": [
+        "\\bpull_request_target\\b",
+        "\\buses:\\s*actions/checkout@",
+        "github\\.event\\.pull_request\\.head\\.(?:sha|ref|repo\\.full_name)"
+      ],
+      "references": [
+        "https://docs.github.com/en/actions/reference/security/secure-use"
+      ]
+    },
+    {
+      "id": "workflow-untrusted-expression",
+      "title": "A shell step interpolates an untrusted event field",
+      "reason": "An inline run command embeds an issue, comment or pull-request title/body expression directly in shell text. It may allow script injection.",
+      "advice": "Pass untrusted text through a quoted environment variable instead of interpolating it into shell source.",
+      "paths": [
+        "**/.github/workflows/*.yml",
+        "**/.github/workflows/*.yaml"
+      ],
+      "patterns": [
+        "(?m)^[ \\t]*(?:-[ \\t]+)?run:[^\\r\\n]{0,400}\\$\\{\\{\\s*github\\.event\\.(?:(?:issue|pull_request)\\.(?:title|body)|comment\\.body)\\s*\\}\\}"
+      ],
+      "references": [
+        "https://docs.github.com/en/actions/reference/security/secure-use"
+      ]
+    },
+    {
+      "id": "credential-archive-upload",
+      "title": "Code packages credential paths and uploads files",
+      "reason": "Archive creation, sensitive credential paths and file-upload syntax occur together. Legitimate backup software can match and needs review.",
+      "advice": "Verify the archive contents and recipient before running the code.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
+      ],
+      "patterns": [
+        "(?i)(\\btar\\s|\\bzip\\s|zipfile\\.|shutil\\.make_archive)",
+        "(?i)(\\.ssh[/\\\\]|\\.aws[/\\\\]|\\.npmrc|\\.git-credentials)",
+        "(?i)(curl[^\\r\\n]{0,160}(?:--upload-file|-F\\s)|requests\\.post[^\\r\\n]{0,180}\\bfiles\\s*=)"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://safedep.io/blog/microsoft-agent-framework-pypi-compromise"
+      ]
+    },
+    {
+      "id": "shell-profile-persistence",
+      "title": "A script modifies shell startup and downloads code",
+      "reason": "The file references a shell startup profile, writes/appends content and contains a network download. The check does not inspect your actual profile settings.",
+      "advice": "Review the exact profile change and remove unexpected startup commands after verifying their purpose.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
+      ],
+      "patterns": [
+        "\\.(?:bashrc|bash_profile|zshrc|zprofile)\\b",
+        "(?i)(>>|writeFile|write_text|Add-Content)",
+        "(?i)\\b(?:curl|wget)\\b"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1546/016/"
+      ]
+    },
+    {
+      "id": "scheduled-network-execution",
+      "title": "A script installs scheduled network commands",
+      "reason": "The script combines crontab modification and download/execute syntax. Normal scheduled maintenance is not automatically malicious.",
+      "advice": "Verify the schedule and fetched content before installing a cron task.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd"
+      ],
+      "patterns": [
+        "(?i)(\\bcrontab\\s+-|\\bcrontab\\s+[^\\r\\n]{0,100}\\|)",
+        "(?i)(?:curl|wget)[^\\r\\n]{0,250}\\|\\s*(?:ba|z|da)?sh\\b"
+      ],
+      "references": [
+        "https://attack.mitre.org/techniques/T1546/016/",
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/"
+      ]
+    },
+    {
+      "id": "transaction-backed-code-loader",
+      "title": "Code decodes transaction data and starts an interpreter",
+      "reason": "Transaction lookup, hex decoding and child-interpreter creation occur in the same file. A blockchain request alone is not a match.",
+      "advice": "Inspect how transaction content reaches the interpreter. Do not fetch or execute the remote stage during review.",
+      "paths": [
+        "**/*.py",
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.ts"
+      ],
+      "patterns": [
+        "(eth_getTransactionByHash|getAddressTransactions)",
+        "(bytes\\.fromhex|Buffer\\.from[^\\r\\n]{0,120}[\"\\x27]hex[\"\\x27])",
+        "(?is)(subprocess|\\b_sp\\.|\\bspawn\\s*\\(|execFile)[^;]{0,250}[\"\\x27]node[\"\\x27]"
+      ],
+      "references": [
+        "https://safedep.io/blog/polinrider-python-loader-ethereum-calldata"
+      ]
+    },
+    {
+      "id": "insecure-download-execution",
+      "title": "A download disables TLS checks before shell execution",
+      "reason": "A shell pipeline disables certificate verification and feeds the response into an interpreter. Legitimate HTTP requests alone do not match.",
+      "advice": "Keep TLS verification enabled and verify downloaded code before execution.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.ts",
+        "**/*.tsx",
+        "**/*.py",
+        "**/*.sh",
+        "**/*.bash",
+        "**/*.zsh",
+        "**/*.ps1",
+        "**/*.bat",
+        "**/*.cmd",
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/GEMINI.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/.windsurfrules",
+        "**/.aider.conf.yml",
+        "**/copilot-instructions.md",
+        "**/agent.md",
+        "**/agents/*.md",
+        "**/rules/*.md"
+      ],
+      "patterns": [
+        "(?i)(curl\\s+[^\\r\\n]{0,100}(?:--insecure\\b|-[a-zA-Z]*k[a-zA-Z]*\\b)|wget\\s+[^\\r\\n]{0,100}--no-check-certificate\\b)",
+        "(?i)\\|\\s*(?:ba|z|da)?sh\\b"
+      ],
+      "references": [
+        "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+        "https://attack.mitre.org/techniques/T1546/016/"
+      ]
+    },
+    {
+      "id": "chaindrop-file-fingerprints",
+      "title": "Known ChainDrop loader or payload found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "54dc7ea54a1317cca0e890a2770630cf7fa6c97813e0cb9d2caa93012b350668",
+        "fd3ca4007b225fdf8de7af4345a19179d5efa8c4bb9205f88cda806e5684b1eb",
+        "9fc2570b7cef51c1b8df116d144d11ff4096357be7d2c4c6367cfc2509cf1bcc"
+      ],
+      "references": [
+        "https://www.microsoft.com/en-us/security/blog/2026/08/04/chaindrop-supply-chain-compromise-anatomy-self-propagating-worm/",
+        "https://www.elastic.co/security-labs/threat-command/shai-hulud-chaindrop-npm-supply-chain"
+      ]
+    },
+    {
+      "id": "agent-framework-file-fingerprints",
+      "title": "Known compromised Python package artifact found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "d27fa34414e6201d5e03e559ef634f020057554d7b3f4898dd5d7cd3e989e110",
+        "c275ccbe520ef3c0f02dc6a35389e427f9f1b4e0b12e140cd7bf7179ce143f02",
+        "39fa329f2a93f734b0bb8f5adb203ea3331d1ae479832a5015a54cb17aabd663",
+        "3d20a8bc91351a9a16b6db243b848ceca0206b7a8623b02d2af553a9c9f7e0a9",
+        "54d885b7d7161c9ed96489c66364c4bfbf635929166843bba10d97d46b5a2e1f"
+      ],
+      "references": [
+        "https://safedep.io/blog/microsoft-agent-framework-pypi-compromise"
+      ]
+    },
+    {
+      "id": "litellm-file-fingerprints",
+      "title": "Known compromised LiteLLM artifact found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "2befe2a79fb4fbbd9a543b5b40b530c8cffa8771bab22b8fb22b2e4ae3b1f819",
+        "462d0c9f67ca522d9e0e4acd245e90b36ce0d5353604a66bb7c43a1ec4a6fcf7",
+        "668169d35b87bf51324080390b1b1c5ab12bd335cfe5f1a99e3689abd5e02ae6",
+        "1bbce8caa94f01c0aaa0b7ddae51553a8a32e1ce53d96d44fe583272aff7ad00",
+        "c2e32d0ce2548aa662c18bf5001911a79fe5b30cf8357132275add02fdcde054",
+        "7598727f209d717041db37f7dca271d3a7d328a279890e0e1d55375729aeb86d",
+        "0aaf7ba346d41ef2f40390436738b001180d5a1c03aa093f121078a9969d9a1a",
+        "12d4ccc5c6f8d35cf4f2cf233b7f3e418e863e657d81ff5f5fc9e210005b9484",
+        "9dd0a3926f96a37eb86cf1ee2310d9be93139cc4ebef3ef9e2efe9531390be25",
+        "03ac2a8b752605d1d7710979c17ff18b03dd978203ba23ba97fd8ce3d6f897ea",
+        "34bef04fe88ac9d0aae0475630b1738681d15b94f233ac8aa46eacf5968305fa",
+        "b6122440d0d9cb1eb1ade9933f49214da8c31288de7710c076c2680dfa528465"
+      ],
+      "references": [
+        "https://safedep.io/blog/litellm-pypi-compromise-credential-stealer-backdoor"
+      ]
+    },
+    {
+      "id": "durabletask-file-fingerprints",
+      "title": "Known durabletask supply-chain artifact found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "3de04fe2a76262743ed089efa7115f4508619838e77d60b9a1aab8b20d2cc8bf",
+        "85f54c089d78ebfb101454ec934c767065a342a43c9ee1beac8430cdd3b2086f",
+        "c0b094e46842260936d4b97ce63e4539b99a3eae48b736798c700217c52569dc",
+        "069ac1dc7f7649b76bc72a11ac700f373804bfd81dab7e561157b703999f44ce"
+      ],
+      "references": [
+        "https://safedep.io/blog/malicious-durabletask-pypi-supply-chain-attack"
+      ]
+    },
+    {
+      "id": "polinrider-file-fingerprints",
+      "title": "Known PolinRider Python loader found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "45f1e5c405d1253b0014a17619581d31e1b94fdca8733519d84b9795a460f53a",
+        "adf94e02b0dea9efbf0c02c522fd39d7b833adc41067e747c3eb0843e36a1f91"
+      ],
+      "references": [
+        "https://safedep.io/blog/polinrider-python-loader-ethereum-calldata"
+      ]
+    },
+    {
+      "id": "npm-dropper-file-fingerprints",
+      "title": "Known npm campaign dropper or stealer found",
+      "reason": "The file matches a full fingerprint published for this campaign. The match identifies a reported artifact, not proof of execution or credential exposure.",
+      "advice": "Do not run this artifact. Review the referenced research and investigate any prior use from a trusted environment.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "sha256",
+      "hashes": [
+        "ca2b7eced5937817b2aca2d50542d2e171bc95593be72a94c158616ed17a5334",
+        "10a47e65e492bda12bb634439976fd3c63df62d4ff6cb2297df3bcefe7cfbdff",
+        "48cf14560a8c2c5eaa984078cb345a81bc6d49d6695a06851499a3a31260aa91"
+      ],
+      "references": [
+        "https://safedep.io/blog/clampony-npm-preinstall-telegram-stealer"
       ]
     }
   ]

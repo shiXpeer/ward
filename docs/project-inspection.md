@@ -41,12 +41,35 @@ news text never becomes a rule automatically.
 * No proof of runtime behaviour, historical compromise, URL reputation, complete
   semantic understanding or arbitrary encoding detection is claimed.
 
-The initial seven rules cover concealed execution instructions, download-and-run
-hooks, package install hooks, decoding combined with dynamic execution,
-credential/network combinations, reverse-shell command shapes and published
-Bitdefender campaign fingerprints. False positives are possible, especially in
-security fixtures, documentation and legitimate bundled code. Broader coverage
-is delivered as reviewed rules, not assumptions about installed applications.
+Policy revision 3 contains **40 rules: 33 heuristic rules and seven fingerprint
+groups, with 42 unique full-file fingerprints (13 MD5 and 29 SHA-256)**. The
+initial revision had seven rules and 13 MD5 fingerprints. The runtime contract
+remains v1; compatible clients receive this expansion as signed data.
+
+Coverage now includes:
+
+| Area | Reviewed signals |
+| --- | --- |
+| Agent instructions | Concealed execution, secret transfer, protection disablement; additional instruction filenames and English/Russian/Ukrainian/Polish concealed-execution patterns |
+| MCP and editor configuration | Tool-description steering, download hooks, folder-open execution combined with remote or encoded commands |
+| Shell and PowerShell | Remote/encoded execution, hidden encoded PowerShell, permission bypass, insecure TLS plus execution, reverse-shell shapes |
+| Python and Node install paths | Dynamic decode/execute expressions, Python remote response execution, .pth execution, setup.py custom hooks, inline install decoders |
+| Credential handling | Sensitive file reads plus network primitives, environment serialization plus sending, Keychain extraction plus network code, credential archive uploads |
+| CI workflows | Complete secrets-context export, privileged pull-request checkout, direct untrusted event interpolation into inline shell steps |
+| Persistence/remote loaders | Profile writes plus downloads, cron plus remote execution, transaction-data decoding plus interpreter spawning |
+| Published artifact fingerprints | Bitdefender agent-repository campaign, ChainDrop, compromised agent-framework/LiteLLM/durabletask artifacts, PolinRider loaders, npm campaign droppers/stealers |
+
+Heuristics are literal RE2 shapes/co-occurrences, **not an AST/data-flow proof**,
+semantic understanding or malware verdict. Ordinary API access, an import,
+Base64 decoding, a hook or a cryptocurrency API request alone is insufficient for
+the corresponding combined rules. The inline CI interpolation rule does not
+claim to parse all YAML blocks or shell syntax. Script comments and testing
+fixtures can still match. Dependencies in excluded directories and archived
+contents remain outside text inspection. Do not equate rule counts with detection
+rates against real malware.
+
+Full provenance, selected artifacts and controlled coverage results are recorded
+in [the revision 3 research note](research/project-rules-2026-12.md).
 
 ## Local command interface
 
