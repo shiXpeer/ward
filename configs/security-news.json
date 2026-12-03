@@ -226,6 +226,290 @@
           ]
         }
       ]
+    },
+    {
+      "source": "cursor",
+      "id": "claude-code-extension-2026-10",
+      "headline": "A tampered coding extension may leave an SSH backdoor",
+      "dek": "Two extension versions distributed through the Cursor marketplace were malicious. Ward can inspect current metadata and published traces.",
+      "summary": "Cursor identified modified Anthropic.claude-code 2.1.312 and 2.1.313 packages. A current extension version alone cannot prove where it was downloaded or whether an older copy ran. Updating or uninstalling is not sufficient to exclude persistence. Ward reads extension metadata and specific published SSH and LaunchAgent indicators without running the vendor remediation script.",
+      "publisher": "Cursor",
+      "kind": "attack",
+      "published": "2026-10-29T00:00:00Z",
+      "references": [
+        "https://cursor.com/blog/claude-code-extension-security-notice",
+        "https://cursor.com/en-US/blog/security-incident-update"
+      ],
+      "advice": "If you installed one of the tampered packages during the incident, follow the vendor recovery guidance and rotate exposed credentials. A negative local check cannot reconstruct earlier activity.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.todesktop.230313mzl4w4u92"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "iterm2",
+      "id": "kitty-image-2026-11",
+      "headline": "Update iTerm2 before displaying untrusted terminal content",
+      "dek": "A crafted file can turn terminal replies into commands. Version 3.7.9 fixes the issue.",
+      "summary": "The researcher identifies iTerm2 3.6.1 through 3.7.8 as affected. The vendor confirms hardening of Kitty image, drag-and-drop and title responses in 3.7.9. Ward compares release metadata; it never sends exploit sequences into a terminal. No incident-specific local compromise test is established by this version check.",
+      "publisher": "iTerm2",
+      "kind": "vulnerability",
+      "published": "2026-11-21T00:00:00Z",
+      "references": [
+        "https://ii4gsp.github.io/iterm2-rce/",
+        "https://iterm2.com/downloads.html"
+      ],
+      "advice": "Update to 3.7.9 or later and avoid displaying untrusted terminal content until updated.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.googlecode.iterm2"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-123014",
+      "headline": "An iTerm2 link handler needs a security update",
+      "dek": "The fixed URL handler first shipped in 3.7.7beta2.",
+      "summary": "The CNA record describes argument injection through crafted x-man-page URLs. Stable 3.7.7 contains the fix, but a beta version must be compared correctly. Ward reads the installed release only; it does not open a crafted link or infer that the handler has been exploited.",
+      "publisher": "iTerm2",
+      "kind": "vulnerability",
+      "published": "2026-11-05T00:00:00Z",
+      "references": [
+        "https://github.com/CVEProject/cvelistV5/blob/main/cves/2026/123xxx/CVE-2026-123014.json",
+        "https://iterm2.com/downloads.html"
+      ],
+      "advice": "Install the current stable iTerm2 release. Do not open unexpected manual-page links in an outdated copy.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.googlecode.iterm2"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-125350",
+      "headline": "Opera patched a browser flaw used in attacks",
+      "dek": "Use Opera’s own fixed versions; Chrome and Opera have different numbering.",
+      "summary": "Opera One is fixed from 140.0.6074.18, GX from 139.0.6053.63, Air from 139.0.6053.62 and Neon from 139.0.6053.6. The underlying Chrome issue is fixed in 157.0.8103.50. Ward must not compare an Opera release number to Chrome’s. The automatic rule here covers Opera One; other editions need their exact release metadata.",
+      "publisher": "Opera",
+      "kind": "vulnerability",
+      "published": "2026-11-12T00:00:00Z",
+      "references": [
+        "https://blogs.opera.com/security/2026/11/update-your-browser-security-fix-for-chrome-zero-day-cve-2026-125350/"
+      ],
+      "advice": "Update your edition of Opera. Attacks reported elsewhere do not establish compromise of this device.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.operasoftware.Opera"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-112603",
+      "headline": "Xcode’s Instruments component received a security fix",
+      "dek": "Apple fixes a potential privilege-escalation issue in Xcode 27.2.",
+      "summary": "The Apple advisory and CNA record identify an Instruments logic issue that could let an application gain root privileges. Ward compares Xcode release metadata. It does not attempt privilege escalation or treat an installed development tool as evidence that an attack occurred.",
+      "publisher": "Apple",
+      "kind": "vulnerability",
+      "published": "2026-11-20T00:00:00Z",
+      "references": [
+        "https://support.apple.com/en-us/149589"
+      ],
+      "advice": "Install Xcode 27.2 or later. Check other Xcode copies separately if you keep several installations.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.apple.dt.Xcode"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "jetbrains",
+      "id": "toolbox-config-url-2026-11",
+      "headline": "Toolbox fixed unsafe enterprise configuration links on Windows",
+      "dek": "The CNA record limits CVE-2026-123855 to Windows.",
+      "summary": "Toolbox before 3.6.1 could process enterprise configuration URLs unsafely. The authoritative CVE record explicitly lists Windows. Ward must not turn a Toolbox installation on macOS into a confirmed finding for this issue. No macOS probe is offered for a Windows-only claim.",
+      "publisher": "JetBrains",
+      "kind": "vulnerability",
+      "published": "2026-11-06T00:00:00Z",
+      "references": [
+        "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/123xxx/CVE-2026-123855.json",
+        "https://www.jetbrains.com/privacy-security/issues-fixed/"
+      ],
+      "advice": "On Windows, update Toolbox to 3.6.1 or later. This specific advisory is not established as applicable to macOS.",
+      "subjects": [
+        {
+          "kind": "os",
+          "value": "windows"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "jetbrains",
+      "id": "emudhra-trust-2026-10",
+      "headline": "JetBrains tools need their own certificate security updates",
+      "dek": "Updating macOS alone does not repair the runtime and embedded browser trust stores.",
+      "summary": "JetBrains documents separate fixes for JBR, JCEF and jetbrainsd. The Java release string can remain unchanged while the build changes, so release-only matching cannot certify the runtime as fixed. For PhpStorm, fixed lines include 2026.3, 2026.2.4, 2026.1.5.1 and 2025.3.6.2. The 2025.2.6.3 line contains only the JBR fix and also needs the browser workaround. Browser protection may depend on certificate-update connectivity.",
+      "publisher": "JetBrains",
+      "kind": "vulnerability",
+      "published": "2026-11-13T00:00:00Z",
+      "references": [
+        "https://blog.jetbrains.com/security/2026/10/compromised-emudhra-certificates-ides/",
+        "https://support.jetbrains.com/hc/en-us/articles/40457160195602-Compromised-eMudhra-certificates-update-and-verify-JetBrains-IDEs"
+      ],
+      "advice": "Update every IDE, its runtime and Toolbox. Follow the vendor guidance for old branches and blocked certificate updates. Ward does not yet verify all runtime/browser/service trust stores.",
+      "subjects": [
+        {
+          "kind": "application_prefix",
+          "value": "com.jetbrains."
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "forever-security",
+      "id": "embrace-codex-2026-10",
+      "headline": "Be careful with untrusted pages inside coding assistants",
+      "dek": "Research reports file access through embedded browsers; a verified fixed Codex version is not established here.",
+      "summary": "Forever Security reported EMBRACE on October 29. Its publication described the Codex issue as unpatched at publication time. It does not provide a reliable fixed Codex release or confirmed local IOC. Ward therefore presents guidance rather than inventing a vulnerable-version boundary or running an exploit against your browser. The report’s publication-time status is not a claim about every current build.",
+      "publisher": "Forever Security",
+      "kind": "research",
+      "published": "2026-10-29T00:00:00Z",
+      "references": [
+        "https://forever.security/blog/embrace-hacking-5-ai-assistants-embedded-browsers"
+      ],
+      "advice": "Keep the app updated, avoid opening untrusted project HTML in embedded browsers, and review vendor advisories. A current version alone is not proof this reported issue is fixed.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.openai.codex"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-111760",
+      "headline": "Update Git before cloning unfamiliar repositories",
+      "dek": "A crafted repository can redirect Git into attacker-controlled metadata and hooks.",
+      "summary": "Fixed Git branches are 2.50.2, 2.51.3, 2.52.1, 2.53.1, 2.54.1, 2.55.1 and 2.56.1. Avoiding recursive clones alone is not sufficient. Ward compares proven upstream package metadata without invoking Git inside an untrusted repository; Apple Git and distributor backports require their own provenance.",
+      "publisher": "Git",
+      "kind": "vulnerability",
+      "published": "2026-11-10T00:00:00Z",
+      "references": [
+        "https://github.com/git/git/security/advisories/GHSA-vp2w-7xxj-jvxr",
+        "https://github.blog/open-source/git/git-security-vulnerabilities-announced-7/"
+      ],
+      "advice": "Update Git through its distributor, including bundled copies. Until then, avoid cloning untrusted repositories.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "git"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-105802",
+      "headline": "Git LFS needs an update before handling untrusted projects",
+      "dek": "Version 3.8.1 fixes unsafe interpretation of repository configuration.",
+      "summary": "The upstream advisory identifies affected releases since 0.6.0 and fixes in 3.8.1. Ward checks proven upstream package metadata and can read a project you explicitly select. A configuration marker alone is not malware, and reading configuration does not establish that it was executed. No project hook or Git command is run.",
+      "publisher": "Git LFS",
+      "kind": "vulnerability",
+      "published": "2026-10-22T00:00:00Z",
+      "references": [
+        "https://github.com/git-lfs/git-lfs/releases/tag/v3.8.1",
+        "https://github.com/advisories/GHSA-xrgv-7vx6-5vx6"
+      ],
+      "advice": "Update Git LFS to 3.8.1 or later. Review unfamiliar submodule and LFS settings before using a project.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "git-lfs"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "nvd",
+      "id": "CVE-2026-105803",
+      "headline": "Git LFS needs an update before handling untrusted projects",
+      "dek": "Version 3.8.1 fixes unsafe interpretation of repository configuration.",
+      "summary": "The upstream advisory identifies affected releases since 1.3.0 and fixes in 3.8.1. Ward checks proven upstream package metadata and can read a project you explicitly select. A configuration marker alone is not malware, and reading configuration does not establish that it was executed. No project hook or Git command is run.",
+      "publisher": "Git LFS",
+      "kind": "vulnerability",
+      "published": "2026-10-22T00:00:00Z",
+      "references": [
+        "https://github.com/git-lfs/git-lfs/releases/tag/v3.8.1",
+        "https://github.com/advisories/GHSA-x72p-hmqp-46hw"
+      ],
+      "advice": "Update Git LFS to 3.8.1 or later. Review unfamiliar submodule and LFS settings before using a project.",
+      "subjects": [
+        {
+          "kind": "package",
+          "value": "git-lfs"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "macpaw",
+      "id": "security-incident-2026-12",
+      "headline": "MacPaw reports exposure of some customer information",
+      "dek": "The incident does not by itself mean your Mac or installed app was compromised.",
+      "summary": "MacPaw reports access to internal repositories and exposure of early Eney beta chats and some CleanMyMac customer email/IP information. App presence only indicates that the notice may be relevant. A local scan cannot determine whether your account appears in the stolen data. The vendor is contacting affected people directly.",
+      "publisher": "MacPaw",
+      "kind": "breach",
+      "published": "2026-12-01T00:00:00Z",
+      "references": [
+        "https://macpaw.com/news/security-incident-update"
+      ],
+      "advice": "Review the vendor notice and direct account notification. Be alert for phishing; no local reinstall or invented IOC check can prove account non-exposure.",
+      "subjects": [
+        {
+          "kind": "application_id",
+          "value": "com.macpaw.CleanMyMac5"
+        },
+        {
+          "kind": "application_id",
+          "value": "com.macpaw.CleanMyMac4"
+        },
+        {
+          "kind": "application_id",
+          "value": "com.macpaw.Eney"
+        }
+      ],
+      "aliases": []
+    },
+    {
+      "source": "bitdefender",
+      "id": "ai-agent-github-campaign-2026-11",
+      "headline": "Unfamiliar projects can trick coding agents into running malware",
+      "dek": "Ward can inspect selected project files and compare published payload fingerprints.",
+      "summary": "Bitdefender documents instructions and session hooks that direct agents to run a concealed setup script. AGENTS.md, CLAUDE.md and hooks are legitimate by themselves. Ward reads the project you choose and compares the published payload MD5 indicators; it never follows instructions found inside those files or runs setup scripts. A file match is not proof that the payload executed.",
+      "publisher": "Bitdefender",
+      "kind": "attack",
+      "published": "2026-11-17T00:00:00Z",
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ],
+      "advice": "Inspect unfamiliar instructions and hooks before trusting a project. If a published payload is found, stop using the project and investigate potential credential exposure.",
+      "subjects": [],
+      "aliases": []
     }
   ],
   "feeds": [

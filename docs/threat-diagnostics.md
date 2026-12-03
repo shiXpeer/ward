@@ -273,3 +273,27 @@ Inferred vendor-family prefix tags remain context badges, not proof that the
 specific product is installed. Device association and inline version/update
 suggestions use scoped selectors; explicit reviewed article subjects may still
 use a family prefix. Exact CVE/source evidence remains eligible independently.
+
+## Version, configuration and IOC observations v2
+
+The optional signed `diagnostics_v2` manifest field is separate from v1, so older
+agents continue using their original bounded operation set. Publisher policy v2 is
+split into legacy and extended fields on export. The client exposes the combined
+reviewed plan only when its matching database publication is installed.
+
+The v2 engine implements typed `installed_version`, `extension_version`,
+`user_file_contains`, `user_file_sha256`, `workspace_file_contains` and
+`workspace_file_md5`. The MD5 operation is a published-malware-IOC comparison, never
+an integrity or signature check. Version ranges explicitly name introduced/fixed
+releases, with bounded numeric alpha/beta/rc ordering; unknown vendor formats remain
+unknown. Homebrew versions require proven core-receipt provenance.
+
+Observations have independent `version`, `configuration` and `indicator` purposes.
+They are not interpreted as one AND expression. In particular, a fixed software
+version cannot suppress IOC collection. Configuration markers are review signals,
+not confirmed malicious settings. Missing indicators never prove absence of compromise.
+A user-selected project is passed with `-diagnostic-workspace /path/to/project`;
+without this explicit local capability project checks remain unknown.
+
+See [the coverage audit](research/threat-coverage-2026-12.md) for verified ranges,
+source references and the checks that are deliberately still unsupported.

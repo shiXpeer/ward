@@ -9,7 +9,7 @@ struct ThreatPublication: Decodable {
     let catalog: ThreatCatalog?
     let diagnostics: NewsDiagnosticPolicy?
     func recipe(_ item: ThreatArticle, platform: String = "darwin", now: Date = Date()) -> NewsDiagnosticPolicy.Recipe? {
-        guard expiry.map({ $0 > now }) == true, let diagnostics, diagnostics.version == 1 else { return nil }
+        guard expiry.map({ $0 > now }) == true, let diagnostics, [1, 2].contains(diagnostics.version) else { return nil }
         let matches = diagnostics.recipes.filter { $0.source == item.source && $0.advisory_ids.contains(item.idValue) && $0.platforms.contains(platform) }
         return matches.count == 1 ? matches.first : nil
     }
@@ -29,7 +29,7 @@ struct NewsDiagnosticPolicy: Decodable {
         let source: String; let advisory_ids, platforms: [String]
         var summary: String?
         var checks: [Check]?
-        struct Check: Decodable { let id, kind: String; var path: String? }
+        struct Check: Decodable { let id, kind: String; var path: String?; var purpose: String? }
     }
 }
 
@@ -777,7 +777,9 @@ private struct NewsCheckPanel: View {
         saved?.isCurrent(publication: model.threatPublication, report: model.devices.first { $0.id == "local" }?.report) == true
     }
     private var plan: [(id: String, kind: String)] {
-        [("inventory", "inventory"), ("versions", "version_matching")] + (model.threatPublication?.recipe(item)?.checks ?? []).map { ($0.id, $0.kind) }
+        let checks = model.threatPublication?.recipe(item)?.checks ?? []
+        let prefix: [(id: String, kind: String)] = checks.first?.purpose == nil ? [("inventory", "inventory"), ("versions", "version_matching")] : [("inventory", "inventory")]
+        return prefix + checks.map { ($0.id, $0.kind) }
     }
     private func state(_ id: String) -> String {
         if (checking || current), model.diagnosticRunID == item.id, let event = model.diagnosticSteps.first(where: { $0.id == id }) {
@@ -793,15 +795,21 @@ private struct NewsCheckPanel: View {
         if model.diagnosticRunID == item.id && !model.diagnosticIssue.isEmpty { return "skipped" }
         return "pending"
     }
+    @ViewBuilder private func assessment(_ name: String, _ value: String?) -> some View {
+        let attention = ["present", "indicators_observed"].contains(value ?? "")
+        let absent = ["absent", "indicators_not_observed"].contains(value ?? "")
+        let text = attention ? "Needs attention" : absent ? "No match in checked scope" : value == "unknown" ? "Could not fully check" : "Not checked"
+        HStack(spacing: 6) { Image(systemName: attention ? "exclamationmark.circle.fill" : "circle").foregroundStyle(attention ? Color.orange : .secondary); Text(name + ": " + text) }.font(.caption)
+    }
     private func tint(_ status: String) -> Color {
         switch status { case "completed", "absent", "not_observed", "condition_not_observed": return .green
-        case "conditions_observed", "failed": return .red
+        case "conditions_observed", "vulnerable_version", "indicators_observed", "failed": return .red
         case "pending", "skipped": return .secondary
         default: return .orange }
     }
     private func symbol(_ status: String) -> String {
         switch status { case "completed", "absent", "not_observed", "condition_not_observed": return "checkmark.circle.fill"
-        case "conditions_observed", "failed": return "xmark.circle.fill"
+        case "conditions_observed", "vulnerable_version", "indicators_observed", "failed": return "xmark.circle.fill"
         case "pending": return "circle"
         case "skipped": return "minus.circle"
         default: return "exclamationmark.circle.fill" }
@@ -871,7 +879,15 @@ private struct NewsCheckPanel: View {
                     Label("Ready to check", systemImage: "checkmark.shield").foregroundStyle(.secondary)
                     Text("Start when you are ready. Results will appear here.").font(.callout).foregroundStyle(.secondary)
                 }
-            }.font(.headline).frame(height: 82, alignment: .topLeading)
+            }.font(.headline).frame(minHeight: 82, alignment: .topLeading)
+            if current, let saved, saved.version == 2 {
+                VStack(alignment: .leading, spacing: 5) {
+                    assessment("Version", saved.version_status)
+                    assessment("Configuration", saved.configuration_status)
+                    assessment("Published traces", saved.compromise)
+                    Text("Missing traces do not rule out compromise.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
             if model.diagnosticRunID == item.id && !model.diagnosticIssue.isEmpty {
                 Label(model.diagnosticIssue, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.orange)
             }

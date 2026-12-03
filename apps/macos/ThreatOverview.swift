@@ -14,9 +14,9 @@ enum ThreatDisposition: String {
     var priority: Int { self == .action ? 0 : self == .incomplete ? 1 : self == .review ? 2 : 3 }
     static func classify(status: String?, current: Bool, otherDevices: Bool, coverageGaps: Int = 0) -> Self {
         guard current else { return .review }
-        if coverageGaps > 0 && status != "conditions_observed" { return .incomplete }
+        if coverageGaps > 0 && !["conditions_observed", "vulnerable_version", "indicators_observed"].contains(status ?? "") { return .incomplete }
         switch status {
-        case "conditions_observed": return .action
+        case "conditions_observed", "vulnerable_version", "indicators_observed": return .action
         case "condition_not_observed", "not_observed": return otherDevices ? .review : .clear
         case "failed", "inconclusive": return .incomplete
         default: return .review
@@ -36,7 +36,7 @@ struct ThreatCase: Identifiable {
     var needsAttention: Bool { related && disposition != .clear }
     var explanation: String {
         if current, let receipt {
-            if receipt.coverage_gaps > 0 && receipt.status != "conditions_observed" { return "Some software could not be checked. Review the details." }
+            if receipt.coverage_gaps > 0 && !["conditions_observed", "vulnerable_version", "indicators_observed"].contains(receipt.status) { return "Some software could not be checked. Review the details." }
             if ["condition_not_observed", "not_observed"].contains(receipt.status), devices.contains(where: { $0.id != "local" }) {
                 return "Not found on this Mac. Other devices still need review."
             }
@@ -71,11 +71,16 @@ enum ThreatOverview {
         }
         return groups(candidates).compactMap { articles in
             guard let item = articles.first(where: { publication?.supportsCheck($0, now: now) == true }) ?? articles.first else { return nil }
-            let affected = devices.filter { device in articles.contains { article in scopedMatch(article, report: device.report) || index.observations(for: article).contains { $0.deviceID == device.id } } }
+            var affected = devices.filter { device in articles.contains { article in scopedMatch(article, report: device.report) || index.observations(for: article).contains { $0.deviceID == device.id } } }
             let receipts = results.filter { r in articles.contains { $0.id == r.id } }
             let local = devices.first { $0.id == "local" }?.report
             let currentReceipts = receipts.filter { $0.isCurrent(publication: publication, report: local, now: now) }
             let receipt = currentReceipts.sorted { ThreatDisposition.classify(status: $0.status, current: true, otherDevices: false, coverageGaps: $0.coverage_gaps).priority < ThreatDisposition.classify(status: $1.status, current: true, otherDevices: false, coverageGaps: $1.coverage_gaps).priority }.first ?? receipts.first
+            if let receipt, receipt.isCurrent(publication: publication, report: local, now: now),
+               ["vulnerable_version", "indicators_observed"].contains(receipt.status),
+               !affected.contains(where: { $0.id == "local" }), let device = devices.first(where: { $0.id == "local" }) {
+                affected.append(device)
+            }
             return ThreatCase(id: groupKey(item), articles: articles, item: item, devices: affected, canCheck: publication?.supportsCheck(item, now: now) == true,
                               receipt: receipt, current: receipt.map { $0.isCurrent(publication: publication, report: local, now: now) } ?? false)
         }.sorted { if $0.disposition.priority != $1.disposition.priority { return $0.disposition.priority < $1.disposition.priority }; return ($0.item.published ?? "") > ($1.item.published ?? "") }

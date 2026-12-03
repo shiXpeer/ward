@@ -11,17 +11,19 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
     let recipe_revision: Int?
     let evidence: [Evidence]
     let compromise: String
+    var version_status: String? = nil
+    var configuration_status: String? = nil
     let components: [MatchedComponent]?
     let omitted_matches: Int?
     struct MatchedComponent: Codable { let component, version, origin, status: String }
     struct Evidence: Codable { let check_id, kind, status, detail: String }
     var id: String { source + "\u{1f}" + advisory_id }
     var completed: Bool {
-        version == 1 && ["conditions_observed", "condition_not_observed", "not_observed", "needs_review", "inconclusive"].contains(status) && finished != nil
+        [1, 2].contains(version) && ["conditions_observed", "condition_not_observed", "not_observed", "needs_review", "inconclusive", "vulnerable_version", "indicators_observed"].contains(status) && finished != nil
     }
     var finished: Date? { ThreatPublication.date(finished_at) }
     func isCurrent(publication: ThreatPublication?, report: Report?, now: Date = Date()) -> Bool {
-        guard version == 1, let publication, publication.revision == publication_revision,
+        guard [1, 2].contains(version), let publication, publication.revision == publication_revision,
               publication.expiry.map({ $0 > now }) == true, let finished,
               finished <= now.addingTimeInterval(60), now.timeIntervalSince(finished) < 86400 else { return false }
         if let report, let generated = ThreatPublication.date(report.generated_at), generated > finished {
@@ -40,6 +42,8 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
     }
     var title: String {
         switch status {
+        case "indicators_observed": return "Suspicious traces found"
+        case "vulnerable_version": return "Affected version found"
         case "conditions_observed": return "Action recommended"
         case "condition_not_observed": return "Not found in this check"
         case "not_observed": return "No matches in checked software"
@@ -49,6 +53,7 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
         }
     }
     var plainSummary: String {
+        if version == 2 { return summary }
         switch status {
         case "conditions_observed": return "The installed version and checked conditions match. Review the fix."
         case "condition_not_observed": return "This check did not confirm the issue. Other risks may remain."
@@ -121,7 +126,11 @@ struct ThreatCheckEvent: Decodable, Sendable {
     static func title(_ kind: String) -> String {
         switch kind {
         case "inventory": return "Read installed software"
-        case "version_matching": return "Check affected versions"
+        case "version_matching", "installed_version": return "Check affected versions"
+        case "extension_version": return "Read extension version"
+        case "user_file_contains", "user_file_sha256": return "Inspect published traces"
+        case "workspace_file_contains": return "Review project configuration"
+        case "workspace_file_md5": return "Check known payload fingerprints"
         case "host_architecture": return "Check processor type"
         case "component_binary_bits": return "Inspect library compatibility"
         case "listener": return "Check the local service"

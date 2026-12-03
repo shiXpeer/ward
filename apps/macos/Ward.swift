@@ -813,7 +813,15 @@ private struct WardPreferences: Codable {
             guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
             let feedID = beacon.id
-            let options = try threatAgentOptions(beacon)
+            var options = try threatAgentOptions(beacon)
+            if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") }) == true {
+                let panel = NSOpenPanel()
+                panel.title = "Choose the project to inspect"
+                panel.message = "Ward only reads files in this project. It never runs project commands or hooks."
+                panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
+                guard panel.runModal() == .OK, let url = panel.url else { return }
+                options += ["-diagnostic-workspace", url.path]
+            }
             let data = try await diagnosticAgentJSON(agent, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: options),
                                                    event: { [weak self] event in
                 guard event.type == "step", self?.diagnosticRunID == item.id else { return }
@@ -824,9 +832,14 @@ private struct WardPreferences: Codable {
                 if self?.threatCheckCancelled == true { process.terminate() }
             })
             let result = try ThreatCheckEvent.finalResult(data)
-            guard activeFeed == feedID, result.version == 1, result.source == item.source,
+            guard activeFeed == feedID, [1, 2].contains(result.version), result.source == item.source,
                   result.advisory_id == item.idValue else { throw WardError("Check result could not be verified.") }
+            let previous = diagnosticResults.first { $0.id == result.id }
+            diagnosticResults.removeAll { $0.id == result.id }
             diagnosticResults.insert(result, at: 0)
+            if preferences.findingNotifications, ["vulnerable_version", "indicators_observed"].contains(result.status), previous?.status != result.status {
+                _ = await deliverSystemNotification(title: "Security check needs attention", body: result.title + ". Open Ward to review the result.", destination: .threats)
+            }
             diagnosticResults = Array(diagnosticResults.prefix(100))
         } catch { diagnosticIssue = threatCheckCancelled ? "Check canceled." : error.localizedDescription }
     }
@@ -885,7 +898,7 @@ private struct WardPreferences: Codable {
             let historyData = try await diagnosticAgentJSON(agent, arguments: ["diagnostic-history"] + (try threatAgentOptions(beacon)), seconds: 20)
             let history = try JSONDecoder().decode([ThreatDiagnosticResult].self, from: historyData)
             guard activeFeed == feedID else { diagnosticResults = []; return }
-            diagnosticResults = history.filter { $0.version == 1 }.prefix(100).map { $0 }
+            diagnosticResults = history.filter { [1, 2].contains($0.version) }.prefix(100).map { $0 }
             } catch { diagnosticResults = []; diagnosticIssue = "Saved check results could not be loaded." }
         } catch {
             threatPublication = nil

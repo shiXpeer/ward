@@ -176,6 +176,9 @@ import zlib
 
         precondition(ThreatDisposition.classify(status: nil, current: false, otherDevices: false) == .review)
         precondition(ThreatDisposition.classify(status: "conditions_observed", current: true, otherDevices: false) == .action)
+        precondition(ThreatDisposition.classify(status: "vulnerable_version", current: true, otherDevices: false) == .action)
+        precondition(ThreatDisposition.classify(status: "indicators_observed", current: true, otherDevices: false, coverageGaps: 2) == .action)
+        precondition(ThreatDisposition.classify(status: "needs_review", current: true, otherDevices: false) == .review)
         precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: false) == .clear)
         precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: true) == .review)
         precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: false, coverageGaps: 1) == .incomplete)
