@@ -103,3 +103,39 @@ Fixture tests cover combined conditions, harmless non-matches, policy updates,
 large fingerprints, read limits, cancellation, path escapes, symlinks/FIFOs and
 finding caps. Exporter tests verify rules survive signing and reject tampering
 or unsupported versions. No malware or production host is used in tests.
+
+## Watched folders
+
+The **Watched folders** list stores up to 16 explicitly selected directories and
+local bookmarks, bound to the Beacon chosen when each folder was added. Watching
+starts before its initial check. FSEvents observes nested file changes without
+following symlinks. Events outside the selected root, excluded directories, paths
+beyond the 12-level analysis boundary and Ward's private state are filtered out.
+All checks still run through the same bounded offline agent and signed rules.
+
+A three-second quiet period coalesces saves. A continuous event burst is scheduled
+within 30 seconds; file-event checks for one folder start no more often than every
+30 seconds, and all checks run serially behind existing Ward tasks. Events during
+a check remain queued for another check. Queue delays can be longer while another
+task is running. Pause and remove stop future checks and cancel an active check
+for that folder; remove never deletes the selected directory or its contents.
+
+Ward rechecks enabled roots on startup and wake, on a change to the installed
+signed rule revision, after dropped/overflow events and with an hourly bounded
+reconciliation pass. Rule metadata is read from the local authenticated database
+once a minute, not fetched from the server. Missing roots and unavailable/expired
+rules stay visible as errors; they never become an empty successful result. Folder
+bookmarks resolve without showing permission dialogs or mounting disconnected
+volumes automatically. Unavailable folders are retried locally once a minute.
+
+Each watched folder keeps its latest result and error in private bounded file
+state (`project-watch/folders.json`, mode 0600). A failure does not erase the last
+completed result. New finding identities can produce a system notification if
+**New security findings** is enabled; repeated unchanged matches do not notify.
+Notification clicks route to Projects & Skills. No event paths or results are
+uploaded. The watch list resumes after Ward restarts. Closing its window preserves
+watching; fully quitting Ward stops it. Use the existing **Launch Ward at login**
+setting to resume after login.
+
+The selected directory is level zero. Files under twelve nested directories are
+included; a thirteenth directory is skipped and reported as a coverage gap.

@@ -782,7 +782,9 @@ private struct WardPreferences: Codable {
     @Published var checkingThreatID: String?
     @Published var diagnosticIssue = ""
     @Published var diagnosticSteps: [ThreatCheckEvent] = []
+    let projectWatch = ProjectWatchController()
     @Published var projectInspection: ProjectInspectionResult?
+    @Published var projectInspectionSource: UUID?
     @Published var projectRules: ProjectRulesInfo?
     @Published var projectIssue = ""
     @Published var inspectingProject = false
@@ -790,8 +792,8 @@ private struct WardPreferences: Codable {
     private var projectProcess: Process?
     private var projectCanceled = false
     func loadProjectInspection() async {
-        guard !inspectingProject else { return }
-        projectIssue = ""; projectRules = nil; projectInspection = nil
+        projectIssue = ""; projectRules = nil
+        if !inspectingProject { projectInspection = nil; projectInspectionSource = nil }
         do {
             guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a signed database source first.") }
@@ -799,9 +801,12 @@ private struct WardPreferences: Codable {
             let rules = try await projectAgentJSON(agent, arguments: ["project-rules"] + options)
             guard activeFeed == feedID else { return }
             projectRules = try JSONDecoder().decode(ProjectRulesInfo.self, from: rules)
+            projectWatch.refreshRulesSoon()
+            guard !inspectingProject else { return }
             let history = try await projectAgentJSON(agent, arguments: ["project-history"] + options)
             guard activeFeed == feedID else { return }
             projectInspection = try JSONDecoder().decode(ProjectInspectionResult?.self, from: history)
+            projectInspectionSource = feedID
         } catch { projectIssue = error.localizedDescription }
     }
     func inspectProject() async {
@@ -811,23 +816,52 @@ private struct WardPreferences: Codable {
         panel.message = "Ward checks files locally using signed Beacon rules. It never runs project code, installs dependencies or uploads your files."
         panel.prompt = "Check folder"; panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            guard let source = activeFeed else { throw WardError("Choose a signed database source first.") }
+            _ = try await runProjectInspection(folder: folder, beaconID: source)
+        } catch { projectIssue = projectCanceled ? "Check canceled. The previous completed result is shown." : error.localizedDescription }
+    }
+    private func runProjectInspection(folder: URL, beaconID: UUID, background: Bool = false) async throws -> ProjectInspectionResult {
+        guard !busy, !checkingAppVersions, !installingApplication, !inspectingProject else { throw WardError("Another task is running.") }
         inspectingProject = true; busy = true; projectFiles = 0; projectIssue = ""; projectCanceled = false
         defer { inspectingProject = false; busy = false; projectProcess = nil }
-        do {
-            guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
-                  let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a signed database source first.") }
-            let feedID = beacon.id
-            let data = try await projectAgentJSON(agent, arguments: ["inspect-project", "-folder", folder.path, "-diagnostic-events"] + (try threatAgentOptions(beacon)), progress: { [weak self] value in
-                self?.projectFiles = value
-            }, started: { [weak self] process in
-                self?.projectProcess = process
-                if self?.projectCanceled == true { process.terminate() }
-            })
-            guard activeFeed == feedID else { return }
-            let result = try JSONDecoder().decode(ProjectInspectionResult.self, from: data)
-            guard result.version == 1, result.root == folder.path else { throw WardError("Unexpected project inspection result.") }
-            projectInspection = result
-        } catch { projectIssue = projectCanceled ? "Check canceled. The previous completed result is shown." : error.localizedDescription }
+        guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+              let beacon = beacons.first(where: { $0.id == beaconID }) else { throw WardError("The selected Beacon is unavailable.") }
+        let data = try await projectAgentJSON(agent, arguments: ["inspect-project", "-folder", folder.path, "-diagnostic-events"] + (try threatAgentOptions(beacon)), progress: { [weak self] value in
+            self?.projectFiles = value
+        }, started: { [weak self] process in
+            self?.projectProcess = process
+            if self?.projectCanceled == true { process.terminate() }
+        })
+        let result = try JSONDecoder().decode(ProjectInspectionResult.self, from: data)
+        guard result.version == 1, result.root == folder.path else { throw WardError("Unexpected project inspection result.") }
+        if !background || (activeFeed == beaconID && selection == "project-inspection") { projectInspection = result; projectInspectionSource = beaconID }
+        return result
+    }
+    func addWatchedProject() {
+        guard let source = activeFeed else { projectIssue = "Choose a signed database source first."; return }
+        let panel = NSOpenPanel(); panel.title = "Watch a project or skill folder"
+        panel.message = "Ward will recheck this folder after files change, while it is running. Analysis stays local. You can pause or remove the folder at any time."
+        panel.prompt = "Watch folder"; panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do { try projectWatch.add(folder, beaconID: source) } catch { projectIssue = error.localizedDescription }
+    }
+    private func startProjectWatching() {
+        projectWatch.start(ready: { [weak self] in
+            guard let self else { return false }
+            return !self.busy && !self.checkingAppVersions && !self.installingApplication && !self.runningLaunchChecks
+        }, rules: { [weak self] source in
+            guard let self, let beacon = self.beacons.first(where: { $0.id == source }),
+                  let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent") else { throw WardError("The selected Beacon is unavailable.") }
+            let data = try await projectAgentJSON(agent, arguments: ["project-rules"] + (try self.threatAgentOptions(beacon)))
+            return try JSONDecoder().decode(ProjectRulesInfo.self, from: data)
+        }, inspect: { [weak self] folder, source in
+            guard let self else { throw WardError("Ward is not running.") }
+            return try await self.runProjectInspection(folder: folder, beaconID: source, background: true)
+        }, cancel: { [weak self] in self?.cancelProjectInspection() }, notify: { [weak self] folder, count in
+            guard let self, self.preferences.findingNotifications else { return }
+            _ = await self.deliverSystemNotification(title: "Project check needs attention", body: folder.name + ": " + String(count) + " new findings. Open Ward to review.", destination: .projects)
+        })
     }
     func cancelProjectInspection() {
         projectCanceled = true
@@ -1064,6 +1098,7 @@ private struct WardPreferences: Codable {
             }
         }
         watchInstalledVersions()
+        startProjectWatching()
         Task { [weak self] in self?.startLaunchChecks() }
     }
     private func configureOfficialBeacon() {
@@ -1995,6 +2030,11 @@ private struct WardPreferences: Codable {
 #endif
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        model?.projectWatch.stop()
+        model?.cancelProjectInspection()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func quitCompletely() {
@@ -2694,7 +2734,7 @@ struct Dashboard: View {
                     model.devicePath = routed
                 }
             }
-            if newValue == "settings" || newValue == "threats" {
+            if newValue == "settings" || newValue == "threats" || newValue == "project-inspection" {
                 menuDrill = false
                 menuSection = nil
             } else if let section = section(for: newValue), menuSection != section {

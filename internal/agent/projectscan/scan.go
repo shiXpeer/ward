@@ -186,7 +186,12 @@ func Run(ctx context.Context, rootPath string, p *model.Policy, revision int64, 
 			return nil
 		}
 		if d.IsDir() {
-			if name != "." && (excluded[d.Name()] || strings.Count(name, "/") >= 12) {
+			if name != "." && strings.Count(name, "/") >= 12 {
+				r.Excluded++
+				warn("Folders deeper than 12 levels were not inspected.")
+				return fs.SkipDir
+			}
+			if name != "." && excluded[d.Name()] {
 				r.Excluded++
 				return fs.SkipDir
 			}

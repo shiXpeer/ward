@@ -4,13 +4,14 @@ import UserNotifications
 // Explicit destinations, including a narrow fallback for alerts delivered by
 // older Ward versions before navigation metadata was attached.
 enum WardNotificationDestination: String, Sendable {
-    case applications, findings, threats, servers, settings, wardUpdate
+    case applications, findings, threats, servers, settings, wardUpdate, projects
     static let key = "ward.destination"
     var page: String {
         switch self {
         case .applications: return "local:applications"
         case .findings: return "local:findings"
         case .threats: return "threats"
+        case .projects: return "project-inspection"
         case .servers: return "servers"
         case .settings: return "settings"
         case .wardUpdate: return "home"

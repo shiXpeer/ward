@@ -115,6 +115,9 @@ struct ProjectInspectionPage: View {
                     }.wardGlassButton().wardPointer().disabled(model.busy || model.checkingAppVersions)
                 }
 
+                WatchedProjectFoldersView(watcher: model.projectWatch, add: { model.addWatchedProject() }, sourceName: { source in model.beacons.first(where: { $0.id == source })?.name ?? "Source unavailable" }, show: { result, source in
+                    model.projectInspection = result; model.projectInspectionSource = source
+                })
                 if let result {
                     resultView(result)
                 } else {
@@ -127,7 +130,7 @@ struct ProjectInspectionPage: View {
                 DisclosureGroup("Scope and limits") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Local static analysis only. No AI, file uploads, URL reputation requests or code execution.")
-                        Text("Up to 5,000 files, 20,000 folder entries, 12 levels and 256 MiB read. Fingerprints: up to 64 MiB per file. Text patterns: up to 512 KiB. Archives are not unpacked; symbolic links are not followed.")
+                        Text("Up to 5,000 files, 20,000 folder entries, 12 levels and 256 MiB read. Fingerprints: up to 64 MiB per file. Text patterns: up to 512 KiB. The selected root is level 0. Archives are not unpacked; symbolic links are not followed.")
                         Text("Excluded folders: " + (model.projectRules?.excluded ?? []).joined(separator: ", "))
                         Text("Rules update with your signed Beacon database. Inspection does not contact Beacon.")
                     }.font(.callout).foregroundStyle(.secondary).padding(.top, 8)
@@ -142,8 +145,11 @@ struct ProjectInspectionPage: View {
                 Spacer()
                 Text("\(result.findings.count) findings").foregroundStyle(.secondary)
             }
-            if result.policy_revision != model.projectRules?.revision {
+            if (model.projectInspectionSource == nil || model.projectInspectionSource == model.activeFeed), let revision = model.projectRules?.revision, result.policy_revision != revision {
                 Text("Rules have changed since this check. Check the folder again.").font(.callout).foregroundStyle(.orange)
+            }
+            if let source = model.projectInspectionSource {
+                Text("Rules · " + (model.beacons.first(where: { $0.id == source })?.name ?? "Source unavailable")).font(.caption).foregroundStyle(.secondary)
             }
             Text(URL(fileURLWithPath: result.root).lastPathComponent).font(.headline)
             Text("\(result.files) files inspected · \(result.unchecked) unchecked · \(result.excluded) folders excluded").font(.callout).foregroundStyle(.secondary)

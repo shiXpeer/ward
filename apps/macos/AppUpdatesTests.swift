@@ -21,6 +21,7 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        try await runProjectWatchTests()
         precondition(WardNotificationDestination.resolve(identifier: "legacy", title: "Updates available", userInfo: [:], action: UNNotificationDefaultActionIdentifier) == .applications)
         precondition(WardNotificationDestination.resolve(identifier: "new", title: "Localized title", userInfo: [WardNotificationDestination.key: "applications"], action: UNNotificationDefaultActionIdentifier)?.page == "local:applications")
         precondition(WardNotificationDestination.resolve(identifier: "new", title: "Updates available", userInfo: [:], action: UNNotificationDismissActionIdentifier) == nil)
