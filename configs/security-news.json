@@ -31,7 +31,8 @@
           "command": "sbx version"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -76,7 +77,8 @@
           "command": "java -version"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -109,7 +111,8 @@
           "command": "cat /proc/fs/nfsd/versions 2>/dev/null"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "microsoft-security",
@@ -126,7 +129,8 @@
       "advice": "Enable repository secret scanning. Revoke and replace exposed credentials, then review cloud sign-in and audit logs. Deleting a secret from code is not enough.",
       "subjects": [],
       "manual_checks": [],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "docker-security",
@@ -168,7 +172,8 @@
             }
           ]
         }
-      ]
+      ],
+      "content_origin": "ward_review"
     },
     {
       "source": "openai-security",
@@ -190,7 +195,8 @@
         }
       ],
       "manual_checks": [],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -225,7 +231,8 @@
             }
           ]
         }
-      ]
+      ],
+      "content_origin": "ward_review"
     },
     {
       "source": "cursor",
@@ -247,7 +254,8 @@
           "value": "com.todesktop.230313mzl4w4u92"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "iterm2",
@@ -269,7 +277,8 @@
           "value": "com.googlecode.iterm2"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -291,7 +300,8 @@
           "value": "com.googlecode.iterm2"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -312,7 +322,8 @@
           "value": "com.operasoftware.Opera"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -333,7 +344,8 @@
           "value": "com.apple.dt.Xcode"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "jetbrains",
@@ -355,7 +367,8 @@
           "value": "windows"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "jetbrains",
@@ -377,7 +390,8 @@
           "value": "com.jetbrains."
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "forever-security",
@@ -398,7 +412,8 @@
           "value": "com.openai.codex"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -420,7 +435,8 @@
           "value": "git"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -442,7 +458,8 @@
           "value": "git-lfs"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "nvd",
@@ -464,7 +481,8 @@
           "value": "git-lfs"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "macpaw",
@@ -493,14 +511,15 @@
           "value": "com.macpaw.Eney"
         }
       ],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     },
     {
       "source": "bitdefender",
       "id": "ai-agent-github-campaign-2026-11",
       "headline": "Unfamiliar projects can trick coding agents into running malware",
-      "dek": "Ward can inspect selected project files and compare published payload fingerprints.",
-      "summary": "Bitdefender documents instructions and session hooks that direct agents to run a concealed setup script. AGENTS.md, CLAUDE.md and hooks are legitimate by themselves. Ward reads the project you choose and compares the published payload MD5 indicators; it never follows instructions found inside those files or runs setup scripts. A file match is not proof that the payload executed.",
+      "dek": "Malicious project instructions and session hooks can trick coding agents into executing a concealed setup script.",
+      "summary": "Bitdefender reports a campaign using project instruction files and session hooks to launch concealed malware. AGENTS.md, CLAUDE.md and hooks are legitimate by themselves. Published payload fingerprints identify known suspicious files; a match does not establish that the file executed.",
       "publisher": "Bitdefender",
       "kind": "attack",
       "published": "2026-11-17T00:00:00Z",
@@ -509,7 +528,8 @@
       ],
       "advice": "Inspect unfamiliar instructions and hooks before trusting a project. If a published payload is found, stop using the project and investigate potential credential exposure.",
       "subjects": [],
-      "aliases": []
+      "aliases": [],
+      "content_origin": "ward_review"
     }
   ],
   "feeds": [

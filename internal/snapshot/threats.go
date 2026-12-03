@@ -41,8 +41,9 @@ type NewsProduct struct {
 	Subjects []NewsSubject `json:"subjects,omitempty"`
 }
 type ThreatItem struct {
-	Article  *NewsArticle  `json:"article,omitempty"`
-	Products []NewsProduct `json:"products,omitempty"`
+	ContentOrigin string        `json:"content_origin,omitempty"`
+	Article       *NewsArticle  `json:"article,omitempty"`
+	Products      []NewsProduct `json:"products,omitempty"`
 
 	Image *NewsImage `json:"image,omitempty"`
 
@@ -83,6 +84,9 @@ func (c *ThreatCatalog) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, item := range c.Items {
+		if item.ContentOrigin != "" && item.ContentOrigin != "ward_review" {
+			return fmt.Errorf("invalid news content origin")
+		}
 		key := item.Source + "\x00" + item.ID
 		if !safeThreatText(item.Source, 128) || !safeThreatText(item.ID, 256) || seen[key] ||
 			len(item.Summary) > 1024 || len(item.Severity) > 32 || len(item.Aliases) > 16 || len(item.References) > 3 {
@@ -97,7 +101,7 @@ func (c *ThreatCatalog) Validate() error {
 			if _, err := time.Parse(time.RFC3339, item.Published); err != nil {
 				return fmt.Errorf("invalid news publication time")
 			}
-		} else if item.Dek != "" || item.Kind != "" || item.Publisher != "" || item.Published != "" || item.Advice != "" || len(item.Subjects) != 0 || len(item.ManualChecks) != 0 {
+		} else if item.ContentOrigin != "" || item.Dek != "" || item.Kind != "" || item.Publisher != "" || item.Published != "" || item.Advice != "" || len(item.Subjects) != 0 || len(item.ManualChecks) != 0 {
 			return fmt.Errorf("news fields require a headline")
 		}
 		if e := ValidateNewsSubjects(item.Subjects); e != nil {

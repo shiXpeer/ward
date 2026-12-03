@@ -264,6 +264,11 @@
                 "pattern": "^https://"
               }
             }
+          },
+          "content_origin": {
+            "enum": [
+              "ward_review"
+            ]
           }
         }
       }

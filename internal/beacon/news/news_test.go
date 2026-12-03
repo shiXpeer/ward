@@ -148,3 +148,24 @@ func TestProductsAreEditorialAndUseWordBoundaries(t *testing.T) {
 		t.Fatal("unsupported product kind accepted")
 	}
 }
+
+func TestReviewedStoriesDeclareTheirAuthor(t *testing.T) {
+	raw, e := os.ReadFile("../../../configs/security-news.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	var c Config
+	if e = json.Unmarshal(raw, &c); e != nil {
+		t.Fatal(e)
+	}
+	for _, story := range c.Stories {
+		if story.ContentOrigin != "ward_review" {
+			t.Fatalf("review passed off as publisher original: %s", story.ID)
+		}
+	}
+	for _, story := range c.Stories {
+		if story.ID == "ai-agent-github-campaign-2026-11" && strings.Contains(story.Dek+story.Summary, "Ward") {
+			t.Fatal("Ward explanation mixed into source overview")
+		}
+	}
+}

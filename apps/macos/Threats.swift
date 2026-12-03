@@ -45,14 +45,17 @@ struct ThreatArticle: Decodable, Identifiable {
     var article: NewsArticleDescriptor?
     var products: [NewsProduct]?
     var headline, dek, kind, publisher, published, advice: String?
+    var content_origin: String?
+    var isWardReview: Bool { content_origin == "ward_review" }
     var subjects: [Subject]?
     var manual_checks: [ManualCheck]?
     struct Subject: Decodable { let kind, value: String }
     struct ManualCheck: Decodable { let label, command: String }
     var displayPublisher: String {
         let names = productTargets.map { $0.name.lowercased() }
-        return (publisher ?? source).components(separatedBy: " · ")
+        let sourceName = (publisher ?? source).components(separatedBy: " · ")
             .filter { !names.contains($0.lowercased()) }.joined(separator: " · ")
+        return isWardReview ? "Ward · based on " + sourceName : sourceName
     }
     var categoryTitle: String {
         switch kind { case "attack": return "Attack"; case "breach": return "Data breach"; case "vulnerability": return "Security update"; case "research": return "Research"; default: return "News" }
@@ -83,7 +86,7 @@ struct ThreatArticle: Decodable, Identifiable {
     var identities: Set<String> { Set([idValue] + (aliases ?? [])) }
     enum CodingKeys: String, CodingKey {
         case source, idValue = "id", aliases, summary, severity, modified, known_exploited, references
-        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image, products, article
+        case headline, dek, kind, publisher, published, advice, subjects, manual_checks, image, products, article, content_origin
     }
 }
 
@@ -686,8 +689,8 @@ private struct NewsStoryView: View {
                     Button(action: back) { Label("All news", systemImage: "chevron.left") }.wardGlassButton().wardPointer()
                     if language != "original" {
                         HStack(spacing: 10) {
-                            Label(showOriginal || translation == nil ? "Original" : "Machine translation", systemImage: "character.bubble").font(.callout).foregroundStyle(.secondary)
-                            Button(showOriginal ? "Show translation" : "Show original") { showOriginal.toggle() }.buttonStyle(.bordered).controlSize(.small)
+                            Label(showOriginal || translation == nil ? (item.isWardReview ? "Ward overview" : "Source language") : "Machine translation", systemImage: "character.bubble").font(.callout).foregroundStyle(.secondary)
+                            Button(showOriginal ? "Show translation" : "Untranslated text") { showOriginal.toggle() }.buttonStyle(.bordered).controlSize(.small)
                         }
                     }
                     Text(translatedItem.headline ?? "Security news").font(.system(size: 32, weight: .bold))
