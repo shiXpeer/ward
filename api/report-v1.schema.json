@@ -15,7 +15,7 @@
     "requires_review"
   ],
   "properties": {
-    "diagnostics": {"type": "array", "maxItems": 100, "items": {"$ref": "diagnostic-result-v1.schema.json"}},
+    "diagnostics": {"type": "array", "maxItems": 100, "items": {"oneOf": [{"$ref": "diagnostic-result-v1.schema.json"}, {"$ref": "diagnostic-result-v2.schema.json"}]}},
     "hostname": {"type": "string", "maxLength": 255},
     "omitted_findings": {"type": "integer", "minimum": 0},
     "format_version": {

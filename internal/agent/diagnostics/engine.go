@@ -28,6 +28,10 @@ func Run(ctx context.Context, db *database.Reader, source, id string, collect fu
 	return RunWithProgress(ctx, db, source, id, collect, nil)
 }
 func RunWithProgress(ctx context.Context, db *database.Reader, source, id string, collect func(context.Context) (inventory.Snapshot, error), progress func(model.Progress)) (model.Result, error) {
+	home, _ := os.UserHomeDir()
+	return RunWithRoots(ctx, db, source, id, collect, progress, ObservationRoots{Home: home})
+}
+func RunWithRoots(ctx context.Context, db *database.Reader, source, id string, collect func(context.Context) (inventory.Snapshot, error), progress func(model.Progress), roots ObservationRoots) (model.Result, error) {
 	emit := func(id, kind, status, detail string) {
 		if progress != nil {
 			progress(model.Progress{Type: "step", ID: id, Kind: kind, Status: status, Detail: detail})
@@ -50,6 +54,20 @@ func RunWithProgress(ctx context.Context, db *database.Reader, source, id string
 		return r, e
 	}
 	emit("inventory", "inventory", "completed", "Installed software inventory refreshed.")
+	if policy := db.Manifest.DiagnosticsV2; policy != nil && policy.Version == 2 {
+		var selected []model.Recipe
+		for _, recipe := range policy.Recipes {
+			if recipe.Source == source && slices.Contains(recipe.AdvisoryIDs, id) && slices.Contains(recipe.Platforms, snap.Host.OS) {
+				selected = append(selected, recipe)
+			}
+		}
+		if len(selected) == 1 && selected[0].Checks[0].Purpose != "" {
+			roots.policy = db.Manifest.ProductPolicy
+			roots.advisoryIDs = []string{id}
+			result := runObservations(ctx, r, snap, selected[0], roots, emit)
+			return result, ctx.Err()
+		}
+	}
 	emit("versions", "version_matching", "running", "Comparing installed versions with this issue.")
 	report := scan.New(snap)
 	ids := map[string]bool{id: true}

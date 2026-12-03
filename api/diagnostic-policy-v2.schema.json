@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward diagnostic policy v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "recipes"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "recipes": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "source",
+          "advisory_ids",
+          "platforms",
+          "summary",
+          "checks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+          },
+          "advisory_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+            }
+          },
+          "platforms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "items": {
+              "enum": [
+                "linux",
+                "darwin"
+              ]
+            }
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "checks": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "kind"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+                },
+                "kind": {
+                  "enum": [
+                    "host_architecture",
+                    "listener",
+                    "json_boolean",
+                    "component_binary_bits",
+                    "installed_version",
+                    "extension_version",
+                    "user_file_contains",
+                    "user_file_sha256",
+                    "workspace_file_contains",
+                    "workspace_file_md5"
+                  ]
+                },
+                "equals": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "path": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "keys": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:+@~-]*$"
+                  }
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "protocol": {
+                  "enum": [
+                    "tcp",
+                    "udp"
+                  ]
+                },
+                "purpose": {
+                  "enum": [
+                    "version",
+                    "configuration",
+                    "indicator"
+                  ]
+                },
+                "ranges": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 16,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "introduced",
+                      "fixed"
+                    ],
+                    "properties": {
+                      "introduced": {
+                        "type": "string",
+                        "maxLength": 128
+                      },
+                      "fixed": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    }
+                  }
+                },
+                "hashes": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 32,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{32}$"
+                  }
+                },
+                "versions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 16,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                }
+              },
+              "$comment": "Runtime enforces operation-specific arguments, path cleanliness, root confinement and no mixed arguments."
+            }
+          }
+        }
+      }
+    }
+  },
+  "$comment": "Signed optional manifest field diagnostics. Runtime validates 128 KiB total and unique recipe/check IDs. No command execution."
+}

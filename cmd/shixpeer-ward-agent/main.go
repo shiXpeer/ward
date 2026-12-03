@@ -92,6 +92,7 @@ func run(args []string) error {
 	pkg := fs.String("package", "", "lookup source package name")
 	diagnosticEvents := fs.Bool("diagnostic-events", false, "diagnose: emit bounded step/result JSON lines on stdout")
 	diagnosticSource := fs.String("source", "", "diagnose: original advisory source")
+	diagnosticWorkspace := fs.String("diagnostic-workspace", "", "diagnose: explicitly selected project directory; files are read, never executed")
 	id := fs.String("id", "", "lookup advisory/CVE identifier")
 	limit := fs.Int("limit", 100, "maximum local lookup rows, 1..10000")
 	collectEvery := fs.Duration("collect-interval", 15*time.Minute, "scan/report interval")
@@ -172,7 +173,8 @@ func run(args []string) error {
 		if *diagnosticEvents {
 			emit = func(event diagnosticmodel.Progress) { _ = encoder.Encode(event) }
 		}
-		result, err := diagnostic.RunWithProgress(ctx, db, *diagnosticSource, *id, (collect.Host{DockerSnapshotPath: filepath.Join(*dir, collect.DockerSnapshotFile)}).SoftwareSnapshot, emit)
+		home, _ := os.UserHomeDir()
+		result, err := diagnostic.RunWithRoots(ctx, db, *diagnosticSource, *id, (collect.Host{DockerSnapshotPath: filepath.Join(*dir, collect.DockerSnapshotFile)}).SoftwareSnapshot, emit, diagnostic.ObservationRoots{Home: home, Workspace: *diagnosticWorkspace})
 		result.StartedAt = attempt.StartedAt
 		if err != nil {
 			result.FinishedAt = time.Now().UTC()
@@ -206,8 +208,10 @@ func run(args []string) error {
 			}
 			// Only installed diagnostic recipes may be offered for execution.
 			manifest.Diagnostics = nil
+			manifest.DiagnosticsV2 = nil
 			if db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub); err == nil {
 				manifest.Diagnostics = db.Manifest.Diagnostics
+				manifest.DiagnosticsV2 = db.Manifest.DiagnosticsV2
 				db.Close()
 			}
 		} else {
@@ -217,6 +221,14 @@ func run(args []string) error {
 			}
 			defer db.Close()
 			manifest = db.Manifest
+		}
+		if manifest.DiagnosticsV2 != nil {
+			combined := *manifest.DiagnosticsV2
+			combined.Recipes = append([]diagnosticmodel.Recipe{}, combined.Recipes...)
+			if manifest.Diagnostics != nil {
+				combined.Recipes = append(combined.Recipes, manifest.Diagnostics.Recipes...)
+			}
+			manifest.Diagnostics = &combined
 		}
 		return json.NewEncoder(os.Stdout).Encode(struct {
 			Revision    int64                   `json:"revision"`

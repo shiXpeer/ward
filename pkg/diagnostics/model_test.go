@@ -26,3 +26,14 @@ func TestPolicyRejectsCommandsAndUnboundedPaths(t *testing.T) {
 		t.Fatal("unknown executable input accepted")
 	}
 }
+
+func TestV2RejectsUnsafeObservations(t *testing.T) {
+	base := Check{ID: "file", Kind: "user_file_contains", Purpose: "indicator", Path: ".ssh/authorized_keys", Equals: "public-indicator"}
+	for _, mutate := range []func(*Check){func(c *Check) { c.Path = "../escape" }, func(c *Check) { c.Path = "/etc/passwd" }, func(c *Check) { c.Kind = "shell" }, func(c *Check) { c.Purpose = "version" }, func(c *Check) { c.Equals = "" }, func(c *Check) { c.Keys = []string{"ignored"} }, func(c *Check) { c.Hashes = []string{"unexpected"} }} {
+		c := base
+		mutate(&c)
+		if validateObservation(c) == nil {
+			t.Fatal("unsafe observation accepted", c)
+		}
+	}
+}

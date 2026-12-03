@@ -10,6 +10,7 @@ import (
 	"shixpeer.com/ward/internal/beacon/catalog"
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/snapshot"
+	"shixpeer.com/ward/pkg/diagnostics"
 	"testing"
 	"time"
 )
@@ -127,4 +128,51 @@ func TestSignedThreatCatalogPreservesIdentityAndRejectsTamper(t *testing.T) {
 		t.Fatal("missing news treated as healthy")
 	}
 
+}
+
+func TestExtendedDiagnosticsDoNotReplaceLegacyPolicy(t *testing.T) {
+	now := time.Now()
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	policy, e := diagnostics.LoadPolicy("../../../configs/threat-diagnostics.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	s := catalog.Summary{Profile: compactdb.All, Generation: snapshot.Digest([]byte("fixture-v2")), Sources: []compactdb.SourceStatus{{ID: "fixture", CheckedAt: now}}}
+	out := t.TempDir()
+	builder, e := compactdb.NewBuilder(filepath.Join(out, "spool"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = builder.Put("v", "fixture", []byte(`{"source":"fixture","id":"fixture"}`)); e != nil {
+		t.Fatal(e)
+	}
+	s.Buckets, e = builder.Finish(context.Background(), filepath.Join(out, "db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	m, e := Export(context.Background(), out, s, key, "", time.Hour, now, policy)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if m.Diagnostics == nil || m.Diagnostics.Version != 1 || len(m.Diagnostics.Recipes) != 2 || m.DiagnosticsV2 == nil || m.DiagnosticsV2.Version != 2 {
+		t.Fatal("legacy contract replaced")
+	}
+	raw, e := os.ReadFile(filepath.Join(out, "manifest.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	verified, e := snapshot.Verify(raw, pub, now)
+	if e != nil || len(verified.DiagnosticsV2.Recipes) == 0 {
+		t.Fatal("extended policy lost", e)
+	}
+	// The old JSON shape ignores the additive field and still has valid v1 operations.
+	var env snapshot.Envelope
+	json.Unmarshal(raw, &env)
+	var legacy struct {
+		Diagnostics *diagnostics.Policy `json:"diagnostics"`
+	}
+	json.Unmarshal(env.Payload, &legacy)
+	if legacy.Diagnostics.Version != 1 || legacy.Diagnostics.Validate() != nil {
+		t.Fatal("legacy policy broken")
+	}
 }

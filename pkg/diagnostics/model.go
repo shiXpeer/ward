@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const Version = 1
+const Version = 2
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:+@~-]{0,255}$`)
 
@@ -30,8 +30,13 @@ type Recipe struct {
 	Checks      []Check  `json:"checks"`
 }
 type Check struct {
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
+	Versions []string `json:"versions,omitempty"`
+	Hashes   []string `json:"hashes,omitempty"`
+	// Purpose keeps a version match, a configuration warning and an IOC independent.
+	Purpose string         `json:"purpose,omitempty"`
+	Ranges  []VersionRange `json:"ranges,omitempty"`
+	ID      string         `json:"id"`
+	Kind    string         `json:"kind"`
 	// Values are arguments to typed observers, never shell commands or expressions.
 	Equals   string   `json:"equals,omitempty"`
 	Path     string   `json:"path,omitempty"`
@@ -39,13 +44,17 @@ type Check struct {
 	Port     int      `json:"port,omitempty"`
 	Protocol string   `json:"protocol,omitempty"`
 }
+type VersionRange struct {
+	Introduced string `json:"introduced"`
+	Fixed      string `json:"fixed"`
+}
 
 func (p *Policy) Validate() error {
 	if p == nil {
 		return nil
 	}
 	raw, e := json.Marshal(p)
-	if e != nil || len(raw) > 128<<10 || p.Version != Version || len(p.Recipes) > 128 {
+	if e != nil || len(raw) > 128<<10 || (p.Version != 1 && p.Version != Version) || len(p.Recipes) > 128 {
 		return errors.New("unsupported diagnostic policy or limits")
 	}
 	seen := map[string]bool{}
@@ -65,11 +74,24 @@ func (p *Policy) Validate() error {
 			}
 		}
 		checks := map[string]bool{}
+		v2 := r.Checks[0].Purpose != ""
 		for _, c := range r.Checks {
+			if (c.Purpose != "") != v2 {
+				return errors.New("mixed diagnostic recipe contracts")
+			}
 			if !identifier.MatchString(c.ID) || checks[c.ID] {
 				return errors.New("invalid diagnostic check ID")
 			}
 			checks[c.ID] = true
+			if p.Version == 2 && c.Purpose != "" {
+				if err := validateObservation(c); err != nil {
+					return err
+				}
+				continue
+			}
+			if c.Purpose != "" || len(c.Ranges) != 0 || len(c.Hashes) != 0 || len(c.Versions) != 0 {
+				return errors.New("v2 observation in v1 policy")
+			}
 			switch c.Kind {
 			case "host_architecture":
 				if !identifier.MatchString(c.Equals) || c.Path != "" || len(c.Keys) != 0 || c.Port != 0 || c.Protocol != "" {
@@ -137,6 +159,8 @@ type MatchedComponent struct {
 	Status    string `json:"status"`
 }
 type Result struct {
+	VersionStatus       string             `json:"version_status,omitempty"`
+	ConfigurationStatus string             `json:"configuration_status,omitempty"`
 	Components          []MatchedComponent `json:"components,omitempty"`
 	OmittedMatches      int                `json:"omitted_matches,omitempty"`
 	Version             int                `json:"version"`
@@ -165,11 +189,31 @@ func ValidIdentity(source, id string) bool {
 }
 
 func (r Result) Validate() error {
-	if len(r.Components) > 32 || r.OmittedMatches < 0 || r.Version != 1 || !ValidIdentity(r.Source, r.AdvisoryID) || r.StartedAt.IsZero() || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.IsZero() || len(r.Evidence) > 10 || len(r.Summary) > 512 || r.Matches < 0 || r.Review < 0 || r.CoverageGaps < 0 || r.Compromise != "not_checked" {
+	if len(r.Components) > 32 || r.OmittedMatches < 0 || (r.Version != 1 && r.Version != 2) || !ValidIdentity(r.Source, r.AdvisoryID) || r.StartedAt.IsZero() || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.IsZero() || len(r.Evidence) > 10 || len(r.Summary) > 512 || r.Matches < 0 || r.Review < 0 || r.CoverageGaps < 0 {
 		return errors.New("invalid diagnostic result")
+	}
+	if r.Version == 1 && (r.Compromise != "not_checked" || r.VersionStatus != "" || r.ConfigurationStatus != "") {
+		return errors.New("v2 assessment in v1 result")
+	}
+	if r.Version == 2 {
+		switch r.Compromise {
+		case "not_checked", "unknown", "indicators_observed", "indicators_not_observed", "present", "absent":
+		default:
+			return errors.New("invalid indicator assessment")
+		}
+		// present/absent are accepted when reading early local v2 development history.
+		for _, v := range []string{r.VersionStatus, r.ConfigurationStatus} {
+			if v != "not_checked" && v != "present" && v != "absent" && v != "unknown" {
+				return errors.New("invalid assessment")
+			}
+		}
 	}
 	switch r.Status {
 	case "failed", "inconclusive", "needs_review", "not_observed", "condition_not_observed", "conditions_observed":
+	case "vulnerable_version", "indicators_observed":
+		if r.Version != 2 {
+			return errors.New("v2 outcome in v1 result")
+		}
 	default:
 		return errors.New("unknown diagnostic outcome")
 	}

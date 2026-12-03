@@ -54,6 +54,18 @@ func export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 		if e := m.Diagnostics.Validate(); e != nil {
 			return m, e
 		}
+		if m.Diagnostics != nil && m.Diagnostics.Version == 2 {
+			m.DiagnosticsV2 = &diagnostics.Policy{Version: 2}
+			legacy := &diagnostics.Policy{Version: 1}
+			for _, recipe := range m.Diagnostics.Recipes {
+				if recipe.Checks[0].Purpose == "" {
+					legacy.Recipes = append(legacy.Recipes, recipe)
+				} else {
+					m.DiagnosticsV2.Recipes = append(m.DiagnosticsV2.Recipes, recipe)
+				}
+			}
+			m.Diagnostics = legacy
+		}
 	}
 	if editorial != nil {
 		if e := editorial.Validate(); e != nil {

@@ -32,6 +32,7 @@ func (o Object) Name() string { return "db-" + o.SHA256 + ".wdb" }
 
 type Manifest struct {
 	Diagnostics   *diagnostics.Policy      `json:"diagnostics,omitempty"`
+	DiagnosticsV2 *diagnostics.Policy      `json:"diagnostics_v2,omitempty"`
 	Threats       *ThreatCatalog           `json:"threats,omitempty"`
 	ProductPolicy *ProductPolicy           `json:"product_policy,omitempty"`
 	Version       int                      `json:"version"`
@@ -77,6 +78,9 @@ func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Manifest, error) {
 		return m, errors.New("unsupported, expired or invalid snapshot")
 	}
 	if e := m.Diagnostics.Validate(); e != nil {
+		return m, e
+	}
+	if e := m.DiagnosticsV2.Validate(); e != nil {
 		return m, e
 	}
 	if e := m.Threats.Validate(); e != nil {

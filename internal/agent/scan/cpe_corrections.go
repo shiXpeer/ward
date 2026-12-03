@@ -8,6 +8,12 @@ import (
 	"shixpeer.com/ward/internal/snapshot"
 )
 
+// ProductVersionExcluded shares signed, CVE-specific backport evidence with typed
+// diagnostics. Version-only observers must not bypass the scanner's corrections.
+func ProductVersionExcluded(policy *snapshot.ProductPolicy, product, id, origin, name, installed, upstream, platform, bottle string) bool {
+	return correctedNVDMatch(policy, compactdb.Row{Source: "nvd", ID: id, Package: product}, origin, name, installed, upstream, platform, bottle)
+}
+
 func correctedNVDMatch(policy *snapshot.ProductPolicy, row compactdb.Row, origin, name, installed, upstream, platform, bottle string) bool {
 	if policy == nil || row.Source != "nvd" {
 		return false

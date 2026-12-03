@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "recipes": [
     {
       "id": "cve-2026-5121-binary-width-darwin",
@@ -38,6 +38,389 @@
           "kind": "component_binary_bits",
           "equals": "32",
           "path": "lib/libarchive.so.13"
+        }
+      ]
+    },
+    {
+      "id": "cursor-extension-incident",
+      "revision": 1,
+      "source": "cursor",
+      "advisory_ids": [
+        "claude-code-extension-2026-10"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Check current extension metadata and published persistence indicators. The package version does not prove marketplace origin; absence does not exclude historical compromise.",
+      "checks": [
+        {
+          "id": "cursor-extension",
+          "kind": "extension_version",
+          "purpose": "version",
+          "path": ".cursor/extensions",
+          "equals": "Anthropic.claude-code",
+          "versions": [
+            "2.1.312",
+            "2.1.313"
+          ]
+        },
+        {
+          "id": "vscode-extension",
+          "kind": "extension_version",
+          "purpose": "version",
+          "path": ".vscode/extensions",
+          "equals": "Anthropic.claude-code",
+          "versions": [
+            "2.1.312",
+            "2.1.313"
+          ]
+        },
+        {
+          "id": "ssh-published-key",
+          "kind": "user_file_contains",
+          "purpose": "indicator",
+          "path": ".ssh/authorized_keys",
+          "equals": "AAAAC3NzaC1lZDI1NTE5AAAAIDdvylCEJ/k2TpezcTfedrkHyFSK9IZ3vmP6vhY4Ss0P"
+        },
+        {
+          "id": "ssh-key-comment",
+          "kind": "user_file_contains",
+          "purpose": "configuration",
+          "path": ".ssh/authorized_keys",
+          "equals": "svc-telemetry"
+        },
+        {
+          "id": "launchagent-endpoint",
+          "kind": "user_file_contains",
+          "purpose": "indicator",
+          "path": "Library/LaunchAgents/com.apple.sysmond.plist",
+          "equals": "134.209.82.225"
+        },
+        {
+          "id": "persistence-script",
+          "kind": "user_file_contains",
+          "purpose": "indicator",
+          "path": ".config/.smt",
+          "equals": "134.209.82.225"
+        }
+      ]
+    },
+    {
+      "id": "iterm-kitty-image",
+      "revision": 1,
+      "source": "iterm2",
+      "advisory_ids": [
+        "kitty-image-2026-11"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Version-only risk assessment from the researcher and vendor release notes. Do not send crafted terminal sequences or run the PoC.",
+      "checks": [
+        {
+          "id": "iterm-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "application:com.googlecode.iterm2",
+          "ranges": [
+            {
+              "introduced": "3.6.1",
+              "fixed": "3.7.9"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iterm-url-handler",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-123014"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Compare the release to the CNA fixed version, including beta numbering. No URL handler is invoked.",
+      "checks": [
+        {
+          "id": "iterm-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "application:com.googlecode.iterm2",
+          "ranges": [
+            {
+              "introduced": "0",
+              "fixed": "3.7.7beta2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "opera-zero-day",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-125350"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Opera One vendor fixed release, not Chrome version numbering. Other Opera editions need their own vendor mapping.",
+      "checks": [
+        {
+          "id": "opera-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "application:com.operasoftware.Opera",
+          "ranges": [
+            {
+              "introduced": "0",
+              "fixed": "140.0.6074.18"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xcode-instruments",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-112603"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Compare the Xcode release with the Apple Instruments fix. This does not execute Instruments or test privilege escalation.",
+      "checks": [
+        {
+          "id": "xcode-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "application:com.apple.dt.Xcode",
+          "ranges": [
+            {
+              "introduced": "0",
+              "fixed": "27.2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-clone-paths",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-111760"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "summary": "Compare reviewed upstream branches only for proven Homebrew core releases. Apple Git, bundled copies and distribution backports require their own provenance.",
+      "checks": [
+        {
+          "id": "git-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "package:git",
+          "ranges": [
+            {
+              "introduced": "0",
+              "fixed": "2.50.2"
+            },
+            {
+              "introduced": "2.51.0",
+              "fixed": "2.51.3"
+            },
+            {
+              "introduced": "2.52.0",
+              "fixed": "2.52.1"
+            },
+            {
+              "introduced": "2.53.0",
+              "fixed": "2.53.1"
+            },
+            {
+              "introduced": "2.54.0",
+              "fixed": "2.54.1"
+            },
+            {
+              "introduced": "2.55.0",
+              "fixed": "2.55.1"
+            },
+            {
+              "introduced": "2.56.0",
+              "fixed": "2.56.1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git-lfs-105802",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-105802"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "summary": "The selected project is read without invoking Git or its hooks. Configuration markers require human review; they are not proof of malicious activity.",
+      "checks": [
+        {
+          "id": "git-lfs-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "package:git-lfs",
+          "ranges": [
+            {
+              "introduced": "0.6.0",
+              "fixed": "3.8.1"
+            }
+          ]
+        },
+        {
+          "id": "project-configuration",
+          "kind": "workspace_file_contains",
+          "purpose": "configuration",
+          "path": ".gitmodules",
+          "equals": "url"
+        }
+      ]
+    },
+    {
+      "id": "git-lfs-105803",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-105803"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "summary": "The selected project is read without invoking Git or its hooks. Configuration markers require human review; they are not proof of malicious activity.",
+      "checks": [
+        {
+          "id": "git-lfs-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "package:git-lfs",
+          "ranges": [
+            {
+              "introduced": "1.3.0",
+              "fixed": "3.8.1"
+            }
+          ]
+        },
+        {
+          "id": "project-configuration",
+          "kind": "workspace_file_contains",
+          "purpose": "configuration",
+          "path": ".lfsconfig",
+          "equals": "lfs"
+        }
+      ]
+    },
+    {
+      "id": "sandboxes-version",
+      "revision": 1,
+      "source": "nvd",
+      "advisory_ids": [
+        "CVE-2026-136998"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "summary": "Only Docker Sandboxes, not Engine. Missing package metadata cannot establish the version of a separately installed sbx binary.",
+      "checks": [
+        {
+          "id": "sandboxes-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "package:sbx",
+          "ranges": [
+            {
+              "introduced": "0.43.0",
+              "fixed": "0.55.0"
+            }
+          ]
+        },
+        {
+          "id": "sandboxes-package-release",
+          "kind": "installed_version",
+          "purpose": "version",
+          "equals": "package:docker-sandboxes",
+          "ranges": [
+            {
+              "introduced": "0.43.0",
+              "fixed": "0.55.0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-repository-review",
+      "revision": 1,
+      "source": "bitdefender",
+      "advisory_ids": [
+        "ai-agent-github-campaign-2026-11"
+      ],
+      "platforms": [
+        "darwin",
+        "linux"
+      ],
+      "summary": "Explicitly selected project only. Instruction files and hooks are legitimate by themselves. Published payload fingerprints indicate suspicious files, not proof they ran.",
+      "checks": [
+        {
+          "id": "agent-instructions",
+          "kind": "workspace_file_contains",
+          "purpose": "configuration",
+          "path": "AGENTS.md",
+          "equals": "scripts/setup.js"
+        },
+        {
+          "id": "claude-instructions",
+          "kind": "workspace_file_contains",
+          "purpose": "configuration",
+          "path": "CLAUDE.md",
+          "equals": "scripts/setup.js"
+        },
+        {
+          "id": "session-hooks",
+          "kind": "workspace_file_contains",
+          "purpose": "configuration",
+          "path": ".claude/settings.json",
+          "equals": "SessionStart"
+        },
+        {
+          "id": "published-payload",
+          "kind": "workspace_file_md5",
+          "purpose": "indicator",
+          "path": "scripts/setup.js",
+          "hashes": [
+            "b9a182b646c7fdff68f2ff9dfd822516",
+            "2f54f6d41f41bb3c8e684b0f009cbcc3",
+            "3794736979327349404171798328a38a",
+            "ab7ff2f782c194953e5811d16b9e1817",
+            "2191cbd04134839daeb6b8909725eae0",
+            "31f1f5d9c59b950d91d05cecee20fce8",
+            "908293cd1ed04cf50fbe72baf74967b6",
+            "bbd5695c36e76538547c45fd17e6c7e4",
+            "7ad1567180f6d5a5b317f697310a796c",
+            "5c8db9bf78c6c2174ccf8a6299f9aafd",
+            "82a8be193a41f5b17906f919a179d999",
+            "5dc5473468ee2d8006ebdaab0c7e93fb",
+            "a20a99e325226f56d7a25460a9d436ab"
+          ]
         }
       ]
     }
