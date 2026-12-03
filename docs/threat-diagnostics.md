@@ -250,3 +250,26 @@ News translations are display-only and signed with a separate key pinned by the
 verified catalog. Relevance, recipe selection, matching evidence, command copy
 and execution always use original identities/fields. A translated explanation is
 not a translated or newly generated diagnostic rule.
+
+## Threat-first presentation
+
+The Mac sidebar's Threats section opens For my devices. It groups known
+vulnerability stories by the same complete, explicit CVE identity set, retaining
+original source articles and references. Multi-CVE bulletins and distinct
+attack/breach incidents stay separate. For my devices uses current local/server
+reports; Can check lists platform-compatible verified diagnostics; News is a
+secondary stream for other publications. No device inventory leaves the Mac.
+
+Software/OS association alone is Review recommended, not confirmation. A current
+conditions_observed result is Action needed. A current complete negative check is
+Not found in this check; coverage gaps, stale results and failed checks never
+become green clearance. A check on this Mac cannot clear a matching server.
+Compromise findings are not invented: the current engine does not assess them.
+The sidebar count is unique related cases still requiring attention, not articles
+or feed unread counts. Opening a check card only opens its preview; execution
+still requires the existing explicit check button.
+
+Inferred vendor-family prefix tags remain context badges, not proof that the
+specific product is installed. Device association and inline version/update
+suggestions use scoped selectors; explicit reviewed article subjects may still
+use a family prefix. Exact CVE/source evidence remains eligible independently.

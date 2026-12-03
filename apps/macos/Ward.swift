@@ -500,7 +500,7 @@ private struct WardPreferences: Codable {
                             }
                             let count = matches(report).subtracting(matches(previous)).count
                             if count > 0 {
-                                postSystemNotification(title: "New server findings", body: "\(server.name): \(count) new advisory matches.")
+                                postSystemNotification(title: "New server findings", body: "\(server.name): \(count) new advisory matches.", destination: .servers)
                             }
                         }
                     } catch { failures[id] = error.localizedDescription }
@@ -571,7 +571,7 @@ private struct WardPreferences: Codable {
                     var notified = UserDefaults.standard.dictionary(forKey: key) as? [String:String] ?? [:]
                     let pending = AppUpdateAlerts.pending(refreshed.filter { $0.key != Bundle.main.bundleIdentifier }, notified: notified)
                     if self.preferences.applicationNotifications, !pending.isEmpty,
-                       await self.deliverSystemNotification(title: "Updates available", body: "\(pending.count) updates available. Open Applications for details.") {
+                       await self.deliverSystemNotification(title: "Updates available", body: "\(pending.count) updates available. Open Applications for details.", destination: .applications) {
                         for (id, record) in pending { notified[id] = record.reported }
                         UserDefaults.standard.set(notified, forKey: key)
                     }
@@ -610,7 +610,7 @@ private struct WardPreferences: Codable {
     }
 
     fileprivate func sendTestNotification() async {
-        let sent = await deliverSystemNotification(title: "Ward notifications", body: "Notifications for new application and system updates are working.")
+        let sent = await deliverSystemNotification(title: "Ward notifications", body: "Tap this notification to open Applications → Available updates.", destination: .applications)
         if sent { showNotice("Test notification sent.") }
     }
 
@@ -896,6 +896,7 @@ private struct WardPreferences: Codable {
     @Published private(set) var menuNavigationRevision = 0
 
     func navigateFromStatusMenu(to page: String) {
+        if page == "threats" { newsHomeRevision += 1 }
         if let path = LocalRoute.path(for: page) { devicePath = path }
         selection = page
         menuNavigationRevision += 1
@@ -1269,7 +1270,7 @@ private struct WardPreferences: Codable {
         }
         return path
     }
-    private func deliverSystemNotification(title: String, body: String) async -> Bool {
+    private func deliverSystemNotification(title: String, body: String, destination: WardNotificationDestination) async -> Bool {
         let center = UNUserNotificationCenter.current()
         var settings = await center.notificationSettings()
         if settings.authorizationStatus == .notDetermined {
@@ -1283,6 +1284,7 @@ private struct WardPreferences: Codable {
         notificationIssue = settings.alertSetting == .enabled ? "" : "macOS banners are off. Notifications may appear only in Notification Center."
         let content = UNMutableNotificationContent()
         content.title = title; content.body = body; content.sound = .default
+        content.userInfo = [WardNotificationDestination.key: destination.rawValue]
         do {
             try await center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
             return true
@@ -1291,8 +1293,8 @@ private struct WardPreferences: Codable {
             return false
         }
     }
-    private func postSystemNotification(title: String, body: String) {
-        Task { _ = await deliverSystemNotification(title: title, body: body) }
+    private func postSystemNotification(title: String, body: String, destination: WardNotificationDestination) {
+        Task { _ = await deliverSystemNotification(title: title, body: body, destination: destination) }
     }
 
     private func notifyNewFindings(previous: Report?, current: Report) {
@@ -1309,7 +1311,7 @@ private struct WardPreferences: Codable {
         let count = keys(current).subtracting(previous.map(keys) ?? []).count
         if count > 0 {
             postSystemNotification(title: "New security findings",
-                                   body: "\(count.formatted()) new advisory matches on This Mac. Open Findings for details.")
+                                   body: "\(count.formatted()) new advisory matches on This Mac. Open Findings for details.", destination: .findings)
         }
     }
 
@@ -1320,7 +1322,7 @@ private struct WardPreferences: Codable {
     }
 
     func newsSoftwareVersions(for article: ThreatArticle) -> [NewsSoftwareVersion] {
-        let selectors = (article.subjects ?? []) + (article.products ?? []).flatMap { $0.subjects ?? [] }
+        let selectors = article.scopedSubjects
         let checked = AppUpdateStore.load()?.date
         let fresh = checked.map { Date().timeIntervalSince($0) >= 0 && Date().timeIntervalSince($0) < AppUpdateStore.ttl } == true
         var rows: [NewsSoftwareVersion] = [], seen = Set<String>()
@@ -1449,7 +1451,7 @@ private struct WardPreferences: Codable {
         let pending = AppUpdateAlerts.pending(notificationResults.filter { $0.key != Bundle.main.bundleIdentifier }, notified: notified)
         if preferences.applicationNotifications, !pending.isEmpty,
            await deliverSystemNotification(title: "Updates available",
-                body: "\(pending.count.formatted()) updates available. Open Applications for details.") {
+                body: "\(pending.count.formatted()) updates available. Open Applications for details.", destination: .applications) {
             for (id, record) in pending { notified[id] = record.reported }
         }
         UserDefaults.standard.set(notified, forKey: observationKey)
@@ -1850,6 +1852,7 @@ private struct WardPreferences: Codable {
     private weak var model: WardModel?
     @Published private(set) var availableWardVersion: String?
     private var explicitlyQuitting = false
+    private var notificationInbox = WardNotificationInbox()
 #if canImport(Sparkle)
     private var wardUpdater: SPUStandardUpdaterController?
     private var wardUpdateSchedule: Task<Void, Never>?
@@ -1882,6 +1885,7 @@ private struct WardPreferences: Codable {
             content.title = "Ward update available"
             content.body = "Ward \(item.displayVersionString) is ready. Open to update and restart."
             content.sound = .default; content.categoryIdentifier = "ward.self-update"
+            content.userInfo = [WardNotificationDestination.key: WardNotificationDestination.wardUpdate.rawValue]
             do {
                 try await center.add(UNNotificationRequest(identifier: "ward.self-update", content: content, trigger: nil))
                 UserDefaults.standard.set(build, forKey: "ward.self-update.notified-build")
@@ -1909,6 +1913,14 @@ private struct WardPreferences: Codable {
         } else {
             statusMenu = WardStatusMenu(model: model, openPage: openPage)
         }
+        dispatchNotification()
+    }
+    private func dispatchNotification() {
+        guard let destination = notificationInbox.take(ready: statusMenu != nil && model != nil) else { return }
+        statusMenu?.navigate(to: destination.page)
+#if canImport(Sparkle)
+        if destination == .wardUpdate { checkWardUpdates() }
+#endif
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -1941,14 +1953,13 @@ private struct WardPreferences: Codable {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                            didReceive response: UNNotificationResponse) async {
-        guard response.notification.request.identifier == "ward.self-update",
-              response.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
+        let request = response.notification.request
+        guard let destination = WardNotificationDestination.resolve(identifier: request.identifier,
+            title: request.content.title, userInfo: request.content.userInfo, action: response.actionIdentifier) else { return }
         await MainActor.run {
+            self.notificationInbox.enqueue(destination)
+            self.dispatchNotification()
             NSApp.activate(ignoringOtherApps: true)
-            self.statusMenu?.reopen()
-#if canImport(Sparkle)
-            self.checkWardUpdates()
-#endif
         }
     }
 
@@ -2130,7 +2141,8 @@ private struct WardWelcome: View {
         refreshDockVisibility()
     }
 
-    func reopen() { show("home") }
+    func reopen() { show(model?.selection ?? "home") }
+    func navigate(to page: String) { show(page) }
 
     private func refreshDockVisibility() {
         guard model != nil else { return }
@@ -2704,7 +2716,7 @@ struct Dashboard: View {
                             rootRow(.data, "Data", "externaldrive.fill", Color(red: 0.45, green: 0.70, blue: 0.78))
                             rootRow(.servers, "Servers", "server.rack", .mint)
                             rootRow(.beacons, "Beacons", "antenna.radiowaves.left.and.right", Color(red: 0.78, green: 0.48, blue: 0.72))
-                            menuRow("threats", "News", "newspaper.fill", .orange)
+                            menuRow("threats", "Threats", "shield.lefthalf.filled", .orange, count: model.threatAttentionCount > 0 ? model.threatAttentionCount : nil)
                             menuRow("settings", "Settings", "gearshape.fill", Color(red: 0.62, green: 0.64, blue: 0.78))
                         }
                         .transition(menuSlide)

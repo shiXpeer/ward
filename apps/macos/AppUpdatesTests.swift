@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import CryptoKit
 import zlib
 
@@ -20,6 +21,15 @@ import zlib
         return data
     }
     @MainActor static func main() async throws {
+        precondition(WardNotificationDestination.resolve(identifier: "legacy", title: "Updates available", userInfo: [:], action: UNNotificationDefaultActionIdentifier) == .applications)
+        precondition(WardNotificationDestination.resolve(identifier: "new", title: "Localized title", userInfo: [WardNotificationDestination.key: "applications"], action: UNNotificationDefaultActionIdentifier)?.page == "local:applications")
+        precondition(WardNotificationDestination.resolve(identifier: "new", title: "Updates available", userInfo: [:], action: UNNotificationDismissActionIdentifier) == nil)
+        precondition(WardNotificationDestination.resolve(identifier: "new", title: "Unknown", userInfo: [WardNotificationDestination.key: "https://elsewhere.test"], action: UNNotificationDefaultActionIdentifier) == nil)
+        precondition(WardNotificationDestination.resolve(identifier: "ward.self-update", title: "Ward", userInfo: [:], action: "ward.self-update.install") == .wardUpdate)
+        var notificationInbox = WardNotificationInbox(); notificationInbox.enqueue(.applications)
+        precondition(notificationInbox.take(ready: false) == nil && notificationInbox.pending == .applications)
+        precondition(notificationInbox.take(ready: true) == .applications && notificationInbox.take(ready: true) == nil)
+        print("PASS: update notification routes, legacy alerts, dismissals and cold-launch navigation queue")
         let articleJSON = Data(#"{"version":1,"source_url":"https://publisher.test/story","blocks":[{"kind":"paragraph","text":"Backend supplied article text."}]}"#.utf8)
         let articleHash = SHA256.hash(data: articleJSON).map { String(format: "%02x", $0) }.joined()
         let articleDescriptor = NewsArticleDescriptor(name: "news-article-" + articleHash + ".json", sha256: articleHash, source_url: "https://publisher.test/story", bytes: articleJSON.count)
@@ -163,6 +173,43 @@ import zlib
         let roundTrip = try JSONDecoder().decode(ThreatDiagnosticResult.self, from: JSONEncoder().encode(diagnosticResult))
         precondition(roundTrip.title == "Needs review" && roundTrip.compromise == "not_checked")
         print("PASS: diagnostic result persistence, publication freshness and bounded conclusions remain independent of source severity")
+
+        precondition(ThreatDisposition.classify(status: nil, current: false, otherDevices: false) == .review)
+        precondition(ThreatDisposition.classify(status: "conditions_observed", current: true, otherDevices: false) == .action)
+        precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: false) == .clear)
+        precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: true) == .review)
+        precondition(ThreatDisposition.classify(status: "not_observed", current: true, otherDevices: false, coverageGaps: 1) == .incomplete)
+        func groupedArticle(_ source: String, _ id: String, _ cves: [String], kind: String = "vulnerability") throws -> ThreatArticle {
+            try JSONDecoder().decode(ThreatArticle.self, from: JSONSerialization.data(withJSONObject: ["source": source, "id": id, "aliases": cves, "kind": kind]))
+        }
+        let sameCVE = try [groupedArticle("a", "one", ["CVE-2026-1234"]), groupedArticle("b", "two", ["CVE-2026-1234"])]
+        let grouped = ThreatOverview.groups(sameCVE + [try groupedArticle("c", "multi", ["CVE-2026-1234", "CVE-2026-2345"]), try groupedArticle("d", "attack", ["CVE-2026-1234"], kind: "attack")])
+        precondition(grouped.count == 3 && grouped.first?.count == 2)
+        var overviewArticle = threat; overviewArticle.kind = "vulnerability"
+        let localThreatDevice = Device(id: "local", name: "This Mac", report: threatDevice.report)
+        let cleanResult = ThreatDiagnosticResult(version: 1, source: threat.source, advisory_id: threat.idValue,
+            publication_revision: 42, started_at: diagnosticTime.ISO8601Format(), finished_at: diagnosticTime.ISO8601Format(),
+            status: "not_observed", summary: "Fixture", matches: 0, review: 0, coverage_gaps: 0,
+            recipe_id: nil, recipe_revision: nil, evidence: [], compromise: "not_checked", components: nil, omitted_matches: nil)
+        let cleanCases = ThreatOverview.build(articles: [overviewArticle], publication: diagnosticPublication, devices: [localThreatDevice], results: [cleanResult])
+        precondition(cleanCases.count == 1 && cleanCases[0].disposition == .clear && !cleanCases[0].needsAttention)
+        let multiDeviceCases = ThreatOverview.build(articles: [overviewArticle], publication: diagnosticPublication, devices: [localThreatDevice, threatDevice], results: [cleanResult])
+        precondition(multiDeviceCases[0].needsAttention && multiDeviceCases[0].disposition == .review)
+        let staleCases = ThreatOverview.build(articles: [overviewArticle], publication: diagnosticPublication, devices: [localThreatDevice], results: [cleanResult], now: diagnosticTime.addingTimeInterval(90000))
+        precondition(staleCases[0].needsAttention && staleCases[0].disposition == .review)
+
+        let familyTag = try JSONDecoder().decode(ThreatArticle.self, from: Data(#"{"source":"fixture","id":"family","kind":"vulnerability","products":[{"id":"family","name":"Software family","kind":"application","subjects":[{"kind":"application_prefix","value":"org.example."}]}]}"#.utf8))
+        var familyReportJSON = try JSONSerialization.jsonObject(with: threatReportData) as! [String: Any]
+        familyReportJSON["inventory"] = ["host": [:], "packages": [], "applications": [["name": "Fixture editor", "identifier": "org.example.editor", "version": "1.0", "version_kind": "marketing"]]]
+        let familyReport: Report = try Wire.decode(JSONSerialization.data(withJSONObject: familyReportJSON))
+        let familyDevice = Device(id: "local", name: "Fixture", report: familyReport)
+        let noFamilyCases = ThreatOverview.build(articles: [familyTag], publication: diagnosticPublication, devices: [familyDevice], results: [])
+        precondition(noFamilyCases.count == 1 && !noFamilyCases[0].related && familyTag.presentProducts(devices: [familyDevice]).isEmpty)
+        var explicitFamily = familyTag; explicitFamily.subjects = [ThreatArticle.Subject(kind: "application_prefix", value: "org.example.")]
+        precondition(explicitFamily.related(to: familyReport))
+
+        print("PASS: exact-CVE threat grouping, distinct incidents, incomplete/stale checks and per-device attention counts")
+
         let availablePolicy = NewsDiagnosticPolicy(version: 1, recipes: [NewsDiagnosticPolicy.Recipe(source: threat.source,
             advisory_ids: [threat.idValue], platforms: ["darwin"])])
         let checkableNews = ThreatPublication(revision: 42, created_at: diagnosticTime.ISO8601Format(),
@@ -191,10 +238,9 @@ import zlib
         """.utf8))
         let localProductDevice = Device(id: "local", name: "Fixture Mac", report: relatedReport)
         precondition(productNews.productTargets.first?.name == "Fixture tools")
-        precondition(productNews.presentProducts(devices: [localProductDevice]).first?.applicationID == "com.fixture.Editor")
-        precondition(productNews.presentProducts(devices: [localProductDevice]).first?.device == "This Mac")
+        precondition(productNews.presentProducts(devices: [localProductDevice]).isEmpty)
         precondition(productNews.presentProducts(devices: [threatDevice]).isEmpty)
-        precondition(productNews.related(to: relatedReport))
+        precondition(!productNews.related(to: relatedReport), "An inferred vendor-family tag must not imply this product is installed")
         precondition(!ThreatAssessment.matches(productNews, finding: threatFinding("CVE-2026-1234", source: "other")), "An editorial product tag cannot create a vulnerability match")
         print("PASS: signed product names, local application identities and editorial relevance stay separate from vulnerability evidence")
         print("PASS: editorial headlines, breach stories, exact local relevance and copy-only commands")

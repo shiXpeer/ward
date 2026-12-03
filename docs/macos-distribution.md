@@ -78,3 +78,16 @@ notifications enabled and macOS permission granted, Ward sends one actionable
 notification per build; failed/denied notification delivery is not marked as sent.
 The notification and in-app Update Ward button start Sparkle's interactive update
 flow. Generic application notifications exclude Ward to avoid duplicate alerts.
+
+## System notification destinations
+
+App/system update notifications carry `ward.destination=applications`; clicking
+opens `local:applications` via the same navigation path as the status menu. The
+Available updates tab and left menu are synchronized, even when Applications was
+already open on another tab. Findings, servers and Ward's own updater have their
+own explicit destinations. Dismissals/unknown actions do nothing. Legacy delivered
+notifications are recognized by Ward's earlier exact titles/own-update identifier.
+Cold-launch clicks are queued until the model/window navigation connection is
+ready. Reopening the window preserves the selected page rather than resetting it
+to Home. Settings' Send test notification emits an Applications navigation test;
+it does not fabricate update availability or install anything.
