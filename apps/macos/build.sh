@@ -32,7 +32,7 @@ if [[ "${WARD_SPARKLE:-0}" == 1 ]]; then
 fi
 case "$arch" in arm64) goarch=arm64;; x86_64) goarch=amd64;; *) exit 1;; esac
 CGO_ENABLED=0 GOOS=darwin GOARCH="$goarch" go build -trimpath -o "$app/Contents/MacOS/shixpeer-ward-agent" ./cmd/shixpeer-ward-agent
-swiftc -parse-as-library -O -target "$arch-apple-macos14.0" apps/macos/Ward.swift apps/macos/ServerReports.swift apps/macos/ServerEnrollment.swift apps/macos/NativeInstallerUpdates.swift apps/macos/MetadataBackend.swift apps/macos/Threats.swift apps/macos/NewsTranslations.swift apps/macos/NotificationRouting.swift apps/macos/ThreatOverview.swift apps/macos/ThreatDiagnostics.swift "${sparkle_flags[@]}" -o "$app/Contents/MacOS/Ward"
+swiftc -parse-as-library -O -target "$arch-apple-macos14.0" apps/macos/Ward.swift apps/macos/ServerReports.swift apps/macos/ServerEnrollment.swift apps/macos/NativeInstallerUpdates.swift apps/macos/MetadataBackend.swift apps/macos/Threats.swift apps/macos/NewsTranslations.swift apps/macos/NotificationRouting.swift apps/macos/ThreatOverview.swift apps/macos/ThreatDiagnostics.swift apps/macos/ProjectInspection.swift "${sparkle_flags[@]}" -o "$app/Contents/MacOS/Ward"
 if [[ -n "${WARD_VERSION:-}" && -n "${WARD_BUILD:-}" ]]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $WARD_VERSION" "$app/Contents/Info.plist"
     /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $WARD_BUILD" "$app/Contents/Info.plist"

@@ -101,6 +101,9 @@
     },
     "diagnostics_v3": {
       "$ref": "diagnostic-policy-v3.schema.json"
+    },
+    "project_inspection_v1": {
+      "$ref": "project-inspection-policy-v1.schema.json"
     }
   }
 }

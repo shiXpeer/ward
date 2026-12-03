@@ -19,6 +19,7 @@ import (
 	"shixpeer.com/ward/internal/filelock"
 	"shixpeer.com/ward/internal/snapshot"
 	"shixpeer.com/ward/pkg/diagnostics"
+	"shixpeer.com/ward/pkg/projectscan"
 	"slices"
 	"strings"
 	"time"
@@ -30,10 +31,17 @@ func Export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 
 // ExportWithNews publishes reviewed news through the same signature/expiry chain as rules.
 // A nil feed preserves legacy advisory publication. An explicit feed replaces it.
-func ExportWithNews(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, news *snapshot.ThreatCatalog, policy *diagnostics.Policy) (snapshot.Manifest, error) {
-	return export(ctx, dir, s, key, base, ttl, now, news, policy)
+func ExportWithNews(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, news *snapshot.ThreatCatalog, policy *diagnostics.Policy, projects ...*projectscan.Policy) (snapshot.Manifest, error) {
+	var inspection *projectscan.Policy
+	if len(projects) > 0 {
+		inspection = projects[0]
+	}
+	return exportWithProjects(ctx, dir, s, key, base, ttl, now, news, inspection, policy)
 }
 func export(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, editorial *snapshot.ThreatCatalog, policies ...*diagnostics.Policy) (snapshot.Manifest, error) {
+	return exportWithProjects(ctx, dir, s, key, base, ttl, now, editorial, nil, policies...)
+}
+func exportWithProjects(ctx context.Context, dir string, s catalog.Summary, key ed25519.PrivateKey, base string, ttl time.Duration, now time.Time, editorial *snapshot.ThreatCatalog, inspection *projectscan.Policy, policies ...*diagnostics.Policy) (snapshot.Manifest, error) {
 	var m snapshot.Manifest
 	if len(key) != ed25519.PrivateKeySize {
 		return m, errors.New("invalid signing key")
@@ -50,6 +58,10 @@ func export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 	}
 	defer unlock()
 	m = snapshot.Manifest{Version: snapshot.Version, Format: compactdb.Format, Revision: now.UnixNano(), CreatedAt: now.UTC(), ExpiresAt: now.Add(ttl).UTC(), BaseURL: base, Profile: s.Profile, Generation: s.Generation, Sources: s.Sources, ProductPolicy: s.ProductPolicy}
+	if e := inspection.Validate(); e != nil {
+		return m, e
+	}
+	m.ProjectInspection = inspection
 	if len(policies) > 0 {
 		m.Diagnostics = policies[0]
 		if e := m.Diagnostics.Validate(); e != nil {

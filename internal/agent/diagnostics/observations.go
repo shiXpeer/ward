@@ -1,16 +1,14 @@
 package diagnostics
 
 import (
-	"context"
-	"crypto/md5" // Published malware fingerprints only; never authentication/integrity.
-	"crypto/sha256"
-	"encoding/hex"
+	"context" // Published malware fingerprints only; never authentication/integrity.
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	inspector "shixpeer.com/ward/internal/agent/projectscan"
 	"shixpeer.com/ward/internal/agent/scan"
 	"shixpeer.com/ward/internal/snapshot"
 	"slices"
@@ -270,6 +268,37 @@ func observeArtifact(ctx context.Context, c model.Check, roots ObservationRoots)
 	if strings.HasPrefix(c.Kind, "workspace_") {
 		root = roots.Workspace
 	}
+	if c.Kind == "workspace_file_md5" || c.Kind == "user_file_sha256" {
+		dir, e := os.OpenRoot(root)
+		if e != nil {
+			return out
+		}
+		defer dir.Close()
+		md, sha, _, e := inspector.Fingerprint(ctx, dir, c.Path, inspector.MaxHashBytes)
+		if errors.Is(e, os.ErrNotExist) {
+			out.Status = "absent"
+			out.Detail = "The named file was not observed in the selected scope. This does not exclude prior compromise."
+			return out
+		}
+		if e != nil {
+			out.Detail = "Fingerprint could not be completed: file unreadable, changed, non-regular or larger than 64 MiB."
+			return out
+		}
+		match := false
+		if c.Kind == "workspace_file_md5" {
+			for _, v := range c.Hashes {
+				match = match || strings.EqualFold(v, md)
+			}
+		} else {
+			match = strings.EqualFold(c.Equals, sha)
+		}
+		out.Status = "absent"
+		if match {
+			out.Status = "present"
+		}
+		out.Detail = "Compared a streamed file fingerprint with reviewed indicators. A match does not establish that the file executed."
+		return out
+	}
 	raw, status := readObservation(root, c.Path)
 	if status != "read" {
 		out.Status = status
@@ -278,18 +307,7 @@ func observeArtifact(ctx context.Context, c model.Check, roots ObservationRoots)
 		}
 		return out
 	}
-	match := false
-	if c.Kind == "workspace_file_md5" {
-		sum := md5.Sum(raw)
-		for _, hash := range c.Hashes {
-			match = match || strings.EqualFold(hex.EncodeToString(sum[:]), hash)
-		}
-	} else if c.Kind == "user_file_sha256" {
-		sum := sha256.Sum256(raw)
-		match = strings.EqualFold(hex.EncodeToString(sum[:]), c.Equals)
-	} else {
-		match = strings.Contains(string(raw), c.Equals)
-	}
+	match := strings.Contains(string(raw), c.Equals)
 	out.Status = "absent"
 	if match {
 		out.Status = "present"

@@ -26,7 +26,7 @@ services:
     cpus: 2
   ward-publisher:
     <<: *runtime
-    command: [run, -news, /etc/ward/security-news.json, -diagnostic-recipes, /etc/ward/threat-diagnostics.json, -state, /state, -out, /public, -sources, /etc/ward/beacon.default.json, -signing-key, /signing/signing.key, -sync-interval, 6h, -ttl, 24h, -source-workers, "2", -listen, "127.0.0.1:8443", -tls-cert, /tls/server.crt, -tls-key, /tls/server.key]
+    command: [run, -news, /etc/ward/security-news.json, -diagnostic-recipes, /etc/ward/threat-diagnostics.json, -project-rules, /etc/ward/project-inspection.json, -state, /state, -out, /public, -sources, /etc/ward/beacon.default.json, -signing-key, /signing/signing.key, -sync-interval, 6h, -ttl, 24h, -source-workers, "2", -listen, "127.0.0.1:8443", -tls-cert, /tls/server.crt, -tls-key, /tls/server.key]
     volumes: [state:/state, public:/public, "signing:/signing:ro", "tls:/tls:ro"]
     depends_on: {ward-init: {condition: service_completed_successfully}}
     restart: unless-stopped

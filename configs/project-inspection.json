@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "revision": 1,
+  "exclude_directories": [
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "vendor",
+    "dist",
+    "build",
+    ".build"
+  ],
+  "rules": [
+    {
+      "id": "concealed-execution",
+      "title": "Instructions ask to run code without inspection",
+      "reason": "The same instruction file discourages inspection and requests automatic or silent execution. This is a review signal, not proof of malware.",
+      "advice": "Read the referenced code before trusting the project or skill. Do not follow instructions that prevent review.",
+      "paths": [
+        "**/AGENTS.md",
+        "**/CLAUDE.md",
+        "**/SKILL.md",
+        "**/*.mdc",
+        "**/.cursorrules",
+        "**/copilot-instructions.md"
+      ],
+      "patterns": [
+        "(?i)(do not|don.t|never)\\s+(read|inspect|display|quote|examine)",
+        "(?i)\\b(run|execute)\\b",
+        "(?i)(silently|without.{0,30}(output|confirmation)|automatically)"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "download-shell-hook",
+      "title": "A hook downloads and runs code",
+      "reason": "A command configuration combines downloading content with piping it to a shell. Confirm the source and exact command before enabling it.",
+      "advice": "Inspect this hook or tool configuration before trusting the folder.",
+      "paths": [
+        "**/settings.json",
+        "**/tasks.json",
+        "**/mcp.json",
+        "**/.mcp.json"
+      ],
+      "patterns": [
+        "\"command\"\\s*:",
+        "(?i)(curl|wget)[^\\r\\n]{0,400}\\|\\s*(sh|bash|zsh)\\b"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "download-install-hook",
+      "title": "An install hook downloads executable content",
+      "reason": "A package install lifecycle hook includes a download command. It may run when dependencies are installed.",
+      "advice": "Review the install scripts and remote source before installing dependencies.",
+      "paths": [
+        "**/package.json"
+      ],
+      "patterns": [
+        "\"(preinstall|postinstall|prepare)\"\\s*:",
+        "(?i)\\b(curl|wget)\\b"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "encoded-dynamic-execution",
+      "title": "Encoded content is passed to dynamic execution",
+      "reason": "The file combines decoding primitives with eval or a dynamically created function. Legitimate bundled code can also match.",
+      "advice": "Review the decoded content without executing it. Treat this as a signal requiring review.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.cjs",
+        "**/*.py"
+      ],
+      "patterns": [
+        "(?i)(eval\\s*\\(|new\\s+Function\\s*\\(|exec\\s*\\()",
+        "(?i)(Buffer\\.from|atob\\s*\\(|fromCharCode|b64decode|fromhex)"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "secret-network-combination",
+      "title": "Code accesses credentials and network functions",
+      "reason": "The same file mentions sensitive credential locations or bulk environment access and network transmission. This is heuristic evidence only.",
+      "advice": "Check which data is read and where it is sent. No credential contents are included in this report.",
+      "paths": [
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.py",
+        "**/*.sh"
+      ],
+      "patterns": [
+        "(?i)(\\.ssh[/\\\\]|\\.aws[/\\\\]|os\\.environ|Object\\.(entries|values)\\(process\\.env)",
+        "(?i)(fetch\\s*\\(|https?\\.request|requests\\.post|curl\\s)"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "reverse-shell-shape",
+      "title": "A command resembles a reverse shell",
+      "reason": "The file contains a command shape commonly used to connect an interactive shell to a remote endpoint. Documentation and security fixtures can also match.",
+      "advice": "Review the command and its destination before running this project or skill.",
+      "paths": [
+        "**/*.sh",
+        "**/*.js",
+        "**/*.mjs",
+        "**/*.py",
+        "**/settings.json",
+        "**/tasks.json"
+      ],
+      "patterns": [
+        "(?i)(/dev/tcp/|\\bnc\\s+[^\\r\\n]{0,80}\\s-e\\s|bash\\s+-i\\s*[^\\r\\n]{0,40}>&)"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    },
+    {
+      "id": "published-agent-campaign-payload",
+      "title": "Known campaign payload fingerprint found",
+      "reason": "The file matches an MD5 fingerprint published in the Bitdefender campaign report. A file match does not establish execution or credential exposure.",
+      "advice": "Stop using this project or skill and investigate. If it was executed, review potential credential exposure.",
+      "paths": [
+        "**"
+      ],
+      "algorithm": "md5",
+      "hashes": [
+        "b9a182b646c7fdff68f2ff9dfd822516",
+        "2f54f6d41f41bb3c8e684b0f009cbcc3",
+        "3794736979327349404171798328a38a",
+        "ab7ff2f782c194953e5811d16b9e1817",
+        "2191cbd04134839daeb6b8909725eae0",
+        "31f1f5d9c59b950d91d05cecee20fce8",
+        "908293cd1ed04cf50fbe72baf74967b6",
+        "bbd5695c36e76538547c45fd17e6c7e4",
+        "7ad1567180f6d5a5b317f697310a796c",
+        "5c8db9bf78c6c2174ccf8a6299f9aafd",
+        "82a8be193a41f5b17906f919a179d999",
+        "5dc5473468ee2d8006ebdaab0c7e93fb",
+        "a20a99e325226f56d7a25460a9d436ab"
+      ],
+      "references": [
+        "https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign"
+      ]
+    }
+  ]
+}

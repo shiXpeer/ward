@@ -1,0 +1,82 @@
+# Local project and skill inspection
+
+Ward's **Projects & Skills** page is independent of threat news and vulnerability
+inventory. Select a project or skill directory; the agent performs offline static
+analysis. It does not invoke an AI model, shell, package manager, project tools,
+network service or the inspected code. No files, hashes, snippets, embeddings,
+paths or results are uploaded. Only the optional **Update rules** action uses the
+existing signed Beacon database download.
+
+## Operator setup
+
+Publish `configs/project-inspection.json` using Beacon's
+`-project-rules /path/to/project-inspection.json`. The Docker publisher includes
+this option by default. `project_inspection_v1` is an additive, versioned field of
+the authenticated manifest, separate from news and diagnostic recipes. Signature,
+expiry and rollback protection are the existing database protection. Missing or
+unsupported rules are errors, never an empty clean result. A new pattern, path,
+exclusion or fingerprint can be published by editing this data and incrementing
+its revision; no scanner build is needed for supported primitives.
+
+Each rule has paths, either **all-of Go RE2 text patterns** or **MD5/SHA-256
+fingerprints**, a title, reason, advice and HTTPS research references. Patterns
+must match one file; they are not executable code. Configurations, instruction
+files and ordinary program constructs are not automatically malware. A heuristic
+match requests review; a published fingerprint match identifies a suspicious file
+without establishing execution, compromise or credential exposure. MD5 is an IOC
+comparison, not artifact authenticity. Rules must be reviewed before signing;
+news text never becomes a rule automatically.
+
+## Bounds and coverage
+
+* 5,000 regular files, 20,000 directory entries, 12 directory levels, 2 minutes.
+* At most 256 MiB read; streaming fingerprints up to 64 MiB per file.
+* Text pattern matching up to 512 KiB per UTF-8 file; no truncation passed as full coverage.
+* At most 100 displayed findings. Limits, unreadable/changed files, binary text
+  candidates and skipped symlinks are reported as coverage gaps.
+* No symlink traversal, devices, FIFOs or sockets. Directory enumeration uses
+  bounded chunks. Root-relative file opens are confined and final symlinks rejected.
+* Configured exclusions are visible. Archives are fingerprinted but not unpacked;
+  dependencies in excluded directories and external locations are outside coverage.
+* No proof of runtime behaviour, historical compromise, URL reputation, complete
+  semantic understanding or arbitrary encoding detection is claimed.
+
+The initial seven rules cover concealed execution instructions, download-and-run
+hooks, package install hooks, decoding combined with dynamic execution,
+credential/network combinations, reverse-shell command shapes and published
+Bitdefender campaign fingerprints. False positives are possible, especially in
+security fixtures, documentation and legitimate bundled code. Broader coverage
+is delivered as reviewed rules, not assumptions about installed applications.
+
+## Local command interface
+
+```
+shixpeer-ward-agent project-rules -state /path/to/state -trusted-key /path/to/feed.pub
+shixpeer-ward-agent inspect-project -folder /path/to/project -state /path/to/state -trusted-key /path/to/feed.pub
+shixpeer-ward-agent project-history -state /path/to/state
+```
+
+`-diagnostic-events` adds bounded progress/result JSON lines. The latest completed
+result is atomically saved with mode 0600 under `project-inspections/latest.json`
+in the chosen Beacon's local state. A cancellation or failure does not replace
+that result. Folder paths are private local records. The UI shows the policy and
+publication revisions and marks an earlier policy result for another check.
+
+## News attribution and large diagnostic fingerprints
+
+Configured editorial stories now carry `content_origin: ward_review`, validated
+and signed with the catalog. Cards/articles identify them as Ward overviews based
+on the source; language controls do not imply that a Ward overview is an original
+publisher article. Automatically imported source stories keep source attribution.
+The Bitdefender overview no longer mixes Ward capability claims into its body.
+
+Existing per-threat MD5/SHA-256 observations share the bounded streaming hasher,
+so the 256 KiB text limit no longer blocks campaign files of several MiB. Both
+engines retain unknown/incomplete outcomes for oversized or unstable files.
+
+## Validation
+
+Fixture tests cover combined conditions, harmless non-matches, policy updates,
+large fingerprints, read limits, cancellation, path escapes, symlinks/FIFOs and
+finding caps. Exporter tests verify rules survive signing and reject tampering
+or unsupported versions. No malware or production host is used in tests.

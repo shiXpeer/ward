@@ -782,6 +782,59 @@ private struct WardPreferences: Codable {
     @Published var checkingThreatID: String?
     @Published var diagnosticIssue = ""
     @Published var diagnosticSteps: [ThreatCheckEvent] = []
+    @Published var projectInspection: ProjectInspectionResult?
+    @Published var projectRules: ProjectRulesInfo?
+    @Published var projectIssue = ""
+    @Published var inspectingProject = false
+    @Published var projectFiles = 0
+    private var projectProcess: Process?
+    private var projectCanceled = false
+    func loadProjectInspection() async {
+        guard !inspectingProject else { return }
+        projectIssue = ""; projectRules = nil; projectInspection = nil
+        do {
+            guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+                  let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a signed database source first.") }
+            let feedID = beacon.id, options = try threatAgentOptions(beacon)
+            let rules = try await projectAgentJSON(agent, arguments: ["project-rules"] + options)
+            guard activeFeed == feedID else { return }
+            projectRules = try JSONDecoder().decode(ProjectRulesInfo.self, from: rules)
+            let history = try await projectAgentJSON(agent, arguments: ["project-history"] + options)
+            guard activeFeed == feedID else { return }
+            projectInspection = try JSONDecoder().decode(ProjectInspectionResult?.self, from: history)
+        } catch { projectIssue = error.localizedDescription }
+    }
+    func inspectProject() async {
+        guard !busy, !checkingAppVersions, !installingApplication, !inspectingProject else { return }
+        let panel = NSOpenPanel()
+        panel.title = "Choose a project or skill folder"
+        panel.message = "Ward checks files locally using signed Beacon rules. It never runs project code, installs dependencies or uploads your files."
+        panel.prompt = "Check folder"; panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        inspectingProject = true; busy = true; projectFiles = 0; projectIssue = ""; projectCanceled = false
+        defer { inspectingProject = false; busy = false; projectProcess = nil }
+        do {
+            guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
+                  let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a signed database source first.") }
+            let feedID = beacon.id
+            let data = try await projectAgentJSON(agent, arguments: ["inspect-project", "-folder", folder.path, "-diagnostic-events"] + (try threatAgentOptions(beacon)), progress: { [weak self] value in
+                self?.projectFiles = value
+            }, started: { [weak self] process in
+                self?.projectProcess = process
+                if self?.projectCanceled == true { process.terminate() }
+            })
+            guard activeFeed == feedID else { return }
+            let result = try JSONDecoder().decode(ProjectInspectionResult.self, from: data)
+            guard result.version == 1, result.root == folder.path else { throw WardError("Unexpected project inspection result.") }
+            projectInspection = result
+        } catch { projectIssue = projectCanceled ? "Check canceled. The previous completed result is shown." : error.localizedDescription }
+    }
+    func cancelProjectInspection() {
+        projectCanceled = true
+        guard let process = projectProcess, process.isRunning else { return }
+        process.terminate()
+        Task { try? await Task.sleep(for: .seconds(2)); if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) } }
+    }
     @Published var diagnosticRunID: String?
     @Published var diagnosticFolderCheck = false
     private var diagnosticProcess: Process?
@@ -2736,6 +2789,7 @@ struct Dashboard: View {
                             rootRow(.servers, "Servers", "server.rack", .mint)
                             rootRow(.beacons, "Beacons", "antenna.radiowaves.left.and.right", Color(red: 0.78, green: 0.48, blue: 0.72))
                             menuRow("threats", "Threats", "shield.lefthalf.filled", .orange, count: model.threatAttentionCount > 0 ? model.threatAttentionCount : nil)
+                            menuRow("project-inspection", "Projects & Skills", "folder.badge.gearshape", .mint)
                             menuRow("settings", "Settings", "gearshape.fill", Color(red: 0.62, green: 0.64, blue: 0.78))
                         }
                         .transition(menuSlide)
@@ -2838,6 +2892,9 @@ struct Dashboard: View {
                     DeviceBrowser(device: model.devices.first { $0.id == "local" }, tracksLocalSidebar: true)
                 } else if model.selection == "threats" {
                     ThreatsPage(model: model, openDevice: openPage)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 24)))
+                } else if model.selection == "project-inspection" {
+                    ProjectInspectionPage(model: model)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 24)))
                 } else if model.selection == "imports" {
                     importedReportsPage

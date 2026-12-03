@@ -186,3 +186,17 @@ func TestUnselectedFolderDoesNotPreventAutomaticObservations(t *testing.T) {
 		t.Fatal(result.Evidence[1].Detail)
 	}
 }
+
+func TestCampaignFingerprintLargerThanTextObservationLimit(t *testing.T) {
+	root := t.TempDir()
+	raw := []byte(strings.Repeat("harmless fingerprint fixture\n", 150000))
+	sum := md5.Sum(raw)
+	if e := os.WriteFile(filepath.Join(root, "payload.js"), raw, 0600); e != nil {
+		t.Fatal(e)
+	}
+	c := model.Check{ID: "payload", Kind: "workspace_file_md5", Purpose: "indicator", Path: "payload.js", Hashes: []string{hex.EncodeToString(sum[:])}}
+	got := observeArtifact(context.Background(), c, ObservationRoots{Workspace: root})
+	if got.Status != "present" {
+		t.Fatalf("large campaign file was not fingerprinted: %+v", got)
+	}
+}

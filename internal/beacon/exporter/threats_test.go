@@ -1,6 +1,7 @@
 package exporter
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -11,6 +12,7 @@ import (
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/snapshot"
 	"shixpeer.com/ward/pkg/diagnostics"
+	"shixpeer.com/ward/pkg/projectscan"
 	"testing"
 	"time"
 )
@@ -174,5 +176,57 @@ func TestExtendedDiagnosticsDoNotReplaceLegacyPolicy(t *testing.T) {
 	json.Unmarshal(env.Payload, &legacy)
 	if legacy.Diagnostics.Version != 1 || legacy.Diagnostics.Validate() != nil {
 		t.Fatal("legacy policy broken")
+	}
+}
+
+func TestSignedProjectRulesAreSeparateFromNewsAndDiagnostics(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	builder, e := compactdb.NewBuilder(filepath.Join(dir, "spool"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	row, _ := json.Marshal(compactdb.Row{Source: "fixture", ID: "RULE-1", Summary: "fixture"})
+	if e = builder.Put("v", "RULE-1", row); e != nil {
+		t.Fatal(e)
+	}
+	buckets, e := builder.Finish(ctx, filepath.Join(dir, "db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	summary := catalog.Summary{Profile: compactdb.All, Generation: snapshot.Digest([]byte("fixture")), Buckets: buckets, Sources: []catalog.SourceStatus{{ID: "fixture", Advisories: 1, CheckedAt: time.Now()}}}
+	policy, e := projectscan.Load("../../../configs/project-inspection.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	now := time.Now()
+	out := filepath.Join(dir, "public")
+	_, e = ExportWithNews(ctx, out, summary, key, "", time.Hour, now, nil, nil, policy)
+	if e != nil {
+		t.Fatal(e)
+	}
+	raw, e := os.ReadFile(filepath.Join(out, "manifest.json"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	m, e := snapshot.Verify(raw, pub, now)
+	if e != nil || m.ProjectInspection == nil || len(m.ProjectInspection.Rules) != len(policy.Rules) {
+		t.Fatal("rules not preserved in signed publication", e)
+	}
+	var env snapshot.Envelope
+	json.Unmarshal(raw, &env)
+	env.Payload = bytes.Replace(env.Payload, []byte(`"project_inspection_v1":{"version":1`), []byte(`"project_inspection_v1":{"version":2`), 1)
+	tampered, _ := json.Marshal(env)
+	if _, e = snapshot.Verify(tampered, pub, now); e == nil {
+		t.Fatal("tampered rules accepted")
+	}
+	m.ProjectInspection.Version = 99
+	resigned, e := snapshot.Sign(m, key)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = snapshot.Verify(resigned, pub, now); e == nil {
+		t.Fatal("unknown project rule version accepted")
 	}
 }

@@ -30,6 +30,7 @@ import (
 	"shixpeer.com/ward/internal/snapshot"
 	"shixpeer.com/ward/internal/updategateway"
 	"shixpeer.com/ward/pkg/diagnostics"
+	"shixpeer.com/ward/pkg/projectscan"
 	"strings"
 	"sync"
 	"syscall"
@@ -86,6 +87,7 @@ func run(args []string) error {
 	profile := fs.String("profile", "all", "public publication profile: all or prototype (Ubuntu 24.04, Debian 12, macOS)")
 	base := fs.String("base-url", "", "immutable HTTPS artifact directory URL (for GitHub exports)")
 	newsFile := fs.String("news", "", "reviewed security news and optional publisher RSS/Atom configuration")
+	projectRulesFile := fs.String("project-rules", "", "reviewed local project and skill inspection rules JSON")
 	recipesFile := fs.String("diagnostic-recipes", "", "reviewed read-only diagnostic recipes JSON")
 	if e := fs.Parse(args[1:]); e != nil {
 		return e
@@ -215,7 +217,11 @@ func run(args []string) error {
 		for _, warning := range warnings {
 			log.Print(warning)
 		}
-		m, e := exporter.ExportWithNews(ctx, *out, summary, key, *base, *ttl, time.Now(), stories, policy)
+		projectRules, e := projectscan.Load(*projectRulesFile)
+		if e != nil {
+			return e
+		}
+		m, e := exporter.ExportWithNews(ctx, *out, summary, key, *base, *ttl, time.Now(), stories, policy, projectRules)
 		if e == nil {
 			fmt.Printf("exported revision=%d objects=%d profile=%s publication=%s\n", m.Revision, len(m.Objects), m.Profile, time.Since(started).Round(time.Millisecond))
 		}

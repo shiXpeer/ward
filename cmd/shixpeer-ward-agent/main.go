@@ -17,6 +17,7 @@ import (
 	"shixpeer.com/ward/internal/agent/collect"
 	"shixpeer.com/ward/internal/agent/database"
 	diagnostic "shixpeer.com/ward/internal/agent/diagnostics"
+	projects "shixpeer.com/ward/internal/agent/projectscan"
 	"shixpeer.com/ward/internal/agent/scan"
 	"shixpeer.com/ward/internal/agent/state"
 	"shixpeer.com/ward/internal/compactdb"
@@ -64,11 +65,11 @@ func run(args []string) error {
 		return nil
 	}
 	if args[0] == "help" || args[0] == "--help" {
-		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), diagnose (read-only local check), diagnostic-history (saved checks), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
+		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: inspect-project (offline project/skill inspection), project-history (last local inspection), enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), diagnose (read-only local check), diagnostic-history (saved checks), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
 		return nil
 	}
 	cmd := args[0]
-	if cmd != "diagnose" && cmd != "diagnostic-history" && cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
+	if cmd != "project-rules" && cmd != "inspect-project" && cmd != "project-history" && cmd != "diagnose" && cmd != "diagnostic-history" && cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
 		return errors.New("unknown command")
 	}
 	if paths.Root() == "" {
@@ -92,6 +93,7 @@ func run(args []string) error {
 	pkg := fs.String("package", "", "lookup source package name")
 	diagnosticEvents := fs.Bool("diagnostic-events", false, "diagnose: emit bounded step/result JSON lines on stdout")
 	diagnosticSource := fs.String("source", "", "diagnose: original advisory source")
+	projectFolder := fs.String("folder", "", "inspect-project: explicitly selected folder; offline static inspection only")
 	diagnosticWorkspace := fs.String("diagnostic-workspace", "", "diagnose: explicitly selected project directory; files are read, never executed")
 	id := fs.String("id", "", "lookup advisory/CVE identifier")
 	limit := fs.Int("limit", 100, "maximum local lookup rows, 1..10000")
@@ -140,6 +142,57 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	if cmd == "project-rules" {
+		db, e := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+		if e != nil {
+			return e
+		}
+		defer db.Close()
+		p := db.Manifest.ProjectInspection
+		if p == nil {
+			return errors.New("this signed Beacon database has no project inspection rules; update the database or choose another Beacon")
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": p.Version, "revision": p.Revision, "rules": len(p.Rules), "excluded": p.ExcludeDirectories})
+	}
+	if cmd == "project-history" {
+		f, e := os.Open(filepath.Join(*dir, "project-inspections", "latest.json"))
+		if errors.Is(e, os.ErrNotExist) {
+			fmt.Println("null")
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		defer f.Close()
+		_, e = io.CopyN(os.Stdout, f, 2<<20)
+		if e == io.EOF {
+			return nil
+		}
+		return e
+	}
+	if cmd == "inspect-project" {
+		db, e := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+		if e != nil {
+			return e
+		}
+		defer db.Close()
+		var emit func(projects.Event)
+		encoder := json.NewEncoder(os.Stdout)
+		if *diagnosticEvents {
+			emit = func(event projects.Event) { _ = encoder.Encode(event) }
+		}
+		result, e := projects.Run(ctx, *projectFolder, db.Manifest.ProjectInspection, db.Manifest.Revision, emit)
+		if e != nil {
+			return e
+		}
+		if e = projects.Save(*dir, result); e != nil {
+			return e
+		}
+		if *diagnosticEvents {
+			return encoder.Encode(projects.Event{Type: "result", Result: &result})
+		}
+		return encoder.Encode(result)
+	}
 	if cmd == "diagnostic-history" {
 		results, err := diagnostic.Load(filepath.Join(*dir, "diagnostics"))
 		if err != nil {

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/pkg/diagnostics"
+	"shixpeer.com/ward/pkg/projectscan"
 	"time"
 )
 
@@ -31,21 +32,22 @@ type Object struct {
 func (o Object) Name() string { return "db-" + o.SHA256 + ".wdb" }
 
 type Manifest struct {
-	Diagnostics   *diagnostics.Policy      `json:"diagnostics,omitempty"`
-	DiagnosticsV3 *diagnostics.Policy      `json:"diagnostics_v3,omitempty"`
-	DiagnosticsV2 *diagnostics.Policy      `json:"diagnostics_v2,omitempty"`
-	Threats       *ThreatCatalog           `json:"threats,omitempty"`
-	ProductPolicy *ProductPolicy           `json:"product_policy,omitempty"`
-	Version       int                      `json:"version"`
-	Format        int                      `json:"format"`
-	Revision      int64                    `json:"revision"`
-	CreatedAt     time.Time                `json:"created_at"`
-	ExpiresAt     time.Time                `json:"expires_at"`
-	BaseURL       string                   `json:"base_url,omitempty"`
-	Profile       compactdb.Profile        `json:"profile"`
-	Generation    string                   `json:"generation"`
-	Sources       []compactdb.SourceStatus `json:"sources"`
-	Objects       []Object                 `json:"objects"`
+	ProjectInspection *projectscan.Policy      `json:"project_inspection_v1,omitempty"`
+	Diagnostics       *diagnostics.Policy      `json:"diagnostics,omitempty"`
+	DiagnosticsV3     *diagnostics.Policy      `json:"diagnostics_v3,omitempty"`
+	DiagnosticsV2     *diagnostics.Policy      `json:"diagnostics_v2,omitempty"`
+	Threats           *ThreatCatalog           `json:"threats,omitempty"`
+	ProductPolicy     *ProductPolicy           `json:"product_policy,omitempty"`
+	Version           int                      `json:"version"`
+	Format            int                      `json:"format"`
+	Revision          int64                    `json:"revision"`
+	CreatedAt         time.Time                `json:"created_at"`
+	ExpiresAt         time.Time                `json:"expires_at"`
+	BaseURL           string                   `json:"base_url,omitempty"`
+	Profile           compactdb.Profile        `json:"profile"`
+	Generation        string                   `json:"generation"`
+	Sources           []compactdb.SourceStatus `json:"sources"`
+	Objects           []Object                 `json:"objects"`
 }
 type Envelope struct {
 	Payload   []byte `json:"payload"`
@@ -77,6 +79,9 @@ func Verify(b []byte, key ed25519.PublicKey, now time.Time) (Manifest, error) {
 	}
 	if m.Version != Version || m.Format != compactdb.Format || m.Revision < 1 || m.CreatedAt.IsZero() || m.CreatedAt.After(now.Add(5*time.Minute)) || !m.ExpiresAt.After(now) || !m.ExpiresAt.After(m.CreatedAt) || m.ExpiresAt.Sub(m.CreatedAt) > 7*24*time.Hour || !digestPattern.MatchString(m.Generation) {
 		return m, errors.New("unsupported, expired or invalid snapshot")
+	}
+	if e := m.ProjectInspection.Validate(); e != nil {
+		return m, e
 	}
 	if e := m.Diagnostics.Validate(); e != nil {
 		return m, e

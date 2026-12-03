@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward project inspection policy v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "revision",
+    "exclude_directories",
+    "rules"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "exclude_directories": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "maxLength": 80
+      }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "reason",
+          "advice",
+          "paths",
+          "references"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,79}$"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "advice": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "paths": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          "algorithm": {
+            "enum": [
+              "md5",
+              "sha256"
+            ]
+          },
+          "hashes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{32}|[a-f0-9]{64})$"
+            }
+          },
+          "references": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://",
+              "maxLength": 1024
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "patterns"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "hashes"
+                  ]
+                },
+                {
+                  "required": [
+                    "algorithm"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "hashes",
+              "algorithm"
+            ],
+            "not": {
+              "required": [
+                "patterns"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
