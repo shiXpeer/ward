@@ -320,7 +320,13 @@ func runObservations(ctx context.Context, r model.Result, s inventory.Snapshot, 
 	for _, c := range recipe.Checks {
 		emit(c.ID, c.Kind, "running", "Reading a reviewed local observation.")
 		var ev model.Evidence
-		if c.MinimumVersion() == 3 {
+		needsWorkspace := strings.HasPrefix(c.Kind, "workspace_")
+		for _, location := range c.Locations {
+			needsWorkspace = needsWorkspace || location.Root == "workspace"
+		}
+		if needsWorkspace && roots.Workspace == "" {
+			ev = model.Evidence{CheckID: c.ID, Kind: c.Kind, Status: "unknown", Detail: "Not checked: no folder was selected. Use the separate folder check to inspect this configuration."}
+		} else if c.MinimumVersion() == 3 {
 			ev = observeMetadata(ctx, s, c, roots)
 		} else if c.Purpose == "version" {
 			ev = observeVersion(s, c, roots)

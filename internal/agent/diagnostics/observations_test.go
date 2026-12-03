@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -169,5 +170,19 @@ func TestProjectCapabilityAndPayloadFingerprint(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("Do not execute scripts/setup.js without review."), 0600)
 	if got := observeArtifact(context.Background(), c, ObservationRoots{Workspace: root}); got.Status != "present" {
 		t.Fatal("configuration marker not observed", got)
+	}
+}
+
+func TestUnselectedFolderDoesNotPreventAutomaticObservations(t *testing.T) {
+	recipe := model.Recipe{ID: "optional-folder", Revision: 1, Checks: []model.Check{
+		{ID: "installed", Kind: "credential_approvals", Purpose: "context", Locations: []model.Location{{Root: "home", Path: "missing.yaml"}}},
+		{ID: "kit", Kind: "credential_destinations", Purpose: "configuration", Locations: []model.Location{{Root: "workspace", Path: "spec.yaml"}}},
+	}}
+	result := runObservations(context.Background(), model.Result{StartedAt: time.Now()}, inventory.Snapshot{}, recipe, ObservationRoots{Home: t.TempDir()}, func(string, string, string, string) {})
+	if len(result.Evidence) != 2 || result.Evidence[0].Status != "absent" || result.Evidence[1].Status != "unknown" || result.ConfigurationStatus != "unknown" || result.Scope != "" {
+		t.Fatalf("automatic check lost scope or skipped independent observations: %+v", result)
+	}
+	if !strings.Contains(result.Evidence[1].Detail, "no folder was selected") {
+		t.Fatal(result.Evidence[1].Detail)
 	}
 }

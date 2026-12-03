@@ -29,7 +29,7 @@ struct NewsDiagnosticPolicy: Decodable {
         let source: String; let advisory_ids, platforms: [String]
         var summary: String?
         var checks: [Check]?
-        struct Check: Decodable { let id, kind: String; var path: String?; var purpose: String?; var locations: [Location]?; struct Location: Decodable { let root, path: String } }
+        struct Check: Decodable { let id, kind: String; var path: String?; var purpose: String?; var locations: [Location]?; struct Location: Decodable { let root, path: String }; var needsFolder: Bool { kind.hasPrefix("workspace_") || locations?.contains(where: { $0.root == "workspace" }) == true } }
     }
 }
 
@@ -772,6 +772,8 @@ private struct NewsCheckPanel: View {
     @State private var animateCheck = false
     @State private var showingCommands = false
     private var checking: Bool { model.checkingThreatID == item.id }
+    private var folderChecks: [NewsDiagnosticPolicy.Recipe.Check] { model.threatPublication?.recipe(item)?.checks?.filter(\.needsFolder) ?? [] }
+    private var kitCheck: Bool { folderChecks.contains { $0.kind == "credential_destinations" } }
     private var saved: ThreatDiagnosticResult? { model.diagnosticResults.first { $0.id == item.id } }
     private var current: Bool {
         saved?.isCurrent(publication: model.threatPublication, report: model.devices.first { $0.id == "local" }?.report) == true
@@ -779,7 +781,7 @@ private struct NewsCheckPanel: View {
     private var plan: [(id: String, kind: String)] {
         let checks = model.threatPublication?.recipe(item)?.checks ?? []
         let prefix: [(id: String, kind: String)] = checks.first?.purpose == nil ? [("inventory", "inventory"), ("versions", "version_matching")] : [("inventory", "inventory")]
-        return prefix + checks.map { ($0.id, $0.kind) }
+        return prefix + checks.filter { !$0.needsFolder || (checking ? model.diagnosticFolderCheck : saved?.scope != nil) }.map { ($0.id, $0.kind) }
     }
     private func state(_ id: String) -> String {
         if (checking || current), model.diagnosticRunID == item.id, let event = model.diagnosticSteps.first(where: { $0.id == id }) {
@@ -796,6 +798,7 @@ private struct NewsCheckPanel: View {
         return "pending"
     }
     private func stepOutcome(_ id: String, kind: String, status: String) -> String {
+        if folderChecks.contains(where: { $0.id == id }), saved?.scope == nil, !checking { return "Not checked — choose a folder below" }
         if status == "pending" { return "Waiting" }
         if status == "skipped" { return "Not needed or not run in this check" }
         if !checking, current, let value=saved?.evidence.first(where: { $0.check_id==id })?.observed {
@@ -853,6 +856,19 @@ private struct NewsCheckPanel: View {
                     Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                 }.frame(maxWidth: .infinity).padding(.vertical, 1)
             }.wardGlassButton().wardPointer().font(.callout).help("Show the commands used for this check")
+            if !folderChecks.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button { Task { await model.checkThreat(item, selectFolder: true) } } label: {
+                        Label(kitCheck ? "Check agent kit…" : "Check project folder…", systemImage: "folder.badge.gearshape")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.wardGlassButton().wardPointer().disabled(model.busy || model.checkingAppVersions || model.loadingThreats)
+                    if let saved, saved.scope == nil, !checking {
+                        Text(kitCheck ? "Agent kit: not checked" : "Project folder: not checked").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    }
+                    Text(kitCheck ? "Optional: choose the folder containing spec.yaml to compare where the kit sends credentials. No code is run or keys read." : "Optional: choose a project folder to inspect its configuration. No project code is run.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Text(checking || (current && saved != nil) ? "Check activity" : "What Ward will do").font(.headline)
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(plan, id: \.id) { step in

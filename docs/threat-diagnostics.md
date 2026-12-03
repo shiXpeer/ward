@@ -354,3 +354,16 @@ On Linux, installing bubblewrap is an explicit administrator action when needed;
 Ward does not install it or obtain privileges automatically. Distribution-installed
 packages continue to use their existing vendor advisory/backport rules. Other
 uninspected CLI locations or unsupported runtime formats remain scoped coverage gaps.
+
+### Optional folder observations in Ward
+
+The primary **Start check / Check again** action never opens a folder picker. It
+runs observations available in the current account and saves a scoped result.
+Checks requiring `workspace` are recorded as unknown/not checked when no folder
+was selected; they never become a negative finding or establish safety.
+
+A separate **Check agent kit…** (credential destinations) or **Check project
+folder…** action explains the scope before opening a directory-only picker.
+For a kit, select the folder containing `spec.yaml`. Ward repeats the local
+observations with that explicit scope; it never runs kit/project code or reads
+credential values. Canceling the picker does not start the agent.

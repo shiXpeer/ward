@@ -783,6 +783,7 @@ private struct WardPreferences: Codable {
     @Published var diagnosticIssue = ""
     @Published var diagnosticSteps: [ThreatCheckEvent] = []
     @Published var diagnosticRunID: String?
+    @Published var diagnosticFolderCheck = false
     private var diagnosticProcess: Process?
     private var threatCheckCancelled = false
     func cancelThreatCheck() {
@@ -803,14 +804,12 @@ private struct WardPreferences: Codable {
     func threatCommandPreview(_ item: ThreatArticle) throws -> String {
         guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
               let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
-        var options=try threatAgentOptions(beacon)
-        if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") || $0.locations?.contains(where: { $0.root == "workspace" }) == true }) == true {
-            options += ["-diagnostic-workspace", "/path/to/selected-folder"]
-        }
+        let options = try threatAgentOptions(beacon)
         return ThreatCheckCommand.shell(agent: agent.path, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: options))
     }
-    func checkThreat(_ item: ThreatArticle) async {
+    func checkThreat(_ item: ThreatArticle, selectFolder: Bool = false) async {
         guard !busy, !checkingAppVersions, !installingApplication, checkingThreatID == nil else { return }
+        diagnosticFolderCheck = false
         busy = true; checkingThreatID = item.id; diagnosticRunID = item.id; diagnosticSteps = []; diagnosticIssue = ""; threatCheckCancelled = false; activity = "Checking this security issue…"
         defer { busy = false; checkingThreatID = nil; diagnosticProcess = nil; activity = "" }
         do {
@@ -818,13 +817,16 @@ private struct WardPreferences: Codable {
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
             let feedID = beacon.id
             var options = try threatAgentOptions(beacon)
-            if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") || $0.locations?.contains(where: { $0.root == "workspace" }) == true }) == true {
+            if selectFolder {
                 let panel = NSOpenPanel()
-                panel.title = "Choose the project to inspect"
-                panel.message = "Ward only reads files in this project. It never runs project commands or hooks."
+                let kit = threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind == "credential_destinations" }) == true
+                panel.title = kit ? "Choose the agent kit folder" : "Choose the project to inspect"
+                panel.message = kit ? "Select the folder containing spec.yaml. Ward reads its credential destinations and compares them with your approvals. No kit code is run and no keys are read." : "Ward only reads files in this project. It never runs project commands or hooks."
+                panel.prompt = "Check folder"
                 panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
                 guard panel.runModal() == .OK, let url = panel.url else { return }
                 options += ["-diagnostic-workspace", url.path]
+                diagnosticFolderCheck = true
             }
             let data = try await diagnosticAgentJSON(agent, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: options),
                                                    event: { [weak self] event in
