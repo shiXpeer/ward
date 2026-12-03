@@ -265,7 +265,7 @@ func (h Host) readApplication(ctx context.Context, path, filename string) (inven
 	if name == "" {
 		name = strings.TrimSuffix(filename, ".app")
 	}
-	return inventory.Application{Name: name, Version: version, Identifier: info.ID, VersionKind: kind}, nil
+	return inventory.Application{Name: name, Version: version, Identifier: info.ID, VersionKind: kind, BundlePath: path}, nil
 }
 
 // launchedApplications adds bundles the account has actually opened that live

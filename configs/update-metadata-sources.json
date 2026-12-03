@@ -95,7 +95,17 @@
     {
       "origin": "https://ward.shixpeer.com",
       "path_prefix": "/releases/"
+    },
+    {
+      "origin": "https://updates.cleanmymac.com",
+      "path_prefix": "/com.macpaw.cleanmymac5/"
     }
   ],
-  "version_rules": []
+  "version_rules": [
+    {
+      "bundle_id": "com.macpaw.CleanMyMac5",
+      "url": "https://updates.cleanmymac.com/com.macpaw.cleanmymac5/updates.xml",
+      "pattern": "<sparkle:shortVersionString>\\s*([0-9.]+)\\s*</sparkle:shortVersionString>"
+    }
+  ]
 }

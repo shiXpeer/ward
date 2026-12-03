@@ -110,7 +110,7 @@ func TestCheckedInPolicy(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if p.Version != 2 || len(p.Recipes) < 10 {
+	if p.Version != 3 || len(p.Recipes) < 10 {
 		t.Fatal(p)
 	}
 }

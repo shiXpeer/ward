@@ -112,6 +112,10 @@
           "detail": {
             "type": "string",
             "maxLength": 512
+          },
+          "observed": {
+            "type": "string",
+            "maxLength": 128
           }
         }
       }
@@ -179,6 +183,10 @@
         "absent",
         "unknown"
       ]
+    },
+    "scope": {
+      "type": "string",
+      "maxLength": 1024
     }
   }
 }

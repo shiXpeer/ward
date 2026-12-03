@@ -297,3 +297,60 @@ without this explicit local capability project checks remain unknown.
 
 See [the coverage audit](research/threat-coverage-2026-12.md) for verified ranges,
 source references and the checks that are deliberately still unsupported.
+
+## Component metadata and isolated version probes v3
+
+New operation types live in the additive signed `diagnostics_v3` field. Export splits
+legacy v1/v2 recipes from v3; an older client never receives an unknown operation in
+its supported policy. Product names, paths, build fixes, selectors, certificate names,
+SPKI hashes, version patterns and credential rules remain publisher data.
+
+- `java_runtime_build` reads a JDK release file and compares the vendor build within
+  the explicitly reviewed Java/build stream. A different/unlisted stream stays unknown.
+- `jks_subjects` parses public trusted-certificate entries of bounded JKS/PKCS12 stores. PKCS12 KDF work is checked before decoding and private-key bags are rejected.
+  It never decodes private keys/passwords or claims that a bundled store overrides
+  every custom runtime setting. Unsupported store formats are unknown.
+- `chromium_crlset` inspects bounded headers of full Chromium revocation components.
+  It selects the greatest sequence per observed installed profile, requires an
+  unexpired component, and compares the reviewed TLS SPKI block set. Old unused IDE
+  profiles do not override the installed application's profile. Missing/expired,
+  delta or malformed metadata is not proof of protection. This observes local
+  metadata, not browser execution or cryptographic runtime attestation.
+- `metadata_version` reads JSON/plist/properties metadata without starting a component.
+  For daemon metadata this is an observed/reported version, not independent process
+  identity attestation. Duplicate JSON/property keys and unsupported formats fail closed.
+- `runtime_overrides` identifies reviewed JVM/trust-store overrides. Finding one
+  makes the default-store assessment incomplete; it does not guess the effective store.
+- `isolated_cli_version` first accepts comparable Go main-module build metadata when
+  configured. Otherwise macOS uses the OS sandbox; Linux requires `/usr/bin/bwrap`
+  with user/PID/network/IPC namespaces, read-only host mounts and a seccomp filter.
+  Socket/IPC routes, host writes and output-descriptor replacement are denied. A failed
+  or unavailable isolator never falls back to ordinary execution. Only `--version`
+  or `version` is accepted, without a shell or inherited config/environment. Three
+  seconds and 256 KiB output per probe; product-info and public trust metadata have a separate 2 MiB limit; output is parsed and never retained verbatim.
+  A distributor-qualified banner can expose the version while applicability remains
+  unknown. Signed exact Homebrew/CVE backport corrections are respected.
+- `credential_approvals` reads recorded domain approvals (context, not risk); it
+  never reads Keychain/Secret Service credentials. `credential_destinations` compares
+  the explicitly selected v2/v3 kit's injection domains with those approvals, per
+  service and API-key/OAuth mechanism. Wildcards obey DNS label boundaries. YAML
+  aliases, custom tags, duplicate keys and unsupported templates remain unknown.
+  A mismatch is configuration evidence, not proof the kit ran or that a key leaked.
+
+Locations are rooted local capabilities (`home`, `system`, selected `workspace`,
+installed application IDs/prefixes and their product-info profile metadata). Glob
+expansion is depth/count bounded and confined by os.OpenRoot. Application bundle
+paths remain local inventory/report data; they are not sent to news/version sources.
+
+The eMudhra policy uses vendor runtime build releases and six distinct compromised
+TLS SPKIs from the primary incident's machine-readable list; code-signing keys are
+not incorrectly required in a TLS CRLSet. JBR, default trust, JCEF, daemon and runtime
+overrides are separate evidence. The Sandboxes check asks for the kit directory and
+reads its `spec.yaml` plus the default local `credentials.yaml`. Other stores/config
+roots and historical kit runs are not inferred. No credentials or tests against an
+external exploit endpoint are performed.
+
+On Linux, installing bubblewrap is an explicit administrator action when needed;
+Ward does not install it or obtain privileges automatically. Distribution-installed
+packages continue to use their existing vendor advisory/backport rules. Other
+uninspected CLI locations or unsupported runtime formats remain scoped coverage gaps.

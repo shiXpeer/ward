@@ -154,7 +154,7 @@ func TestExtendedDiagnosticsDoNotReplaceLegacyPolicy(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if m.Diagnostics == nil || m.Diagnostics.Version != 1 || len(m.Diagnostics.Recipes) != 2 || m.DiagnosticsV2 == nil || m.DiagnosticsV2.Version != 2 {
+	if m.Diagnostics == nil || m.Diagnostics.Version != 1 || len(m.Diagnostics.Recipes) != 2 || m.DiagnosticsV2 == nil || m.DiagnosticsV2.Version != 2 || m.DiagnosticsV3 == nil || m.DiagnosticsV3.Version != 3 {
 		t.Fatal("legacy contract replaced")
 	}
 	raw, e := os.ReadFile(filepath.Join(out, "manifest.json"))

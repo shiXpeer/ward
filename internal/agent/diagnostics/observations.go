@@ -34,6 +34,9 @@ type ObservationRoots struct {
 const observationLimit = 256 << 10
 
 func readObservation(root, relative string) ([]byte, string) {
+	return readObservationBounded(root, relative, observationLimit)
+}
+func readObservationBounded(root, relative string, limit int) ([]byte, string) {
 	if root == "" {
 		return nil, "unknown"
 	}
@@ -51,11 +54,11 @@ func readObservation(root, relative string) ([]byte, string) {
 	}
 	defer f.Close()
 	st, e := f.Stat()
-	if e != nil || !st.Mode().IsRegular() || st.Size() > observationLimit {
+	if e != nil || !st.Mode().IsRegular() || st.Size() > int64(limit) {
 		return nil, "unknown"
 	}
-	b, e := io.ReadAll(io.LimitReader(f, observationLimit+1))
-	if e != nil || len(b) > observationLimit {
+	b, e := io.ReadAll(io.LimitReader(f, int64(limit)+1))
+	if e != nil || len(b) > limit {
 		return nil, "unknown"
 	}
 	return b, "read"
@@ -296,6 +299,9 @@ func observeArtifact(ctx context.Context, c model.Check, roots ObservationRoots)
 }
 func runObservations(ctx context.Context, r model.Result, s inventory.Snapshot, recipe model.Recipe, roots ObservationRoots, emit func(string, string, string, string)) model.Result {
 	r.Version = 2
+	if roots.Workspace != "" {
+		r.Scope = roots.Workspace
+	}
 	r.RecipeID = recipe.ID
 	r.RecipeRevision = recipe.Revision
 	r.VersionStatus = "not_checked"
@@ -314,7 +320,9 @@ func runObservations(ctx context.Context, r model.Result, s inventory.Snapshot, 
 	for _, c := range recipe.Checks {
 		emit(c.ID, c.Kind, "running", "Reading a reviewed local observation.")
 		var ev model.Evidence
-		if c.Purpose == "version" {
+		if c.MinimumVersion() == 3 {
+			ev = observeMetadata(ctx, s, c, roots)
+		} else if c.Purpose == "version" {
 			ev = observeVersion(s, c, roots)
 		} else {
 			ev = observeArtifact(ctx, c, roots)
@@ -363,6 +371,11 @@ func runObservations(ctx context.Context, r model.Result, s inventory.Snapshot, 
 	case r.VersionStatus == "absent" && r.Compromise == "not_checked" && r.ConfigurationStatus == "not_checked":
 		r.Status = "not_observed"
 		r.Summary = "No affected version found in the inspected software. Other copies and past exposure are not covered."
+	case r.Compromise == "not_checked" && r.VersionStatus == "absent" && r.ConfigurationStatus == "absent":
+		r.Status = "condition_not_observed"
+		r.Summary = "No affected build or reviewed unsafe condition was observed in the inspected metadata. Other runtime settings and prior compromise are not excluded."
+	case r.Compromise == "not_checked":
+		r.Summary = "No reviewed unsafe condition was observed in the inspected metadata. Runtime overrides and prior compromise are not excluded."
 	default:
 		r.Summary = "No published indicators found in the inspected files. This does not rule out compromise or earlier exposure."
 	}

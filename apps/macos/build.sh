@@ -7,6 +7,7 @@ cp internal/distribution/install-agent.sh "$app/Contents/Resources/InstallAgent.
 cp apps/macos/BrewCurl.sh "$app/Contents/Resources/BrewCurl.sh"
 chmod 755 "$app/Contents/Resources/BrewCurl.sh"
 cp apps/macos/OfficialFeed.pub "$app/Contents/Resources/OfficialFeed.pub"
+cp THIRD_PARTY_NOTICES.md "$app/Contents/Resources/ThirdPartyNotices.md"
 cp apps/macos/Info.plist "$app/Contents/Info.plist"
 icon_tmp="$(mktemp -d)"
 trap 'rm -rf "$icon_tmp"' EXIT

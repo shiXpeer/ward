@@ -84,3 +84,35 @@ work. No account-exposure check is inferred from an informational breach story.
 Automated tests use local fixtures only, including prerelease/branch boundaries,
 duplicate JSON, root-escaping symlinks, FIFOs, size limits, metadata-only extension
 inspection, independent IOC outcomes after a fixed version and capability rejection.
+
+## Follow-up: component and CLI coverage
+
+The v3 implementation adds full JBR build streams, public JKS root inspection,
+newest/fresh per-installed-profile JCEF TLS revocation keys, daemon version metadata
+and detection of custom runtime/trust-store options. These replace the previous
+“no automatic check” gap with separate bounded observations; an unverified custom
+store still cannot become a green default-store verdict.
+
+Standalone CLI locations and version output grammars are signed data. Version probes
+are isolated rather than running arbitrary installed software with normal user access.
+Apple/distributor-qualified Git releases retain a known observed version and unknown
+CVE applicability until vendor backport evidence is available. The tool inventory is
+not falsely treated as absent just because Homebrew did not install it.
+
+Sandboxes now compares a user-selected kit's credential destinations with recorded
+approvals, in addition to its isolated/static version check. Approvals alone are
+context. A mismatch does not demonstrate historical execution, secret existence or
+compromise. Supported v2/v3 descriptors are parsed as inert, bounded YAML/JSON only.
+
+CleanMyMac's main bundle has no standard SUFeedURL, so previous generic discovery
+could not identify its custom update service. A reviewed backend version rule now
+uses its official Sparkle feed. This is public metadata only; the Mac contacts Ward,
+not the vendor feed. This informational fallback does not authorize installing an
+archive without the existing local package/signature verification channel.
+
+Primary references: [vendor component advisory](https://blog.jetbrains.com/security/2026/10/compromised-emudhra-certificates-ides/),
+[vendor runtime verification](https://support.jetbrains.com/hc/en-us/articles/40457160195602-Compromised-eMudhra-certificates-update-and-verify-JetBrains-IDEs),
+[compromised certificate/SPKI records](https://emudhra.we-have-a-problem.com/impacted-intermediates.json),
+[Sandbox approvals](https://docs.docker.com/ai/sandboxes/configuration/credentials/),
+[kit schemas](https://docs.docker.com/ai/sandboxes/customize/kits-v2/),
+[official update feed](https://updates.cleanmymac.com/com.macpaw.cleanmymac5/updates.xml).

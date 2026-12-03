@@ -98,6 +98,9 @@
     },
     "diagnostics_v2": {
       "$ref": "diagnostic-policy-v2.schema.json"
+    },
+    "diagnostics_v3": {
+      "$ref": "diagnostic-policy-v3.schema.json"
     }
   }
 }

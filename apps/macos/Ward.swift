@@ -803,7 +803,11 @@ private struct WardPreferences: Codable {
     func threatCommandPreview(_ item: ThreatArticle) throws -> String {
         guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
               let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
-        return ThreatCheckCommand.shell(agent: agent.path, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: try threatAgentOptions(beacon)))
+        var options=try threatAgentOptions(beacon)
+        if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") || $0.locations?.contains(where: { $0.root == "workspace" }) == true }) == true {
+            options += ["-diagnostic-workspace", "/path/to/selected-folder"]
+        }
+        return ThreatCheckCommand.shell(agent: agent.path, arguments: ThreatCheckCommand.arguments(source: item.source, id: item.idValue, options: options))
     }
     func checkThreat(_ item: ThreatArticle) async {
         guard !busy, !checkingAppVersions, !installingApplication, checkingThreatID == nil else { return }
@@ -814,7 +818,7 @@ private struct WardPreferences: Codable {
                   let beacon = beacons.first(where: { $0.id == activeFeed }) else { throw WardError("Choose a database source first.") }
             let feedID = beacon.id
             var options = try threatAgentOptions(beacon)
-            if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") }) == true {
+            if threatPublication?.recipe(item)?.checks?.contains(where: { $0.kind.hasPrefix("workspace_") || $0.locations?.contains(where: { $0.root == "workspace" }) == true }) == true {
                 let panel = NSOpenPanel()
                 panel.title = "Choose the project to inspect"
                 panel.message = "Ward only reads files in this project. It never runs project commands or hooks."

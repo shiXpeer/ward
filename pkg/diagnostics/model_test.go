@@ -37,3 +37,25 @@ func TestV2RejectsUnsafeObservations(t *testing.T) {
 		}
 	}
 }
+
+func TestMetadataObserversRequireTheirSignedCapability(t *testing.T) {
+	c := Check{ID: "tool", Kind: "isolated_cli_version", Purpose: "version", Locations: []Location{{Root: "system", Path: "usr/local/bin/fixture"}}, Arguments: []string{"--version"}, Pattern: `^fixture ([0-9.]+)`, Ranges: []VersionRange{{Introduced: "0", Fixed: "2"}}}
+	p := Policy{Version: 3, Recipes: []Recipe{{ID: "fixture", Revision: 1, Source: "fixture", AdvisoryIDs: []string{"FIXTURE-1"}, Platforms: []string{"darwin"}, Summary: "Fixture", Checks: []Check{c}}}}
+	if e := p.Validate(); e != nil {
+		t.Fatal(e)
+	}
+	p.Version = 2
+	if p.Validate() == nil {
+		t.Fatal("v3 operation accepted in v2")
+	}
+	p.Version = 3
+	for _, mutate := range []func(*Check){func(c *Check) { c.Arguments = []string{"-c", "touch bad"} }, func(c *Check) { c.Locations[0].Path = "../escape" }, func(c *Check) { c.Pattern = "(" }, func(c *Check) { c.Purpose = "indicator" }} {
+		clone := c
+		clone.Locations = append([]Location{}, c.Locations...)
+		mutate(&clone)
+		p.Recipes[0].Checks = []Check{clone}
+		if p.Validate() == nil {
+			t.Fatal("unsafe metadata observer accepted", clone)
+		}
+	}
+}

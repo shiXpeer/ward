@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "recipes": [
     {
       "id": "cve-2026-5121-binary-width-darwin",
@@ -211,7 +211,7 @@
     },
     {
       "id": "git-clone-paths",
-      "revision": 1,
+      "revision": 2,
       "source": "nvd",
       "advisory_ids": [
         "CVE-2026-111760"
@@ -223,10 +223,13 @@
       "summary": "Compare reviewed upstream branches only for proven Homebrew core releases. Apple Git, bundled copies and distribution backports require their own provenance.",
       "checks": [
         {
-          "id": "git-release",
-          "kind": "installed_version",
+          "id": "standalone-git",
+          "kind": "isolated_cli_version",
           "purpose": "version",
-          "equals": "package:git",
+          "arguments": [
+            "--version"
+          ],
+          "pattern": "^git version ([0-9.]+)",
           "ranges": [
             {
               "introduced": "0",
@@ -256,13 +259,40 @@
               "introduced": "2.56.0",
               "fixed": "2.56.1"
             }
-          ]
+          ],
+          "locations": [
+            {
+              "root": "home",
+              "path": ".local/bin/git"
+            },
+            {
+              "root": "home",
+              "path": "bin/git"
+            },
+            {
+              "root": "system",
+              "path": "usr/local/bin/git"
+            },
+            {
+              "root": "system",
+              "path": "opt/homebrew/bin/git"
+            },
+            {
+              "root": "application:com.apple.dt.Xcode",
+              "path": "Contents/Developer/usr/bin/git"
+            },
+            {
+              "root": "system",
+              "path": "Library/Developer/CommandLineTools/usr/bin/git"
+            }
+          ],
+          "release_pattern": "^git version [0-9.]+\\s*$"
         }
       ]
     },
     {
       "id": "git-lfs-105802",
-      "revision": 1,
+      "revision": 2,
       "source": "nvd",
       "advisory_ids": [
         "CVE-2026-105802"
@@ -274,29 +304,51 @@
       "summary": "The selected project is read without invoking Git or its hooks. Configuration markers require human review; they are not proof of malicious activity.",
       "checks": [
         {
-          "id": "git-lfs-release",
-          "kind": "installed_version",
-          "purpose": "version",
-          "equals": "package:git-lfs",
-          "ranges": [
-            {
-              "introduced": "0.6.0",
-              "fixed": "3.8.1"
-            }
-          ]
-        },
-        {
           "id": "project-configuration",
           "kind": "workspace_file_contains",
           "purpose": "configuration",
           "path": ".gitmodules",
           "equals": "url"
+        },
+        {
+          "id": "standalone-git-lfs",
+          "kind": "isolated_cli_version",
+          "purpose": "version",
+          "arguments": [
+            "--version"
+          ],
+          "pattern": "^git-lfs/([0-9.]+)",
+          "ranges": [
+            {
+              "introduced": "0.6.0",
+              "fixed": "3.8.1"
+            }
+          ],
+          "locations": [
+            {
+              "root": "home",
+              "path": ".local/bin/git-lfs"
+            },
+            {
+              "root": "home",
+              "path": "bin/git-lfs"
+            },
+            {
+              "root": "system",
+              "path": "usr/local/bin/git-lfs"
+            },
+            {
+              "root": "system",
+              "path": "opt/homebrew/bin/git-lfs"
+            }
+          ],
+          "module": "github.com/git-lfs/git-lfs/v3"
         }
       ]
     },
     {
       "id": "git-lfs-105803",
-      "revision": 1,
+      "revision": 2,
       "source": "nvd",
       "advisory_ids": [
         "CVE-2026-105803"
@@ -308,29 +360,51 @@
       "summary": "The selected project is read without invoking Git or its hooks. Configuration markers require human review; they are not proof of malicious activity.",
       "checks": [
         {
-          "id": "git-lfs-release",
-          "kind": "installed_version",
-          "purpose": "version",
-          "equals": "package:git-lfs",
-          "ranges": [
-            {
-              "introduced": "1.3.0",
-              "fixed": "3.8.1"
-            }
-          ]
-        },
-        {
           "id": "project-configuration",
           "kind": "workspace_file_contains",
           "purpose": "configuration",
           "path": ".lfsconfig",
           "equals": "lfs"
+        },
+        {
+          "id": "standalone-git-lfs",
+          "kind": "isolated_cli_version",
+          "purpose": "version",
+          "arguments": [
+            "--version"
+          ],
+          "pattern": "^git-lfs/([0-9.]+)",
+          "ranges": [
+            {
+              "introduced": "1.3.0",
+              "fixed": "3.8.1"
+            }
+          ],
+          "locations": [
+            {
+              "root": "home",
+              "path": ".local/bin/git-lfs"
+            },
+            {
+              "root": "home",
+              "path": "bin/git-lfs"
+            },
+            {
+              "root": "system",
+              "path": "usr/local/bin/git-lfs"
+            },
+            {
+              "root": "system",
+              "path": "opt/homebrew/bin/git-lfs"
+            }
+          ],
+          "module": "github.com/git-lfs/git-lfs/v3"
         }
       ]
     },
     {
       "id": "sandboxes-version",
-      "revision": 1,
+      "revision": 2,
       "source": "nvd",
       "advisory_ids": [
         "CVE-2026-136998"
@@ -339,29 +413,64 @@
         "darwin",
         "linux"
       ],
-      "summary": "Only Docker Sandboxes, not Engine. Missing package metadata cannot establish the version of a separately installed sbx binary.",
+      "summary": "Read isolated/static tool version and compare the selected kit descriptor against saved credential-domain approvals. Kit execution, secret existence and historical exposure are not inferred.",
       "checks": [
         {
-          "id": "sandboxes-release",
-          "kind": "installed_version",
+          "id": "standalone-sandboxes",
+          "kind": "isolated_cli_version",
           "purpose": "version",
-          "equals": "package:sbx",
+          "arguments": [
+            "version"
+          ],
+          "pattern": "(?mi)\\b(?:sbx|version)\\s+(?:version\\s+)?v?([0-9]+\\.[0-9]+\\.[0-9]+)",
           "ranges": [
             {
               "introduced": "0.43.0",
               "fixed": "0.55.0"
             }
+          ],
+          "locations": [
+            {
+              "root": "home",
+              "path": ".local/bin/sbx"
+            },
+            {
+              "root": "home",
+              "path": "bin/sbx"
+            },
+            {
+              "root": "system",
+              "path": "usr/local/bin/sbx"
+            },
+            {
+              "root": "system",
+              "path": "opt/homebrew/bin/sbx"
+            }
           ]
         },
         {
-          "id": "sandboxes-package-release",
-          "kind": "installed_version",
-          "purpose": "version",
-          "equals": "package:docker-sandboxes",
-          "ranges": [
+          "id": "recorded-approvals",
+          "kind": "credential_approvals",
+          "purpose": "context",
+          "locations": [
             {
-              "introduced": "0.43.0",
-              "fixed": "0.55.0"
+              "root": "home",
+              "path": ".config/sbx/credentials.yaml"
+            }
+          ]
+        },
+        {
+          "id": "kit-destinations",
+          "kind": "credential_destinations",
+          "purpose": "configuration",
+          "locations": [
+            {
+              "root": "home",
+              "path": ".config/sbx/credentials.yaml"
+            },
+            {
+              "root": "workspace",
+              "path": "spec.yaml"
             }
           ]
         }
@@ -420,6 +529,113 @@
             "82a8be193a41f5b17906f919a179d999",
             "5dc5473468ee2d8006ebdaab0c7e93fb",
             "a20a99e325226f56d7a25460a9d436ab"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bundled-runtime-trust",
+      "revision": 1,
+      "source": "jetbrains",
+      "advisory_ids": [
+        "emudhra-trust-2026-10"
+      ],
+      "platforms": [
+        "darwin"
+      ],
+      "summary": "Observe runtime build, bundled public trust certificates, newest per-installed-profile browser certificate blocks, and stored daemon version separately. This does not establish prior compromise, runtime overrides or custom trust stores.",
+      "checks": [
+        {
+          "id": "runtime-build",
+          "kind": "java_runtime_build",
+          "purpose": "version",
+          "locations": [
+            {
+              "root": "application_prefix:com.jetbrains.",
+              "path": "Contents/jbr/Contents/Home/release"
+            }
+          ],
+          "fixed_builds": [
+            "25.0.4.1b635.79",
+            "25.0.4.1b508.41",
+            "25.0.4.1b329.142",
+            "21.0.11b1163.125",
+            "21.0.9b1038.91"
+          ]
+        },
+        {
+          "id": "runtime-trust",
+          "kind": "jks_subjects",
+          "purpose": "configuration",
+          "locations": [
+            {
+              "root": "application_prefix:com.jetbrains.",
+              "path": "Contents/jbr/Contents/Home/lib/security/cacerts"
+            }
+          ],
+          "values": [
+            "emSign ECC Root CA - G3",
+            "emSign Root CA - G1",
+            "emSign Root CA - G2",
+            "AAA Certificate Services"
+          ]
+        },
+        {
+          "id": "browser-revocations",
+          "kind": "chromium_crlset",
+          "purpose": "configuration",
+          "locations": [
+            {
+              "root": "application_profile:com.jetbrains.",
+              "path": "Library/Caches/JetBrains/{dataDirectoryName}/jcef_cache/CertificateRevocation/*/crl-set"
+            }
+          ],
+          "values": [
+            "4CVMf83CZeLw+KQo2rt1q0rgObSHLWL17lfwh31aikE=",
+            "6+1kdcLC2A/LGZ8/6N1uazzmC3frFdTkLD3sDG9bUQU=",
+            "Q7/6GdbvZRRR9oQeAZkx6W9vLq7/KKtLbxzkV23icXs=",
+            "Sd01PcK5GaN3BkURfQ5gwWEV59G8JZ7v5zSwDqQ0/l8=",
+            "XAZgorFkkQ2P9YnBjhRVLp4Owjfc7+LLc21BpIEfgaA=",
+            "Y+zv7kMdSVI7wRNsTnLQIGpHcIbK9gbNXPAlaGwQnPg="
+          ]
+        },
+        {
+          "id": "daemon-release",
+          "kind": "metadata_version",
+          "purpose": "version",
+          "locations": [
+            {
+              "root": "home",
+              "path": "Library/Application Support/JetBrains/Daemon/data/process_info.json"
+            }
+          ],
+          "keys": [
+            "version"
+          ],
+          "ranges": [
+            {
+              "introduced": "0",
+              "fixed": "0.9.9728"
+            }
+          ]
+        },
+        {
+          "id": "runtime-overrides",
+          "kind": "runtime_overrides",
+          "purpose": "configuration",
+          "keys": [
+            "javax.net.ssl.trustStore",
+            "java.home"
+          ],
+          "locations": [
+            {
+              "root": "application_prefix:com.jetbrains.",
+              "path": "Contents/bin/*.vmoptions"
+            },
+            {
+              "root": "application_profile:com.jetbrains.",
+              "path": "Library/Application Support/JetBrains/{dataDirectoryName}/*.vmoptions"
+            }
           ]
         }
       ]

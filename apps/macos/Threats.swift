@@ -9,7 +9,7 @@ struct ThreatPublication: Decodable {
     let catalog: ThreatCatalog?
     let diagnostics: NewsDiagnosticPolicy?
     func recipe(_ item: ThreatArticle, platform: String = "darwin", now: Date = Date()) -> NewsDiagnosticPolicy.Recipe? {
-        guard expiry.map({ $0 > now }) == true, let diagnostics, [1, 2].contains(diagnostics.version) else { return nil }
+        guard expiry.map({ $0 > now }) == true, let diagnostics, [1, 2, 3].contains(diagnostics.version) else { return nil }
         let matches = diagnostics.recipes.filter { $0.source == item.source && $0.advisory_ids.contains(item.idValue) && $0.platforms.contains(platform) }
         return matches.count == 1 ? matches.first : nil
     }
@@ -29,7 +29,7 @@ struct NewsDiagnosticPolicy: Decodable {
         let source: String; let advisory_ids, platforms: [String]
         var summary: String?
         var checks: [Check]?
-        struct Check: Decodable { let id, kind: String; var path: String?; var purpose: String? }
+        struct Check: Decodable { let id, kind: String; var path: String?; var purpose: String?; var locations: [Location]?; struct Location: Decodable { let root, path: String } }
     }
 }
 
@@ -784,16 +784,25 @@ private struct NewsCheckPanel: View {
     private func state(_ id: String) -> String {
         if (checking || current), model.diagnosticRunID == item.id, let event = model.diagnosticSteps.first(where: { $0.id == id }) {
             if event.status == "running" && !checking { return "failed" }
-            return event.status ?? "unknown"
+            return event.status == "present" && model.threatPublication?.recipe(item)?.checks?.first(where: { $0.id == id })?.purpose == "context" ? "completed" : event.status ?? "unknown"
         }
         if checking { return "pending" }
         if current, let saved {
             if id == "inventory" { return saved.status == "failed" && saved.evidence.isEmpty ? "failed" : "completed" }
-            if let evidence = saved.evidence.first(where: { $0.check_id == id }) { return evidence.status }
+            if let evidence = saved.evidence.first(where: { $0.check_id == id }) { return evidence.status == "present" && model.threatPublication?.recipe(item)?.checks?.first(where: { $0.id == id })?.purpose == "context" ? "completed" : evidence.status }
             return "skipped"
         }
         if model.diagnosticRunID == item.id && !model.diagnosticIssue.isEmpty { return "skipped" }
         return "pending"
+    }
+    private func stepOutcome(_ id: String, kind: String, status: String) -> String {
+        if status == "pending" { return "Waiting" }
+        if status == "skipped" { return "Not needed or not run in this check" }
+        if !checking, current, let value=saved?.evidence.first(where: { $0.check_id==id })?.observed {
+            if status=="unknown" { return value + " · vendor patch status unverified" }
+            return value + " · " + ThreatCheckEvent.outcome(status)
+        }
+        return ThreatCheckEvent.outcome(status)
     }
     @ViewBuilder private func assessment(_ name: String, _ value: String?) -> some View {
         let attention = ["present", "indicators_observed"].contains(value ?? "")
@@ -858,7 +867,7 @@ private struct NewsCheckPanel: View {
                             .id(status)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(ThreatCheckEvent.title(step.kind)).font(.callout.weight(.medium))
-                            Text(status == "pending" ? "Waiting" : status == "skipped" ? "Not needed or not run in this check" : ThreatCheckEvent.outcome(status))
+                            Text(stepOutcome(step.id,kind:step.kind,status:status))
                                 .font(.caption).foregroundStyle(tint(status)).lineLimit(1)
                                 .frame(height: 14, alignment: .topLeading).opacity(status == "pending" ? 0 : 1)
                         }
@@ -882,6 +891,7 @@ private struct NewsCheckPanel: View {
             }.font(.headline).frame(minHeight: 82, alignment: .topLeading)
             if current, let saved, saved.version == 2 {
                 VStack(alignment: .leading, spacing: 5) {
+                    if let scope=saved.scope { Text("Folder: " + URL(fileURLWithPath:scope).lastPathComponent).font(.caption).foregroundStyle(.secondary) }
                     assessment("Version", saved.version_status)
                     assessment("Configuration", saved.configuration_status)
                     assessment("Published traces", saved.compromise)
@@ -1086,6 +1096,9 @@ private struct NewsCheckCommands: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Label(ThreatCheckEvent.title(check.kind), systemImage: "checkmark.shield").font(.callout.weight(.medium))
                             if let path = check.path { Text("Reads: " + path).font(.caption.monospaced()).foregroundStyle(.secondary) }
+                            ForEach(Array((check.locations ?? []).enumerated()),id: \.offset) { _,location in
+                                Text(location.root + " / " + location.path).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                            }
                         }
                     }
                 }

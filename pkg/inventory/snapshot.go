@@ -84,6 +84,7 @@ type Listener struct {
 }
 
 type Application struct {
+	BundlePath  string `json:"bundle_path,omitempty"`
 	VersionKind string `json:"version_kind,omitempty"`
 	Identifier  string `json:"identifier,omitempty"`
 	Name        string `json:"name"`

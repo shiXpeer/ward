@@ -54,7 +54,10 @@ func RunWithRoots(ctx context.Context, db *database.Reader, source, id string, c
 		return r, e
 	}
 	emit("inventory", "inventory", "completed", "Installed software inventory refreshed.")
-	if policy := db.Manifest.DiagnosticsV2; policy != nil && policy.Version == 2 {
+	for _, policy := range []*model.Policy{db.Manifest.DiagnosticsV3, db.Manifest.DiagnosticsV2} {
+		if policy == nil {
+			continue
+		}
 		var selected []model.Recipe
 		for _, recipe := range policy.Recipes {
 			if recipe.Source == source && slices.Contains(recipe.AdvisoryIDs, id) && slices.Contains(recipe.Platforms, snap.Host.OS) {

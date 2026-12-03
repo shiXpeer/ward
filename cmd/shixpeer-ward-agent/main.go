@@ -209,9 +209,11 @@ func run(args []string) error {
 			// Only installed diagnostic recipes may be offered for execution.
 			manifest.Diagnostics = nil
 			manifest.DiagnosticsV2 = nil
+			manifest.DiagnosticsV3 = nil
 			if db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub); err == nil {
 				manifest.Diagnostics = db.Manifest.Diagnostics
 				manifest.DiagnosticsV2 = db.Manifest.DiagnosticsV2
+				manifest.DiagnosticsV3 = db.Manifest.DiagnosticsV3
 				db.Close()
 			}
 		} else {
@@ -224,6 +226,14 @@ func run(args []string) error {
 		}
 		if manifest.DiagnosticsV2 != nil {
 			combined := *manifest.DiagnosticsV2
+			combined.Recipes = append([]diagnosticmodel.Recipe{}, combined.Recipes...)
+			if manifest.Diagnostics != nil {
+				combined.Recipes = append(combined.Recipes, manifest.Diagnostics.Recipes...)
+			}
+			manifest.Diagnostics = &combined
+		}
+		if manifest.DiagnosticsV3 != nil {
+			combined := *manifest.DiagnosticsV3
 			combined.Recipes = append([]diagnosticmodel.Recipe{}, combined.Recipes...)
 			if manifest.Diagnostics != nil {
 				combined.Recipes = append(combined.Recipes, manifest.Diagnostics.Recipes...)

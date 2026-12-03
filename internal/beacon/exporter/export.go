@@ -19,6 +19,7 @@ import (
 	"shixpeer.com/ward/internal/filelock"
 	"shixpeer.com/ward/internal/snapshot"
 	"shixpeer.com/ward/pkg/diagnostics"
+	"slices"
 	"strings"
 	"time"
 )
@@ -54,17 +55,23 @@ func export(ctx context.Context, dir string, s catalog.Summary, key ed25519.Priv
 		if e := m.Diagnostics.Validate(); e != nil {
 			return m, e
 		}
-		if m.Diagnostics != nil && m.Diagnostics.Version == 2 {
+		if m.Diagnostics != nil && m.Diagnostics.Version >= 2 {
 			m.DiagnosticsV2 = &diagnostics.Policy{Version: 2}
+			m.DiagnosticsV3 = &diagnostics.Policy{Version: 3}
 			legacy := &diagnostics.Policy{Version: 1}
 			for _, recipe := range m.Diagnostics.Recipes {
 				if recipe.Checks[0].Purpose == "" {
 					legacy.Recipes = append(legacy.Recipes, recipe)
+				} else if slices.ContainsFunc(recipe.Checks, func(c diagnostics.Check) bool { return c.MinimumVersion() == 3 }) {
+					m.DiagnosticsV3.Recipes = append(m.DiagnosticsV3.Recipes, recipe)
 				} else {
 					m.DiagnosticsV2.Recipes = append(m.DiagnosticsV2.Recipes, recipe)
 				}
 			}
 			m.Diagnostics = legacy
+			if len(m.DiagnosticsV3.Recipes) == 0 {
+				m.DiagnosticsV3 = nil
+			}
 		}
 	}
 	if editorial != nil {

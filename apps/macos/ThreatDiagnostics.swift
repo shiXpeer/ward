@@ -11,12 +11,13 @@ struct ThreatDiagnosticResult: Codable, Identifiable {
     let recipe_revision: Int?
     let evidence: [Evidence]
     let compromise: String
+    var scope: String? = nil
     var version_status: String? = nil
     var configuration_status: String? = nil
     let components: [MatchedComponent]?
     let omitted_matches: Int?
     struct MatchedComponent: Codable { let component, version, origin, status: String }
-    struct Evidence: Codable { let check_id, kind, status, detail: String }
+    struct Evidence: Codable { let check_id, kind, status, detail: String; var observed: String? = nil }
     var id: String { source + "\u{1f}" + advisory_id }
     var completed: Bool {
         [1, 2].contains(version) && ["conditions_observed", "condition_not_observed", "not_observed", "needs_review", "inconclusive", "vulnerable_version", "indicators_observed"].contains(status) && finished != nil
@@ -128,6 +129,14 @@ struct ThreatCheckEvent: Decodable, Sendable {
         case "inventory": return "Read installed software"
         case "version_matching", "installed_version": return "Check affected versions"
         case "extension_version": return "Read extension version"
+        case "runtime_overrides": return "Check custom runtime settings"
+        case "java_runtime_build": return "Check runtime security build"
+        case "jks_subjects": return "Inspect trusted certificates"
+        case "chromium_crlset": return "Check browser certificate blocks"
+        case "metadata_version": return "Read component version"
+        case "isolated_cli_version": return "Read isolated tool version"
+        case "credential_approvals": return "Read approved credential destinations"
+        case "credential_destinations": return "Compare kit credential destinations"
         case "user_file_contains", "user_file_sha256": return "Inspect published traces"
         case "workspace_file_contains": return "Review project configuration"
         case "workspace_file_md5": return "Check known payload fingerprints"

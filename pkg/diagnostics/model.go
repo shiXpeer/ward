@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const Version = 2
+const Version = 3
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:+@~-]{0,255}$`)
 
@@ -29,7 +29,19 @@ type Recipe struct {
 	Summary     string   `json:"summary"`
 	Checks      []Check  `json:"checks"`
 }
+type Location struct {
+	Root string `json:"root"`
+	Path string `json:"path"`
+}
 type Check struct {
+	ReleasePattern string     `json:"release_pattern,omitempty"`
+	Module         string     `json:"module,omitempty"`
+	Locations      []Location `json:"locations,omitempty"`
+	Values         []string   `json:"values,omitempty"`
+	FixedBuilds    []string   `json:"fixed_builds,omitempty"`
+	Pattern        string     `json:"pattern,omitempty"`
+	Arguments      []string   `json:"arguments,omitempty"`
+
 	Versions []string `json:"versions,omitempty"`
 	Hashes   []string `json:"hashes,omitempty"`
 	// Purpose keeps a version match, a configuration warning and an IOC independent.
@@ -54,7 +66,7 @@ func (p *Policy) Validate() error {
 		return nil
 	}
 	raw, e := json.Marshal(p)
-	if e != nil || len(raw) > 128<<10 || (p.Version != 1 && p.Version != Version) || len(p.Recipes) > 128 {
+	if e != nil || len(raw) > 128<<10 || (p.Version != 1 && p.Version != 2 && p.Version != Version) || len(p.Recipes) > 128 {
 		return errors.New("unsupported diagnostic policy or limits")
 	}
 	seen := map[string]bool{}
@@ -83,13 +95,16 @@ func (p *Policy) Validate() error {
 				return errors.New("invalid diagnostic check ID")
 			}
 			checks[c.ID] = true
-			if p.Version == 2 && c.Purpose != "" {
+			if p.Version >= 2 && c.Purpose != "" {
+				if c.MinimumVersion() > p.Version {
+					return errors.New("unsupported observer version")
+				}
 				if err := validateObservation(c); err != nil {
 					return err
 				}
 				continue
 			}
-			if c.Purpose != "" || len(c.Ranges) != 0 || len(c.Hashes) != 0 || len(c.Versions) != 0 {
+			if c.Purpose != "" || len(c.Ranges) != 0 || len(c.Hashes) != 0 || len(c.Versions) != 0 || len(c.Locations) != 0 || len(c.Values) != 0 || len(c.FixedBuilds) != 0 || c.Pattern != "" || len(c.Arguments) != 0 {
 				return errors.New("v2 observation in v1 policy")
 			}
 			switch c.Kind {
@@ -147,10 +162,11 @@ func LoadPolicy(file string) (*Policy, error) {
 }
 
 type Evidence struct {
-	CheckID string `json:"check_id"`
-	Kind    string `json:"kind"`
-	Status  string `json:"status"`
-	Detail  string `json:"detail"`
+	Observed string `json:"observed,omitempty"`
+	CheckID  string `json:"check_id"`
+	Kind     string `json:"kind"`
+	Status   string `json:"status"`
+	Detail   string `json:"detail"`
 }
 type MatchedComponent struct {
 	Component string `json:"component"`
@@ -159,6 +175,7 @@ type MatchedComponent struct {
 	Status    string `json:"status"`
 }
 type Result struct {
+	Scope               string             `json:"scope,omitempty"`
 	VersionStatus       string             `json:"version_status,omitempty"`
 	ConfigurationStatus string             `json:"configuration_status,omitempty"`
 	Components          []MatchedComponent `json:"components,omitempty"`
@@ -189,7 +206,7 @@ func ValidIdentity(source, id string) bool {
 }
 
 func (r Result) Validate() error {
-	if len(r.Components) > 32 || r.OmittedMatches < 0 || (r.Version != 1 && r.Version != 2) || !ValidIdentity(r.Source, r.AdvisoryID) || r.StartedAt.IsZero() || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.IsZero() || len(r.Evidence) > 10 || len(r.Summary) > 512 || r.Matches < 0 || r.Review < 0 || r.CoverageGaps < 0 {
+	if len(r.Scope) > 1024 || len(r.Components) > 32 || r.OmittedMatches < 0 || (r.Version != 1 && r.Version != 2) || !ValidIdentity(r.Source, r.AdvisoryID) || r.StartedAt.IsZero() || r.FinishedAt.Before(r.StartedAt) || r.FinishedAt.IsZero() || len(r.Evidence) > 10 || len(r.Summary) > 512 || r.Matches < 0 || r.Review < 0 || r.CoverageGaps < 0 {
 		return errors.New("invalid diagnostic result")
 	}
 	if r.Version == 1 && (r.Compromise != "not_checked" || r.VersionStatus != "" || r.ConfigurationStatus != "") {
@@ -223,7 +240,7 @@ func (r Result) Validate() error {
 		}
 	}
 	for _, e := range r.Evidence {
-		if len(e.Detail) > 512 || len(e.CheckID) > 256 || len(e.Kind) > 64 {
+		if len(e.Observed) > 128 || strings.ContainsAny(e.Observed, "\x00\r\n") || len(e.Detail) > 512 || len(e.CheckID) > 256 || len(e.Kind) > 64 {
 			return errors.New("diagnostic evidence limit")
 		}
 	}

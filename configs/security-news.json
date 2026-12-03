@@ -361,8 +361,8 @@
       "source": "jetbrains",
       "id": "emudhra-trust-2026-10",
       "headline": "JetBrains tools need their own certificate security updates",
-      "dek": "Updating macOS alone does not repair the runtime and embedded browser trust stores.",
-      "summary": "JetBrains documents separate fixes for JBR, JCEF and jetbrainsd. The Java release string can remain unchanged while the build changes, so release-only matching cannot certify the runtime as fixed. For PhpStorm, fixed lines include 2026.3, 2026.2.4, 2026.1.5.1 and 2025.3.6.2. The 2025.2.6.3 line contains only the JBR fix and also needs the browser workaround. Browser protection may depend on certificate-update connectivity.",
+      "dek": "Ward can inspect the runtime build, bundled trusted certificates, local browser certificate blocks and daemon version separately.",
+      "summary": "JetBrains documents separate fixes for JBR, JCEF and jetbrainsd. The Java release string can remain unchanged while the patched build changes. Ward reads the complete runtime build and public bundled trust store, then checks the newest certificate-revocation metadata for each observed installed IDE profile. It also reads the separate daemon version. Missing, expired or unsupported metadata stays unverified. Local runtime/trust-store overrides prevent treating the bundled defaults as proof of the effective configuration. These observations do not establish prior exploitation.",
       "publisher": "JetBrains",
       "kind": "vulnerability",
       "published": "2026-11-13T00:00:00Z",
@@ -370,7 +370,7 @@
         "https://blog.jetbrains.com/security/2026/10/compromised-emudhra-certificates-ides/",
         "https://support.jetbrains.com/hc/en-us/articles/40457160195602-Compromised-eMudhra-certificates-update-and-verify-JetBrains-IDEs"
       ],
-      "advice": "Update every IDE, its runtime and Toolbox. Follow the vendor guidance for old branches and blocked certificate updates. Ward does not yet verify all runtime/browser/service trust stores.",
+      "advice": "Run the check, then update any affected component. If custom runtime or trust settings are found, review those separately. A current IDE version alone is not proof every trust path is fixed.",
       "subjects": [
         {
           "kind": "application_prefix",
