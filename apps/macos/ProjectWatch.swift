@@ -48,6 +48,7 @@ struct ProjectWatchScope {
     let root: String
     let excluded: [String]
     let ignoredRoots: [String]
+    var patterns: [String]? = nil
     func includes(_ rawPath: String, directory: Bool) -> Bool {
         // FSEvents can report /private/var while Foundation bookmarks use /var.
         let path = URL(fileURLWithPath: rawPath).standardizedFileURL.path
@@ -57,7 +58,10 @@ struct ProjectWatchScope {
         let relative = root == "/" ? String(path.dropFirst()) : String(path.dropFirst(root.count + 1))
         let parts = relative.split(separator: "/").map(String.init)
         if parts.contains(where: excluded.contains) { return false }
-        return (directory ? parts.count : max(0, parts.count - 1)) <= 12
+        if !directory, let patterns {
+            return patterns.contains { relative.range(of: $0, options: .regularExpression) != nil }
+        }
+        return true
     }
 }
 
@@ -113,7 +117,9 @@ private final class ProjectDirectoryEvents {
     private var policies: [UUID: ProjectRulesInfo] = [:]
     private var nextRules = Date.distantPast
     private var nextRecovery = Date.distantPast
-    private var nextSweep = Date().addingTimeInterval(3600)
+    private var changedPaths: [UUID: Set<String>] = [:]
+    private var reconcileIDs = Set<UUID>()
+    private(set) var runningChanges: [String]?
     private var timer: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
     private var ready: (() -> Bool)?
@@ -147,7 +153,7 @@ private final class ProjectDirectoryEvents {
         guard timer == nil else { return }
         self.ready = ready; self.rules = rules; self.inspect = inspect; self.cancel = cancel; self.notify = notify
         reconnect()
-        for folder in folders where folder.enabled { queue.changed(folder.id, immediate: true) }
+        for folder in folders where folder.enabled { reconcileIDs.insert(folder.id); queue.changed(folder.id, immediate: true) }
         publishQueue()
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.checkAll() }
@@ -184,23 +190,23 @@ private final class ProjectDirectoryEvents {
         let folder = WatchedProjectFolder(path: url.path, bookmark: bookmark, beaconID: beaconID)
         folders.append(folder)
         do { try persist() } catch { folders.removeLast(); throw error }
-        nextRules = .distantPast; reconnect(); queue.changed(folder.id, immediate: true); publishQueue()
+        nextRules = .distantPast; reconnect(); reconcileIDs.insert(folder.id); queue.changed(folder.id, immediate: true); publishQueue()
     }
     func setEnabled(_ id: UUID, _ enabled: Bool) {
         guard let index = folders.firstIndex(where: { $0.id == id }) else { return }
         folders[index].enabled = enabled
-        if !enabled { queue.remove(id); if runningID == id { cancel?() } }
-        else { queue.changed(id, immediate: true); nextRules = .distantPast }
+        if !enabled { queue.remove(id); changedPaths.removeValue(forKey: id); reconcileIDs.remove(id); if runningID == id { cancel?() } }
+        else { reconcileIDs.insert(id); queue.changed(id, immediate: true); nextRules = .distantPast }
         save(); reconnect(); publishQueue()
     }
     func remove(_ id: UUID) {
         if runningID == id { cancel?() }
-        queue.remove(id); missing.remove(id); folders.removeAll { $0.id == id }
+        queue.remove(id); changedPaths.removeValue(forKey: id); reconcileIDs.remove(id); missing.remove(id); folders.removeAll { $0.id == id }
         save(); reconnect(); publishQueue()
     }
-    func checkNow(_ id: UUID) { guard folders.contains(where: { $0.id == id && $0.enabled }) else { return }; queue.changed(id, immediate: true); nextRules = .distantPast; publishQueue() }
+    func checkNow(_ id: UUID) { guard folders.contains(where: { $0.id == id && $0.enabled }) else { return }; reconcileIDs.insert(id); queue.changed(id, immediate: true); nextRules = .distantPast; publishQueue() }
     func refreshRulesSoon() { nextRules = .distantPast }
-    private func checkAll() { for f in folders where f.enabled { queue.changed(f.id, immediate: true) }; nextRules = .distantPast; publishQueue() }
+    private func checkAll() { for f in folders where f.enabled { reconcileIDs.insert(f.id); queue.changed(f.id, immediate: true) }; nextRules = .distantPast; publishQueue() }
     private func publishQueue() { let value = Set(queue.pending.keys); if value != pendingIDs { pendingIDs = value } }
     private func persist() throws {
         guard !loadFailed else { throw WardError("The original watched-folder file could not be loaded and will not be overwritten.") }
@@ -239,10 +245,18 @@ private final class ProjectDirectoryEvents {
         let rootChanged = changes.contains { $0.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagRootChanged | kFSEventStreamEventFlagMount | kFSEventStreamEventFlagUnmount) != 0 }
         if rootChanged { reconnect(); save() }
         for folder in folders where folder.enabled {
-            let scope = ProjectWatchScope(root: folder.path, excluded: policies[folder.beaconID]?.excluded ?? folder.result?.exclude_directories ?? [], ignoredRoots: ignoredRoots)
-            if overflow || rootChanged || changes.contains(where: { change in
-                change.flags & rescanFlags != 0 || (change.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsSymlink) == 0 && scope.includes(change.path, directory: change.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsDir) != 0))
-            }) { queue.changed(folder.id) }
+            let scope = ProjectWatchScope(root: folder.path, excluded: policies[folder.beaconID]?.excluded ?? folder.result?.exclude_directories ?? [], ignoredRoots: ignoredRoots, patterns: policies[folder.beaconID]?.path_patterns)
+            if overflow || rootChanged || changes.contains(where: { $0.flags & rescanFlags != 0 }) {
+                reconcileIDs.insert(folder.id); changedPaths.removeValue(forKey: folder.id); queue.changed(folder.id)
+            } else {
+                for change in changes where (change.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsDir) == 0 || change.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemCreated | kFSEventStreamEventFlagItemRemoved | kFSEventStreamEventFlagItemRenamed) != 0) && scope.includes(change.path, directory: change.flags & FSEventStreamEventFlags(kFSEventStreamEventFlagItemIsDir) != 0) {
+                    let path = URL(fileURLWithPath: change.path).standardizedFileURL.path
+                    let relative = path == folder.path ? "." : String(path.dropFirst(folder.path == "/" ? 1 : folder.path.count + 1))
+                    changedPaths[folder.id, default: []].insert(relative)
+                    if changedPaths[folder.id, default: []].count > 512 { reconcileIDs.insert(folder.id); changedPaths.removeValue(forKey: folder.id) }
+                    queue.changed(folder.id)
+                }
+            }
         }
         publishQueue()
     }
@@ -257,7 +271,7 @@ private final class ProjectDirectoryEvents {
                     guard let info = try await rules?(source) else { continue }
                     let old = policies[source]; policies[source] = info
                     if old?.excluded != info.excluded { reconnectNeeded = true }
-                    if old?.revision != info.revision { for f in folders where f.enabled && f.beaconID == source { queue.changed(f.id, immediate: true) } }
+                    if old?.revision != info.revision { for f in folders where f.enabled && f.beaconID == source { reconcileIDs.insert(f.id); queue.changed(f.id, immediate: true) } }
                 } catch {
                     policies.removeValue(forKey: source)
                     for i in folders.indices where folders[i].beaconID == source { folders[i].issue = "Rules unavailable: " + error.localizedDescription }
@@ -270,18 +284,21 @@ private final class ProjectDirectoryEvents {
             let recovered = folders.contains(where: { missing.contains($0.id) && (try? $0.resolved().resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true })
             if recovered || (events == nil && folders.contains(where: { $0.enabled && !missing.contains($0.id) })) { reconnect(); checkAll() }
         }
-        if now >= nextSweep { nextSweep = now.addingTimeInterval(3600); checkAll() }
+
         guard ready?() == true else { publishQueue(); return }
         let eligible = Set(folders.filter { $0.enabled && !missing.contains($0.id) && policies[$0.beaconID] != nil }.map(\.id))
         guard let id = queue.next(eligible: eligible), let folder = folders.first(where: { $0.id == id }) else { publishQueue(); return }
+        runningChanges = reconcileIDs.remove(id) != nil ? nil : Array(changedPaths[id] ?? []).sorted()
+        changedPaths.removeValue(forKey: id)
         runningID = id; publishQueue()
-        defer { runningID = nil; publishQueue() }
+        defer { runningID = nil; runningChanges = nil; publishQueue() }
         do {
             guard let result = try await inspect?(URL(fileURLWithPath: folder.path), folder.beaconID) else { return }
             guard let i = folders.firstIndex(where: { $0.id == id }), folders[i].enabled else { return }
             let old = Set(folder.result?.findings.map { $0.rule_id + "\u{1f}" + $0.path + "\u{1f}" + $0.kind } ?? [])
             let added = result.findings.filter { !old.contains($0.rule_id + "\u{1f}" + $0.path + "\u{1f}" + $0.kind) }.count
             folders[i].result = result; folders[i].issue = nil
+            if result.pending == true { queue.changed(id, immediate: true) }
             save()
             if added > 0 { await notify?(folders[i], added) }
         } catch {

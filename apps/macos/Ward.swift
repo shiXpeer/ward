@@ -827,13 +827,27 @@ private struct WardPreferences: Codable {
         defer { inspectingProject = false; busy = false; projectProcess = nil }
         guard let agent = Bundle.main.url(forAuxiliaryExecutable: "shixpeer-ward-agent"),
               let beacon = beacons.first(where: { $0.id == beaconID }) else { throw WardError("The selected Beacon is unavailable.") }
-        let data = try await projectAgentJSON(agent, arguments: ["inspect-project", "-folder", folder.path, "-diagnostic-events"] + (try threatAgentOptions(beacon)), progress: { [weak self] value in
-            self?.projectFiles = value
-        }, started: { [weak self] process in
-            self?.projectProcess = process
-            if self?.projectCanceled == true { process.terminate() }
-        })
-        let result = try JSONDecoder().decode(ProjectInspectionResult.self, from: data)
+        var inspectionArguments = ["inspect-project", "-folder", folder.path, "-diagnostic-events", "-project-incremental"]
+        if background, let changes = projectWatch.runningChanges {
+            let raw = try JSONEncoder().encode(changes)
+            if raw.count <= 64 * 1024 { inspectionArguments += ["-project-changes", String(decoding: raw, as: UTF8.self)] }
+        }
+        var result: ProjectInspectionResult
+        repeat {
+            if projectCanceled { throw WardError("Project check cancelled.") }
+            let data = try await projectAgentJSON(agent, arguments: inspectionArguments + (try threatAgentOptions(beacon)), progress: { [weak self] value in
+                self?.projectFiles = value
+            }, started: { [weak self] process in
+                self?.projectProcess = process
+                if self?.projectCanceled == true { process.terminate() }
+            })
+            result = try JSONDecoder().decode(ProjectInspectionResult.self, from: data)
+            projectFiles = result.files
+            if !background && result.pending == true {
+                inspectionArguments = ["inspect-project", "-folder", folder.path, "-diagnostic-events", "-project-incremental", "-project-changes", "[]"]
+                try await Task.sleep(for: .milliseconds(150))
+            }
+        } while !background && result.pending == true
         guard result.version == 1, result.root == folder.path else { throw WardError("Unexpected project inspection result.") }
         if !background || (activeFeed == beaconID && selection == "project-inspection") { projectInspection = result; projectInspectionSource = beaconID }
         return result

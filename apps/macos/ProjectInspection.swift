@@ -1,8 +1,9 @@
 import SwiftUI
 import AppKit
 
-struct ProjectRulesInfo: Decodable { let version, revision, rules: Int; let excluded: [String] }
+struct ProjectRulesInfo: Decodable { let version, revision, rules: Int; let excluded: [String]; var path_patterns: [String]? = nil }
 struct ProjectInspectionResult: Codable {
+    var pending: Bool? = nil
     let version, policy_revision: Int
     let publication_revision: Int64
     let root, started_at, finished_at, status: String
@@ -16,6 +17,7 @@ struct ProjectInspectionResult: Codable {
     }
     var title: String {
         switch status {
+        case "checking": return "Checking remaining files…"
         case "indicator": return "Known suspicious file found"
         case "review": return "Some files need review"
         case "incomplete": return "Check completed with gaps"
@@ -130,7 +132,7 @@ struct ProjectInspectionPage: View {
                 DisclosureGroup("Scope and limits") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Local static analysis only. No AI, file uploads, URL reputation requests or code execution.")
-                        Text("Up to 5,000 files, 20,000 folder entries, 12 levels and 256 MiB read. Fingerprints: up to 64 MiB per file. Text patterns: up to 512 KiB. The selected root is level 0. Archives are not unpacked; symbolic links are not followed.")
+                        Text("Large folders are checked in resumable batches. Only files matching signed rules are read. Fingerprints: up to 64 MiB per file. Text patterns: up to 512 KiB. The selected root is level 0. Archives are not unpacked; symbolic links are not followed.")
                         Text("Excluded folders: " + (model.projectRules?.excluded ?? []).joined(separator: ", "))
                         Text("Rules update with your signed Beacon database. Inspection does not contact Beacon.")
                     }.font(.callout).foregroundStyle(.secondary).padding(.top, 8)

@@ -29,7 +29,9 @@ news text never becomes a rule automatically.
 
 ## Bounds and coverage
 
-* 5,000 regular files, 20,000 directory entries, 12 directory levels, 2 minutes.
+* Legacy single-pass engine: 5,000 files, 20,000 entries, 12 levels, 2 minutes.
+  Ward uses the incremental engine: 1,000 entries / approximately 2 seconds per
+  checkpoint, no total file-count/depth cutoff (relative paths up to 4,096 bytes).
 * At most 256 MiB read; streaming fingerprints up to 64 MiB per file.
 * Text pattern matching up to 512 KiB per UTF-8 file; no truncation passed as full coverage.
 * At most 100 displayed findings. Limits, unreadable/changed files, binary text
@@ -109,8 +111,7 @@ or unsupported versions. No malware or production host is used in tests.
 The **Watched folders** list stores up to 16 explicitly selected directories and
 local bookmarks, bound to the Beacon chosen when each folder was added. Watching
 starts before its initial check. FSEvents observes nested file changes without
-following symlinks. Events outside the selected root, excluded directories, paths
-beyond the 12-level analysis boundary and Ward's private state are filtered out.
+following symlinks. Events outside the selected root, excluded directories, Ward's private state are filtered out.
 All checks still run through the same bounded offline agent and signed rules.
 
 A three-second quiet period coalesces saves. A continuous event burst is scheduled
@@ -121,8 +122,7 @@ task is running. Pause and remove stop future checks and cancel an active check
 for that folder; remove never deletes the selected directory or its contents.
 
 Ward rechecks enabled roots on startup and wake, on a change to the installed
-signed rule revision, after dropped/overflow events and with an hourly bounded
-reconciliation pass. Rule metadata is read from the local authenticated database
+signed rule revision, after dropped/overflow events (there is no hourly full scan). Rule metadata is read from the local authenticated database
 once a minute, not fetched from the server. Missing roots and unavailable/expired
 rules stay visible as errors; they never become an empty successful result. Folder
 bookmarks resolve without showing permission dialogs or mounting disconnected
@@ -139,3 +139,21 @@ setting to resume after login.
 
 The selected directory is level zero. Files under twelve nested directories are
 included; a thirteenth directory is skipped and reported as a coverage gap.
+
+### Incremental inspection
+
+Both explicit folder checks and watched folders use private per-root checkpoints
+under the source state `project-inspections/indexes/` (mode 0600). Initial traversal
+resumes in batches; manual checks continue until the queue is empty, while watches
+yield between batches. Only signed path-rule candidates are read. Cached per-file
+results survive restarts and are merged, so checking one file does not erase other
+findings. Deleted and renamed paths are reconciled. Native file events invalidate
+the named candidate even when its size and timestamp were preserved. Ordinary
+non-candidate file content is never read. Directory creation/rename/removal queues
+that subtree; directory metadata-only events do not trigger a project-wide scan.
+
+There is no periodic full scan after completion. Startup/wake, explicit Check now,
+lost events and policy changes reconcile metadata; unchanged candidates reuse
+results. Changed signed rule content invalidates observations. Checkpoints cap at
+64 MiB / 100,000 candidate records; hitting a storage/coverage limit is explicit,
+never a clean result. Existing per-file text/hash limits and exclusions still apply.

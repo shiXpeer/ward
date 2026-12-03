@@ -26,6 +26,7 @@ import (
 	"shixpeer.com/ward/internal/paths"
 	"shixpeer.com/ward/internal/snapshot"
 	diagnosticmodel "shixpeer.com/ward/pkg/diagnostics"
+	projectrules "shixpeer.com/ward/pkg/projectscan"
 	"strings"
 	"syscall"
 	"time"
@@ -93,6 +94,8 @@ func run(args []string) error {
 	pkg := fs.String("package", "", "lookup source package name")
 	diagnosticEvents := fs.Bool("diagnostic-events", false, "diagnose: emit bounded step/result JSON lines on stdout")
 	diagnosticSource := fs.String("source", "", "diagnose: original advisory source")
+	projectIncremental := fs.Bool("project-incremental", false, "checkpoint and resume bounded project inspection batches")
+	projectChanges := fs.String("project-changes", "", "JSON changed relative paths; [] resumes; omitted reconciles metadata")
 	projectFolder := fs.String("folder", "", "inspect-project: explicitly selected folder; offline static inspection only")
 	diagnosticWorkspace := fs.String("diagnostic-workspace", "", "diagnose: explicitly selected project directory; files are read, never executed")
 	id := fs.String("id", "", "lookup advisory/CVE identifier")
@@ -152,7 +155,17 @@ func run(args []string) error {
 		if p == nil {
 			return errors.New("this signed Beacon database has no project inspection rules; update the database or choose another Beacon")
 		}
-		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": p.Version, "revision": p.Revision, "rules": len(p.Rules), "excluded": p.ExcludeDirectories})
+		patterns := []string{}
+		for _, rule := range p.Rules {
+			for _, pattern := range rule.Paths {
+				re, err := projectrules.Glob(pattern)
+				if err != nil {
+					return err
+				}
+				patterns = append(patterns, re.String())
+			}
+		}
+		return json.NewEncoder(os.Stdout).Encode(map[string]any{"version": p.Version, "revision": p.Revision, "rules": len(p.Rules), "excluded": p.ExcludeDirectories, "path_patterns": patterns})
 	}
 	if cmd == "project-history" {
 		f, e := os.Open(filepath.Join(*dir, "project-inspections", "latest.json"))
@@ -181,7 +194,21 @@ func run(args []string) error {
 		if *diagnosticEvents {
 			emit = func(event projects.Event) { _ = encoder.Encode(event) }
 		}
-		result, e := projects.Run(ctx, *projectFolder, db.Manifest.ProjectInspection, db.Manifest.Revision, emit)
+		var result projects.Result
+		if *projectIncremental {
+			var changes []string
+			if *projectChanges != "" {
+				if len(*projectChanges) > 128<<10 {
+					return errors.New("changed path request exceeds limit")
+				}
+				if e = json.Unmarshal([]byte(*projectChanges), &changes); e != nil || changes == nil {
+					return errors.New("invalid changed path request")
+				}
+			}
+			result, e = projects.Incremental(ctx, *dir, *projectFolder, db.Manifest.ProjectInspection, db.Manifest.Revision, changes)
+		} else {
+			result, e = projects.Run(ctx, *projectFolder, db.Manifest.ProjectInspection, db.Manifest.Revision, emit)
+		}
 		if e != nil {
 			return e
 		}

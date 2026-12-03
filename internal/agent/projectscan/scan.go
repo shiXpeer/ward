@@ -41,6 +41,7 @@ type Finding struct {
 	References []string `json:"references"`
 }
 type Result struct {
+	Pending             bool      `json:"pending,omitempty"`
 	Version             int       `json:"version"`
 	PolicyRevision      int       `json:"policy_revision"`
 	PublicationRevision int64     `json:"publication_revision"`
@@ -116,6 +117,9 @@ func Fingerprint(ctx context.Context, root *os.Root, name string, limit int64) (
 	return hex.EncodeToString(m.Sum(nil)), hex.EncodeToString(s.Sum(nil)), n, nil
 }
 func Run(ctx context.Context, rootPath string, p *model.Policy, revision int64, emit func(Event)) (Result, error) {
+	return run(ctx, rootPath, p, revision, emit, nil)
+}
+func run(ctx context.Context, rootPath string, p *model.Policy, revision int64, emit func(Event), names []string) (Result, error) {
 	r := Result{Version: 1, PublicationRevision: revision, StartedAt: time.Now().UTC(), Status: "incomplete", Findings: []Finding{}, Warnings: []string{}}
 	if p == nil {
 		return r, errors.New("this signed Beacon database has no project inspection rules; update the database or choose a source that publishes them")
@@ -166,7 +170,7 @@ func Run(ctx context.Context, rootPath string, p *model.Policy, revision int64, 
 		}
 	}
 	stop := errors.New("inspection budget reached")
-	e = walk(root, func(name string, d fs.DirEntry, err error) error {
+	visit := func(name string, d fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -318,7 +322,21 @@ func Run(ctx context.Context, rootPath string, p *model.Policy, revision int64, 
 			}
 		}
 		return nil
-	})
+	}
+	if names == nil {
+		e = walk(root, visit)
+	} else {
+		for _, name := range names {
+			info, err := root.Lstat(name)
+			var entry fs.DirEntry
+			if err == nil {
+				entry = fs.FileInfoToDirEntry(info)
+			}
+			if e = visit(name, entry, err); e != nil {
+				break
+			}
+		}
+	}
 	if e != nil && e != stop {
 		if errors.Is(e, context.Canceled) {
 			return r, e
