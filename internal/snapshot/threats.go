@@ -1,6 +1,7 @@
 package snapshot
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -12,9 +13,10 @@ import (
 // ThreatCatalog v1 carries news and source facts, never executable policy or host risk verdicts.
 // Optional in manifest v3; an absent catalog means unsupported, not an empty healthy feed.
 type ThreatCatalog struct {
-	Version int          `json:"version"`
-	Scope   string       `json:"scope"`
-	Items   []ThreatItem `json:"items"`
+	TranslationKey string       `json:"translation_key,omitempty"`
+	Version        int          `json:"version"`
+	Scope          string       `json:"scope"`
+	Items          []ThreatItem `json:"items"`
 }
 
 // News fields are optional for older clients. Editorial copy and selectors are data,
@@ -68,6 +70,12 @@ var NewsImageName = regexp.MustCompile(`^news-[a-f0-9]{64}\.jpg$`)
 func (c *ThreatCatalog) Validate() error {
 	if c == nil {
 		return nil
+	}
+	if c.TranslationKey != "" {
+		key, err := base64.StdEncoding.DecodeString(c.TranslationKey)
+		if err != nil || len(key) != 32 {
+			return fmt.Errorf("invalid news translation key")
+		}
 	}
 	raw, err := json.Marshal(c)
 	if err != nil || len(raw) > 256<<10 || c.Version != 1 || c.Scope != "critical-and-known-exploited" || len(c.Items) > 200 {

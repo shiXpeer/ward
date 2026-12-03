@@ -205,3 +205,60 @@ parsing errors remain source warnings; they are never empty success. Standard
 response bounds are preserved on cache reads. Stale unconfigured payloads are
 removed after 24 hours; small lock files remain to preserve process coordination.
 This state is not exposed by the public API or shipped to clients.
+
+## News translation (v1)
+
+Wink's text/screenshot translator uses DeepL. Ward reuses that provider only on
+Spark, in the separate `ward-translator` container. It reads public artifacts
+read-only, its own translation key/provider secret and a bounded private cache.
+It never mounts the database signing key, raw scanner state or host inventory.
+DeepL receives public news prose only. No screenshot/OCR or device data is sent.
+
+`GET /v1/news-translations?lang=ru` translates the current verified publication's
+headline, dek, editorial summary and advice. One request covers the cards. An
+optional `source`, `id`, `article` (original SHA-256) triple requests the body when
+an article is opened. Only identities/content from the current signed unexpired
+manifest are accepted. Arbitrary text, URLs, unsupported languages/parameters,
+duplicate query arguments and writes are rejected. There is no general-purpose
+translation proxy. Supported targets mirror Wink: ru, uk, pl, en, de, fr, es, it,
+pt, ja, zh. English uses DeepL EN-US and Portuguese PT-PT.
+
+Responses are Ed25519 envelopes (`payload`/`signature`) with purpose
+`ward.news-translation.v1`, version 1 and exact target language. The separate
+translation public key is pinned in the root-signed news catalog's optional
+`translation_key`. Card records bind source/ID and SHA-256 of the original
+headline/dek/summary/advice joined with NUL. Bodies bind the original article hash,
+identity and ordered block kinds. This translation key cannot sign database
+updates. Agents continue to match/diagnose original data; translated display prose
+never changes selectors, version ranges, commands, findings or update eligibility.
+
+DeepL batches at most 40 XML segments / ~55 KiB source text per request. CVE/GHSA
+IDs, dotted versions, URLs and backtick code are protected with `ignore_tags`;
+modified/dropped protected tokens are rejected. Native code blocks are never
+translated. The app verifies the signature, language, identities, fingerprints,
+body hash/shape and unchanged code blocks. It loads translations only from its
+selected Beacon origin and rejects redirects, with a 1 MiB response cap.
+
+The shared file cache keys each segment by language + original text, deduplicating
+both users and repeated snippets. A process lock serializes provider work and
+budget reservations. A reader leaving the page does not cancel already reserved
+shared work; it finishes within an 80-second hard deadline for reuse by others.
+The cache is capped at 20,000 segment files / 64 MiB. The default operator budget
+is **250,000 characters per UTC calendar month**, conservatively counting XML
+markup and reserving before sending. This is independent of the provider's actual
+billing period and Wink's other usage. Upstream quota/errors introduce a shared
+cooldown (two minutes, six hours for quota status 456). Cached text still works.
+No automatic purchase, unlimited retry or quota increase occurs.
+
+Provider and translation private keys are runtime mode-0600 files under the
+private `news-translation` Docker volume; never build resources or repository
+assets. `configs/news-translation.json` contains paths/budget only.
+`configs/official-feed.pub` is the public trust anchor; custom operators must set
+their own root public key and translation public-key pin. Back up the independent
+translation private key to retain that pin on container upgrades.
+
+The Mac setting is **Settings → News → News language**. Original is the default,
+System language resolves the OS preference, and explicit choices persist locally.
+Changing it translates display content without downloading publishers/RSS. Article
+readers expose Show original / Show translation. Cold translations show a loading
+state; provider/quota/signature errors retain original text with an explicit notice.

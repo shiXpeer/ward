@@ -40,6 +40,13 @@ services:
     restart: unless-stopped
     mem_limit: 512m
     cpus: 1
+  ward-translator:
+    <<: *runtime
+    command: [translate-serve, -config, /etc/ward/news-translation.json, -listen, "0.0.0.0:8080"]
+    volumes: ["public:/public:ro", "news-translation:/translation"]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
   ward-edge:
     image: nginx:alpine
     entrypoint: [nginx, "-g", "daemon off;"]
@@ -62,6 +69,7 @@ networks:
 volumes:
   state: {}
   metadata-cache: {}
+  news-translation: {}
   public: {}
   signing: {}
   tls: {}

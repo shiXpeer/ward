@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import zlib
 
 @main struct AppUpdatesTests {
@@ -31,6 +32,19 @@ import zlib
         let invalidArticle = NewsArticleDescriptor(name: "../../source.html", sha256: articleHash, source_url: "https://publisher.test/story", bytes: articleJSON.count)
         do { _ = try NewsArticleAssets.requestURL(invalidArticle, origin: URL(string: "https://ward.example.test")!); preconditionFailure("publisher URL/path accepted") } catch {}
         print("PASS: article requests target only Ward assets, ignore publisher URLs and reject tampered text")
+
+        let translationKey = Curve25519.Signing.PrivateKey()
+        let translationPayload = try JSONSerialization.data(withJSONObject: ["purpose": "ward.news-translation.v1", "version": 1, "language": "ru", "stories": []] as [String: Any])
+        let translationSignature = try translationKey.signature(for: translationPayload)
+        let translationEnvelope = try JSONSerialization.data(withJSONObject: ["payload": translationPayload.base64EncodedString(), "signature": translationSignature.base64EncodedString()])
+        let translated = try NewsTranslationAssets.decode(translationEnvelope, key: translationKey.publicKey.rawRepresentation.base64EncodedString(), language: "ru")
+        precondition(translated.language == "ru" && NewsLanguage.target("ru") == "ru" && NewsLanguage.target("original") == "original")
+        do { _ = try NewsTranslationAssets.decode(translationEnvelope, key: translationKey.publicKey.rawRepresentation.base64EncodedString(), language: "de"); preconditionFailure("cross-language translation accepted") } catch {}
+        do { _ = try NewsTranslationAssets.decode(translationEnvelope, key: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString(), language: "ru"); preconditionFailure("untrusted translation key accepted") } catch {}
+        let translationURL = try NewsTranslationAssets.requestURL(origin: URL(string: "https://ward.example.test")!, language: "ru")
+        precondition(translationURL.host == "ward.example.test" && translationURL.path == "/v1/news-translations")
+        print("PASS: signed translations bind language and backend origin; untrusted keys and wrong languages are rejected")
+
         let newsArguments = NewsRefreshArguments.make(state: URL(fileURLWithPath: "/tmp/news-fixture"),
             manifest: URL(string: "https://example.test/v1/manifest.json")!, trustedKey: "/tmp/feed.pub", caFile: "/tmp/ca.crt")
         precondition(newsArguments.prefix(2) == ["threats", "-refresh-news"])

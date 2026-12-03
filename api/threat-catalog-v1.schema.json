@@ -267,6 +267,11 @@
           }
         }
       }
+    },
+    "translation_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{43}=$",
+      "description": "Optional Ed25519 public key for the separate news translation protocol."
     }
   },
   "$comment": "Backward-compatible signed news fields. Legacy scope is retained so old agents can still update rules. News uses distinct headlines/briefs, publication dates and source links. Subject selectors are exact inventory associations, not vulnerability verdicts. Manual commands are display/copy only; recipes remain a separate reviewed typed policy."

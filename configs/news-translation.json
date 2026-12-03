@@ -1,0 +1,8 @@
+{
+  "public_dir": "/public",
+  "cache_dir": "/translation/cache",
+  "provider_key_file": "/translation/deepl.key",
+  "signing_key_file": "/translation/signing.key",
+  "feed_key_file": "/etc/ward/official-feed.pub",
+  "monthly_characters": 250000
+}

@@ -2235,6 +2235,7 @@ private struct WardWelcome: View {
 }
 
 private struct WardSettingsPage: View {
+    @AppStorage(NewsLanguage.preferenceKey) private var newsLanguage = "original"
     @ObservedObject var model: WardModel
     @State private var notificationAuthorization: UNAuthorizationStatus?
     @State private var notificationBanners = true
@@ -2249,6 +2250,13 @@ private struct WardSettingsPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Settings").font(.largeTitle.weight(.semibold))
+                section("News", symbol: "character.bubble") {
+                    Picker("News language", selection: $newsLanguage) {
+                        ForEach(NewsLanguage.allCases) { Text($0.title).tag($0.rawValue) }
+                    }.pickerStyle(.menu)
+                    Text("Translations are prepared and cached by Ward’s backend. Original articles remain available.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 section("Menu bar", symbol: "menubar.rectangle") {
                     Toggle("Show Ward in the menu bar", isOn: $model.preferences.menuBar)
                     Text("Closing the window or quitting from the Dock keeps Ward in the menu bar. Use Quit Ward to exit completely.")

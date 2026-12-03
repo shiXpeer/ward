@@ -46,15 +46,18 @@ func main() {
 }
 func run(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: shixpeer-ward-beacon init|sync|export|serve|run|news|refresh-news|news-run|check-sources|status|version|help")
+		return errors.New("usage: shixpeer-ward-beacon init|sync|export|serve|run|news|refresh-news|news-run|translate-serve|check-sources|status|version|help")
 	}
 	cmd := args[0]
+	if cmd == "translate-serve" {
+		return serveNewsTranslation(args[1:])
+	}
 	if cmd == "version" {
 		fmt.Println(buildinfo.Version)
 		return nil
 	}
 	if cmd == "help" || cmd == "--help" {
-		fmt.Println("Shixpeer Ward Beacon — https://shixpeer.com\nrelease: publish signed Linux agents and installer\ninit: create private TLS identity and separate data-signing key\nsync: fetch configured sources and normalize locally\ncheck-sources: download and validate each source, compile streaming inputs, fail if any source fails\nstatus: show compact catalog coverage and size\nexport: write portable signed artifacts for Beacon or GitHub\nrefresh-news: refresh signed news without extending database expiry\nnews-run: periodically refresh news from the last valid database publication\nserve: expose only public artifacts over HTTPS\nrun: periodic sync/export plus HTTPS server\nUse COMMAND -h for options.")
+		fmt.Println("Shixpeer Ward Beacon — https://shixpeer.com\nrelease: publish signed Linux agents and installer\ninit: create private TLS identity and separate data-signing key\nsync: fetch configured sources and normalize locally\ncheck-sources: download and validate each source, compile streaming inputs, fail if any source fails\nstatus: show compact catalog coverage and size\nexport: write portable signed artifacts for Beacon or GitHub\nrefresh-news: refresh signed news without extending database expiry\nnews-run: periodically refresh news from the last valid database publication\ntranslate-serve: serve cached signed translations of verified public news\nserve: expose only public artifacts over HTTPS\nrun: periodic sync/export plus HTTPS server\nUse COMMAND -h for options.")
 		return nil
 	}
 	if paths.Root() == "" {

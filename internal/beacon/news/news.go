@@ -32,7 +32,8 @@ type ProductRule struct {
 	Product snapshot.NewsProduct `json:"product"`
 }
 type Config struct {
-	Products []ProductRule `json:"products,omitempty"`
+	TranslationKey string        `json:"translation_key,omitempty"`
+	Products       []ProductRule `json:"products,omitempty"`
 
 	Version    int                   `json:"version"`
 	Stories    []snapshot.ThreatItem `json:"stories"`
@@ -85,7 +86,7 @@ func Load(ctx context.Context, file string, now time.Time, imageDirs ...string) 
 	if c.Version != 1 || len(c.Feeds) > 256 || len(c.Stories) > 100 {
 		return nil, nil, errors.New("unsupported news configuration")
 	}
-	out := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: c.Stories}
+	out := &snapshot.ThreatCatalog{Version: 1, Scope: "critical-and-known-exploited", Items: c.Stories, TranslationKey: c.TranslationKey}
 	if e = out.Validate(); e != nil {
 		return nil, nil, e
 	}

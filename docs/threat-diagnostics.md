@@ -245,3 +245,8 @@ source code examples, are display-only and never enter the check execution path.
 The reader downloads an inert article document by its signed content hash from
 Beacon; `source_url` is attribution, not an automatic network destination. See
 `api/news-article-v1.schema.json` and the backend article-cache documentation.
+
+News translations are display-only and signed with a separate key pinned by the
+verified catalog. Relevance, recipe selection, matching evidence, command copy
+and execution always use original identities/fields. A translated explanation is
+not a translated or newly generated diagnostic rule.
