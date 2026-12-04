@@ -1,6 +1,9 @@
 import SwiftUI
 import AppKit
 
+// Preserved on feature/projects-skills; hidden while the feature is refined.
+enum WardFeatures { static let projectsAndSkills = false }
+
 struct ProjectRulesInfo: Decodable { let version, revision, rules: Int; let excluded: [String]; var path_patterns: [String]? = nil }
 struct ProjectInspectionResult: Codable {
     var pending: Bool? = nil

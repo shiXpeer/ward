@@ -1112,7 +1112,7 @@ private struct WardPreferences: Codable {
             }
         }
         watchInstalledVersions()
-        startProjectWatching()
+        if WardFeatures.projectsAndSkills { startProjectWatching() }
         Task { [weak self] in self?.startLaunchChecks() }
     }
     private func configureOfficialBeacon() {
@@ -2038,7 +2038,7 @@ private struct WardPreferences: Codable {
     }
     private func dispatchNotification() {
         guard let destination = notificationInbox.take(ready: statusMenu != nil && model != nil) else { return }
-        statusMenu?.navigate(to: destination.page)
+        statusMenu?.navigate(to: destination == .projects && !WardFeatures.projectsAndSkills ? "home" : destination.page)
 #if canImport(Sparkle)
         if destination == .wardUpdate { checkWardUpdates() }
 #endif
@@ -2843,7 +2843,7 @@ struct Dashboard: View {
                             rootRow(.servers, "Servers", "server.rack", .mint)
                             rootRow(.beacons, "Beacons", "antenna.radiowaves.left.and.right", Color(red: 0.78, green: 0.48, blue: 0.72))
                             menuRow("threats", "Threats", "shield.lefthalf.filled", .orange, count: model.threatAttentionCount > 0 ? model.threatAttentionCount : nil)
-                            menuRow("project-inspection", "Projects & Skills", "folder.badge.gearshape", .mint)
+                            if WardFeatures.projectsAndSkills { menuRow("project-inspection", "Projects & Skills", "folder.badge.gearshape", .mint) }
                             menuRow("settings", "Settings", "gearshape.fill", Color(red: 0.62, green: 0.64, blue: 0.78))
                         }
                         .transition(menuSlide)
@@ -2947,7 +2947,7 @@ struct Dashboard: View {
                 } else if model.selection == "threats" {
                     ThreatsPage(model: model, openDevice: openPage)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 24)))
-                } else if model.selection == "project-inspection" {
+                } else if WardFeatures.projectsAndSkills && model.selection == "project-inspection" {
                     ProjectInspectionPage(model: model)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 24)))
                 } else if model.selection == "imports" {
