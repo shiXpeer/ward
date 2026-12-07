@@ -3,6 +3,17 @@
 Versions follow Semantic Versioning. While pre-1.0, any breaking change is explicit
 in release notes. Software tags are `vMAJOR.MINOR.PATCH`; data tags are separate.
 
+## 0.6.25 — 2026-12-07
+
+- Add a dedicated Threats view with readable security stories, product matching and safe local checks with saved evidence.
+- Collect expanded news centrally, deduplicate sources and translate articles according to the user's language preference.
+- Show installed application versions and supported Update actions directly in articles.
+- Improve notification navigation and distinguish Ward's editorial checks from original publisher content.
+- Preserve experimental Projects & Skills on `feature/projects-skills`; keep it hidden and inactive in the public app while it is refined.
+
+macOS 14 or later; Apple Silicon and Intel. Known limitation: relay delivery retains
+only the latest server report; Mac history includes reports actually received.
+
 ## Unreleased (0.4.8-dev)
 
 - Ship a compact signed vulnerability database and partial offline host scanner.
