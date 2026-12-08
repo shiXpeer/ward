@@ -20,6 +20,7 @@ import (
 	projects "shixpeer.com/ward/internal/agent/projectscan"
 	"shixpeer.com/ward/internal/agent/scan"
 	"shixpeer.com/ward/internal/agent/state"
+	warningmatcher "shixpeer.com/ward/internal/agent/warninglists"
 	"shixpeer.com/ward/internal/compactdb"
 	"shixpeer.com/ward/internal/identity"
 	"shixpeer.com/ward/internal/netpolicy"
@@ -66,17 +67,19 @@ func run(args []string) error {
 		return nil
 	}
 	if args[0] == "help" || args[0] == "--help" {
-		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: inspect-project (offline project/skill inspection), project-history (last local inspection), enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), diagnose (read-only local check), diagnostic-history (saved checks), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. No software updates or remote commands.")
+		fmt.Println("Shixpeer Ward — https://shixpeer.com\nCommands: inspect-project (offline project/skill inspection), project-history (last local inspection), enroll (redeem a short-lived server enrollment), setup (save download settings), update (signed database, changed objects only; default), pull (alias), check-update (signed manifest only), scan (offline system report), collect (offline), lookup (offline), threats (signed offline advisory feed), diagnose (read-only local check), diagnostic-history (saved checks), probe (explicit TCP check), run (resident update + scan), migrate-home (copy legacy state into home).\nUse COMMAND -h for options. warning-context: offline IP/domain/hash context; never a safety verdict. No software updates or remote commands.")
 		return nil
 	}
 	cmd := args[0]
-	if cmd != "project-rules" && cmd != "inspect-project" && cmd != "project-history" && cmd != "diagnose" && cmd != "diagnostic-history" && cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
+	if cmd != "warning-context" && cmd != "project-rules" && cmd != "inspect-project" && cmd != "project-history" && cmd != "diagnose" && cmd != "diagnostic-history" && cmd != "threats" && cmd != "collect" && cmd != "pull" && cmd != "update" && cmd != "check-update" && cmd != "setup" && cmd != "run" && cmd != "lookup" && cmd != "scan" {
 		return errors.New("unknown command")
 	}
 	if paths.Root() == "" {
 		return errors.New("HOME must be an absolute directory")
 	}
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	warningAttribute := fs.String("attribute", "", "warning-context: ip-src, ip-dst, domain, hostname, url, md5, sha1, sha256 or sha512")
+	warningValue := fs.String("value", "", "warning-context: local IOC value, never uploaded")
 	configPath := fs.String("config", paths.Config("agent"), "saved agent settings file")
 	dir := fs.String("state", paths.State("agent"), "private local state directory")
 	raw := fs.String("feed-url", os.Getenv("SHIXPEER_WARD_AGENT_FEED_URL"), "signed manifest HTTPS URL")
@@ -219,6 +222,18 @@ func run(args []string) error {
 			return encoder.Encode(projects.Event{Type: "result", Result: &result})
 		}
 		return encoder.Encode(result)
+	}
+	if cmd == "warning-context" {
+		db, err := database.OpenReader(ctx, filepath.Join(*dir, "database"), pub)
+		if err != nil {
+			return err
+		}
+		defer db.Close()
+		result, err := warningmatcher.Check(ctx, db.Lookup, *warningAttribute, *warningValue)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(result)
 	}
 	if cmd == "diagnostic-history" {
 		results, err := diagnostic.Load(filepath.Join(*dir, "diagnostics"))

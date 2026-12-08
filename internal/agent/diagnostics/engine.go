@@ -65,6 +65,7 @@ func RunWithRoots(ctx context.Context, db *database.Reader, source, id string, c
 			}
 		}
 		if len(selected) == 1 && selected[0].Checks[0].Purpose != "" {
+			roots.warningLookup = db.Lookup
 			roots.policy = db.Manifest.ProductPolicy
 			roots.advisoryIDs = []string{id}
 			result := runObservations(ctx, r, snap, selected[0], roots, emit)

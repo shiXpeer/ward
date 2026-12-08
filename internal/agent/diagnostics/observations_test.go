@@ -3,6 +3,7 @@ package diagnostics
 import (
 	"context"
 	"crypto/md5"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -198,5 +199,45 @@ func TestCampaignFingerprintLargerThanTextObservationLimit(t *testing.T) {
 	got := observeArtifact(context.Background(), c, ObservationRoots{Workspace: root})
 	if got.Status != "present" {
 		t.Fatalf("large campaign file was not fingerprinted: %+v", got)
+	}
+}
+
+func TestWarningListConflictNeverSuppressesPublishedIOC(t *testing.T) {
+	root := t.TempDir()
+	data := []byte("synthetic ambiguous artifact")
+	if err := os.WriteFile(filepath.Join(root, "payload"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(data)
+	hash := hex.EncodeToString(sum[:])
+	id := "misp-warninglists/fixture"
+	roots := ObservationRoots{Home: root}
+	roots.warningLookup = func(ctx context.Context, group, key string, limit int, emit func([]byte) error) error {
+		var value any
+		switch key {
+		case "warninglists:v1:catalog":
+			value = map[string]any{"version": 1}
+		case "warninglists:v1:exact:" + hash:
+			value = map[string]any{"id": id, "value": hash}
+		case "warninglists:v1:meta:" + id:
+			value = map[string]any{"id": id, "name": "Synthetic benign hashes", "description": "Fixture", "version": 1, "type": "string", "category": "false_positive", "supported": true, "matching_attributes": []string{"sha256"}}
+		default:
+			return nil
+		}
+		b, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		return emit(b)
+	}
+	c := model.Check{ID: "hash", Kind: "user_file_sha256", Purpose: "indicator", Path: "payload", Equals: hash}
+	ev := observeArtifact(context.Background(), c, roots)
+	if ev.Status != "present" || ev.WarningContext == nil || len(ev.WarningContext.Matches) != 1 {
+		t.Fatal(ev)
+	}
+	base := model.Result{StartedAt: time.Now()}
+	r := runObservations(context.Background(), base, inventory.Snapshot{}, model.Recipe{ID: "fixture", Revision: 1, Checks: []model.Check{c}}, roots, func(string, string, string, string) {})
+	if r.Compromise != "indicators_observed" || r.Status != "indicators_observed" || len(r.Evidence) != 1 || r.Evidence[0].Status != "present" {
+		t.Fatal("warning list suppressed IOC", r)
 	}
 }

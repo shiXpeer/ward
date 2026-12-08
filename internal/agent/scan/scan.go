@@ -620,6 +620,37 @@ func enrich(ctx context.Context, db *database.Reader, f *Finding) error {
 	}
 	ids := append([]string{f.ID}, f.Aliases...)
 	for _, id := range ids {
+		// CVE-linked bulletins add references to the existing finding, never
+		// package rules, global withdrawals, severity or exploitation claims.
+		if strings.HasPrefix(id, "CVE-") {
+			if err = db.Lookup(ctx, "v", id, 10000, func(raw []byte) error {
+				var row compactdb.Row
+				if e := json.Unmarshal(raw, &row); e != nil {
+					return e
+				}
+				if row.Withdrawn || row.Source == f.Source || !row.Review || row.Ecosystem != "" {
+					return nil
+				}
+				for _, ref := range row.References {
+					if len(f.References) >= 16 {
+						break
+					}
+					found := false
+					for _, existing := range f.References {
+						if existing == ref {
+							found = true
+							break
+						}
+					}
+					if !found {
+						f.References = append(f.References, ref)
+					}
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
 		if err = db.Lookup(ctx, "r", id, 100, func(raw []byte) error {
 			var row compactdb.Row
 			if e := json.Unmarshal(raw, &row); e != nil {

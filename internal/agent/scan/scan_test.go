@@ -51,6 +51,13 @@ func fixtureWithCoverage(t *testing.T, expired, includePolicy bool, format strin
 	put("p", compactdb.PackageKey("CPE", "a:haxx:curl"), compactdb.Row{Source: "fixture-nvd", ID: "CVE-CURL-FIXTURE", Ecosystem: "CPE", Package: "a:haxx:curl", Review: true, Context: json.RawMessage(`{"cpe":{"match":{"vulnerable":true,"criteria":"cpe:2.3:a:haxx:curl:*:*:*:*:*:*:*:*","versionEndExcluding":"8.0.1"},"complex":true}}`)})
 	put("v", "CVE-CURL-FIXTURE", compactdb.Row{Source: "fixture-nvd", ID: "CVE-CURL-FIXTURE", Severity: "HIGH"})
 	for _, r := range extra {
+		if r.Ecosystem == "" {
+			put("v", r.ID, r)
+			for _, alias := range r.Aliases {
+				put("v", alias, r)
+			}
+			continue
+		}
 		put("p", compactdb.PackageKey(r.Ecosystem, r.Package), r)
 	}
 	bs, e := b.Finish(ctx, filepath.Join(dir, "compiled"))
@@ -334,5 +341,31 @@ func TestDockerDesktopLegacyCoverageRequiresSignedProductMarker(t *testing.T) {
 			}
 			t.Fatal("Docker Desktop was not inventoried")
 		})
+	}
+}
+
+func TestCVEBulletinsAddEvidenceWithoutExploitationOrCrossCVELeaks(t *testing.T) {
+	own := "https://example.org/certfr/one"
+	unrelated := "https://example.org/certfr/two"
+	withdrawn := "https://example.org/certfr/withdrawn"
+	dir, key := fixture(t, false,
+		compactdb.Row{Source: "cert-fr-alerts", ID: "CERTFR-ONE:CVE-2026-12345", Aliases: []string{"CVE-2026-12345"}, Review: true, References: []string{own}},
+		compactdb.Row{Source: "cert-fr-alerts", ID: "CERTFR-ONE:CVE-2026-23456", Aliases: []string{"CVE-2026-23456"}, Review: true, References: []string{unrelated}},
+		compactdb.Row{Source: "cert-fr-alerts", ID: "CERTFR-WITHDRAWN:CVE-2026-12345", Aliases: []string{"CVE-2026-12345"}, Review: true, Withdrawn: true, References: []string{withdrawn}},
+	)
+	db, err := database.OpenReader(context.Background(), dir, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	finding := Finding{ID: "CVE-2026-12345", Source: "fixture-nvd", Severity: "HIGH", References: []string{"https://example.org/nvd"}}
+	if err = enrich(context.Background(), db, &finding); err != nil {
+		t.Fatal(err)
+	}
+	if finding.KnownExploited || finding.Severity != "HIGH" || len(finding.References) != 2 || finding.References[1] != own {
+		t.Fatalf("unsafe evidence merge: %+v", finding)
+	}
+	if err = enrich(context.Background(), db, &finding); err != nil || len(finding.References) != 2 {
+		t.Fatal("duplicate evidence", finding, err)
 	}
 }

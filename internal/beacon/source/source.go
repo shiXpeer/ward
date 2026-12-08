@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"shixpeer.com/ward/pkg/vuln"
+	"shixpeer.com/ward/pkg/warninglists"
 	"time"
 )
 
@@ -24,6 +25,8 @@ type Batch struct {
 }
 
 type Advisory struct {
+	WarningList      *warninglists.List
+	WarningNotice    string
 	UnmappedAffected int
 	Raw              json.RawMessage
 	KnownExploited   bool

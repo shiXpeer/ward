@@ -20,6 +20,9 @@ func canonicalArticle(raw string) string {
 	u.Scheme = "https"
 	u.Host = strings.TrimPrefix(strings.ToLower(u.Host), "www.")
 	u.Host = strings.TrimSuffix(u.Host, ":443")
+	if u.Host == "cert.ssi.gouv.fr" {
+		u.Host = "cert.cyber.gouv.fr"
+	}
 	q := u.Query()
 	for k := range q {
 		lower := strings.ToLower(k)

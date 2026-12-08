@@ -109,6 +109,9 @@ func redundant(eco string, versions []string, ranges []vuln.Range) bool {
 // Project drops prose/raw documents, not version facts. Unrepresented vendor
 // conditions are marked for review. Large exact lists live in shared disk sets.
 func Project(profile compactdb.Profile, sourceID string, a source.Advisory, put compactdb.Put) error {
+	if a.WarningList != nil || a.WarningNotice != "" {
+		return projectWarningList(sourceID, a, put)
+	}
 	if len(a.Affected) > 0 && (a.Affected[0].Ecosystem == compactdb.UbuntuVEX || strings.HasPrefix(a.Affected[0].Ecosystem, compactdb.UbuntuJammyOVAL) || a.Affected[0].Ecosystem == compactdb.UbuntuJammyPackageOVAL) {
 		for _, p := range a.Affected {
 			if !profile.Accept(p.Ecosystem) {

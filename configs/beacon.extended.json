@@ -150,6 +150,27 @@
       "url": "https://codeload.github.com/github/advisory-database/tar.gz/refs/heads/main",
       "enabled": true,
       "max_bytes": 536870912
+    },
+    {
+      "id": "cert-fr-alerts",
+      "type": "certfr",
+      "url": "https://cert.cyber.gouv.fr/alerte/json/",
+      "enabled": true,
+      "max_bytes": 8388608
+    },
+    {
+      "id": "cert-fr-advisories",
+      "type": "certfr",
+      "url": "https://cert.cyber.gouv.fr/avis/json/",
+      "enabled": true,
+      "max_bytes": 67108864
+    },
+    {
+      "id": "misp-warninglists",
+      "type": "misp-warninglists",
+      "url": "https://api.github.com/repos/MISP/misp-warninglists/git/trees/main?recursive=1",
+      "enabled": true,
+      "max_bytes": 8388608
     }
   ]
 }

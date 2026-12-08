@@ -321,6 +321,28 @@
       "documentation": "https://endoflife.date/docs/api/v1/",
       "notes": "Community lifecycle enrichment, not vulnerability evidence; verify vendor exceptions such as Ubuntu Pro and Debian LTS.",
       "redistribution": "Review upstream terms before redistribution"
+    },
+    {
+      "id": "cert-fr",
+      "scope": "cross-platform",
+      "url": "https://cert.cyber.gouv.fr/",
+      "format": "certfr",
+      "status": "implemented",
+      "role": "CVE-linked vendor guidance and threat intelligence",
+      "documentation": "https://cert.cyber.gouv.fr/openapi/",
+      "notes": "Alerts enabled in default profile; full advisory archive requires resumable backfill via beacon.certfr.json before activation. French affected-system prose is evidence, not a version rule. No automatic exploitation or compromise assertion. Six RSS feeds configured.",
+      "redistribution": "Open Licence 2.0 unless expressly excluded; retain CERT-FR/ANSSI attribution and source URL; no ANSSI logo or implied endorsement."
+    },
+    {
+      "id": "misp-warninglists",
+      "scope": "IOC context",
+      "url": "https://github.com/MISP/misp-warninglists",
+      "format": "misp-warninglists",
+      "status": "implemented",
+      "role": "contextual false-positive and shared-infrastructure evidence",
+      "documentation": "https://www.misp-project.org/warninglists/",
+      "notes": "Daily server-side Git tree discovery; cached content-addressed lists and license notices. Local indexed IP/CIDR/domain/hash matching honors matching_attributes. No threat suppression. Regex/substring lists retained as unsupported metadata.",
+      "redistribution": "CC0-1.0 repository default, with upstream exceptions; retain doc/licenses notices and source links."
     }
   ]
 }

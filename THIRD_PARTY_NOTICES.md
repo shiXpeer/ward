@@ -4,6 +4,37 @@ The Go toolchain/runtime is distributed under the Go license. The following
 modules are compiled into Ward components. No external XZ executable or C liblzma is used.
 
 
+## MISP Warning Lists data
+
+Source: https://github.com/MISP/misp-warninglists . The repository default is
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/ .
+Individual/upstream exceptions apply. In particular, X4BNet VPN/datacenter
+lists retain their upstream MIT notice. Beacon preserves the repository's
+`doc/licenses/*.txt` notices in the signed contextual index; see also
+https://github.com/MISP/misp-warninglists/tree/main/doc/licenses . A list match
+is contextual information, never proof that an indicator or host is safe.
+
+## golang.org/x/text v0.44.0
+
+Copyright (c) 2009 The Go Authors. All rights reserved.
+Used for IDNA hostname normalization. Distributed under the Go BSD 3-Clause
+license reproduced below for golang.org/x/net, with the same Go Authors notice.
+Source: https://pkg.go.dev/golang.org/x/text .
+
+## CERT-FR / ANSSI source data
+
+Ward may include CVE-linked bulletins and news from CERT-FR, Agence nationale
+de la sécurité des systèmes d'information (ANSSI), France. Source links and
+bulletin revision dates are preserved; Ward's matching and conclusions are
+separate from the original publication. Unless expressly excluded, source
+content is made available under Open Licence 2.0. Separately licensed material
+and ANSSI trademarks/logos are not covered by that permission. No endorsement
+by CERT-FR or ANSSI is implied.
+
+Source: https://cert.cyber.gouv.fr/
+Terms: https://cert.cyber.gouv.fr/mentions-legales/
+Licence: https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
 ## github.com/ulikunitz/xz v0.5.17
 
 Copyright (c) 2014-2022  Ulrich Kunitz

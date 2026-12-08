@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ward warning-list context v1",
+  "description": "Context from authenticated local lists. Never an allowlist verdict or suppression instruction. Stored in the signed WDB s group under warninglists:v1:.",
+  "type": "object",
+  "required": [
+    "version",
+    "coverage",
+    "assessment",
+    "matches",
+    "explanation"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "coverage": {
+      "enum": [
+        "available",
+        "unavailable"
+      ]
+    },
+    "assessment": {
+      "enum": [
+        "unknown",
+        "no_context_match",
+        "review_indicator_context"
+      ]
+    },
+    "explanation": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "matches": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "type",
+          "category",
+          "source_url",
+          "license",
+          "supported",
+          "entries",
+          "entry"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "type": {
+            "enum": [
+              "string",
+              "hostname",
+              "cidr"
+            ]
+          },
+          "category": {
+            "enum": [
+              "known",
+              "false_positive"
+            ]
+          },
+          "matching_attributes": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "source_url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          },
+          "license": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "supported": {
+            "const": true
+          },
+          "entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "invalid_entries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "entry": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

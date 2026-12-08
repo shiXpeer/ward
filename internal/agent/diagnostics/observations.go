@@ -1,7 +1,7 @@
 package diagnostics
 
 import (
-	"context" // Published malware fingerprints only; never authentication/integrity.
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -10,6 +10,7 @@ import (
 	"regexp"
 	inspector "shixpeer.com/ward/internal/agent/projectscan"
 	"shixpeer.com/ward/internal/agent/scan"
+	warningmatcher "shixpeer.com/ward/internal/agent/warninglists" // Published malware fingerprints only; never authentication/integrity.
 	"shixpeer.com/ward/internal/snapshot"
 	"slices"
 	"strconv"
@@ -27,6 +28,7 @@ type ObservationRoots struct {
 	Home, Workspace string
 	policy          *snapshot.ProductPolicy
 	advisoryIDs     []string
+	warningLookup   warningmatcher.Lookup
 }
 
 const observationLimit = 256 << 10
@@ -297,6 +299,25 @@ func observeArtifact(ctx context.Context, c model.Check, roots ObservationRoots)
 			out.Status = "present"
 		}
 		out.Detail = "Compared a streamed file fingerprint with reviewed indicators. A match does not establish that the file executed."
+		if roots.warningLookup != nil {
+			attribute, value := "sha256", sha
+			if c.Kind == "workspace_file_md5" {
+				attribute, value = "md5", md
+			}
+			contextResult, err := warningmatcher.Check(ctx, roots.warningLookup, attribute, value)
+			if err != nil {
+				out.Detail += " Warning-list context could not be checked."
+			} else {
+				if len(contextResult.Matches) > 4 {
+					contextResult.Matches = contextResult.Matches[:4]
+					contextResult.Truncated = true
+				}
+				out.WarningContext = &contextResult
+				if len(contextResult.Matches) > 0 {
+					out.Detail += " This fingerprint also appears in a warning list. Review the conflicting evidence; the IOC result is retained."
+				}
+			}
+		}
 		return out
 	}
 	raw, status := readObservation(root, c.Path)

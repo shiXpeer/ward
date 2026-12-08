@@ -1,0 +1,11 @@
+{
+  "sources": [
+    {
+      "id": "misp-warninglists",
+      "type": "misp-warninglists",
+      "url": "https://api.github.com/repos/MISP/misp-warninglists/git/trees/main?recursive=1",
+      "enabled": true,
+      "max_bytes": 8388608
+    }
+  ]
+}

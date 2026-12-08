@@ -175,6 +175,9 @@ func compile(ctx context.Context, dir string, ss []source.Source, profile compac
 		rb, _ := json.Marshal(revisions)
 		status.Revision = compactdb.Digest(rb)
 		for _, in := range ins {
+			if in.Kind == "misp-warninglist" {
+				status.RuleFormats = []string{"misp-warninglists-v1"}
+			}
 			if in.Kind == source.JammyOVALKind {
 				status.RuleFormats = []string{compactdb.UbuntuJammyOVAL, compactdb.UbuntuJammyPackageOVAL}
 			}

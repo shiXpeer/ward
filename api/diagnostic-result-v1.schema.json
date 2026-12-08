@@ -108,6 +108,9 @@
           "detail": {
             "type": "string",
             "maxLength": 512
+          },
+          "warning_context": {
+            "$ref": "warning-list-context-v1.schema.json"
           }
         }
       }

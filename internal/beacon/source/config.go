@@ -98,7 +98,7 @@ func LoadWithDefaultVEX(path string, migrate bool) ([]Source, error) {
 			return nil, errors.New("source IDs must be nonempty and unique")
 		}
 		seen[d.ID] = true
-		if d.Type != "osv" && d.Type != "osv-zip" && d.Type != "cisa-kev" && d.Type != "osv-tar-xz" && d.Type != "debian-tracker" && d.Type != "sofa" && d.Type != "epss-gzip" && d.Type != "nvd-gzip" && d.Type != "apple-security" && d.Type != "nvd-years" && d.Type != "cve-tar-gzip" && d.Type != "ghsa-tar-gzip" && d.Type != VEXKind && d.Type != JammyOVALKind {
+		if d.Type != "misp-warninglists" && d.Type != "certfr" && d.Type != "osv" && d.Type != "osv-zip" && d.Type != "cisa-kev" && d.Type != "osv-tar-xz" && d.Type != "debian-tracker" && d.Type != "sofa" && d.Type != "epss-gzip" && d.Type != "nvd-gzip" && d.Type != "apple-security" && d.Type != "nvd-years" && d.Type != "cve-tar-gzip" && d.Type != "ghsa-tar-gzip" && d.Type != VEXKind && d.Type != JammyOVALKind {
 			return nil, fmt.Errorf("source %s: unsupported adapter %q", d.ID, d.Type)
 		}
 		if (d.Path == "") == (d.URL == "") {
@@ -131,7 +131,13 @@ func LoadWithDefaultVEX(path string, migrate bool) ([]Source, error) {
 				return nil, e
 			}
 		}
-		sources = append(sources, &documentSource{definition: d})
+		if d.Type == "misp-warninglists" {
+			sources = append(sources, &MISPWarningListsProvider{documentSource{definition: d}})
+		} else if d.Type == "certfr" {
+			sources = append(sources, &CERTFRProvider{documentSource{definition: d}})
+		} else {
+			sources = append(sources, &documentSource{definition: d})
+		}
 	}
 	return sources, nil
 }

@@ -116,6 +116,9 @@
           "observed": {
             "type": "string",
             "maxLength": 128
+          },
+          "warning_context": {
+            "$ref": "warning-list-context-v1.schema.json"
           }
         }
       }

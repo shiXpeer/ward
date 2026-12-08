@@ -1,0 +1,18 @@
+{
+  "sources": [
+    {
+      "id": "cert-fr-alerts",
+      "type": "certfr",
+      "url": "https://cert.cyber.gouv.fr/alerte/json/",
+      "enabled": true,
+      "max_bytes": 8388608
+    },
+    {
+      "id": "cert-fr-advisories",
+      "type": "certfr",
+      "url": "https://cert.cyber.gouv.fr/avis/json/",
+      "enabled": true,
+      "max_bytes": 67108864
+    }
+  ]
+}

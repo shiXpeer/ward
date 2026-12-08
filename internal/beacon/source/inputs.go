@@ -34,6 +34,12 @@ type cacheMeta struct {
 }
 
 func Prepare(ctx context.Context, src Source, cache string) ([]Input, error) {
+	if p, ok := src.(*MISPWarningListsProvider); ok {
+		return p.prepare(ctx, cache)
+	}
+	if p, ok := src.(*CERTFRProvider); ok {
+		return p.prepare(ctx, cache)
+	}
 	s, ok := src.(*documentSource)
 	if !ok {
 		return nil, errors.New("source lacks streaming adapter")
@@ -277,6 +283,10 @@ func Walk(ctx context.Context, in Input, emit func(Advisory) error) error {
 	defer f.Close()
 	r := io.Reader(&checkedReader{ctx: ctx, r: f, left: 512 << 20})
 	switch in.Kind {
+	case "misp-warninglist", "misp-notice":
+		return streamMISP(r, in.Link, in.Kind == "misp-notice", emit, in.Kinds...)
+	case "certfr-document":
+		return streamCERTFR(r, in.Link, emit)
 	case JammyOVALKind:
 		return streamJammyOVAL(ctx, f, emit)
 	case VEXKind:

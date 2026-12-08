@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"shixpeer.com/ward/pkg/warninglists"
 	"strings"
 	"time"
 )
@@ -162,11 +163,12 @@ func LoadPolicy(file string) (*Policy, error) {
 }
 
 type Evidence struct {
-	Observed string `json:"observed,omitempty"`
-	CheckID  string `json:"check_id"`
-	Kind     string `json:"kind"`
-	Status   string `json:"status"`
-	Detail   string `json:"detail"`
+	WarningContext *warninglists.Result `json:"warning_context,omitempty"`
+	Observed       string               `json:"observed,omitempty"`
+	CheckID        string               `json:"check_id"`
+	Kind           string               `json:"kind"`
+	Status         string               `json:"status"`
+	Detail         string               `json:"detail"`
 }
 type MatchedComponent struct {
 	Component string `json:"component"`
@@ -240,6 +242,11 @@ func (r Result) Validate() error {
 		}
 	}
 	for _, e := range r.Evidence {
+		if e.WarningContext != nil {
+			if err := e.WarningContext.Validate(); err != nil {
+				return err
+			}
+		}
 		if len(e.Observed) > 128 || strings.ContainsAny(e.Observed, "\x00\r\n") || len(e.Detail) > 512 || len(e.CheckID) > 256 || len(e.Kind) > 64 {
 			return errors.New("diagnostic evidence limit")
 		}

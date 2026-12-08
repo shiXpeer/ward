@@ -1743,7 +1743,7 @@
     {
       "id": "news-cert-fr-alerts",
       "publisher": "CERT-FR Alerts",
-      "url": "https://www.cert.ssi.gouv.fr/alerte/feed/",
+      "url": "https://cert.cyber.gouv.fr/alerte/feed/",
       "hosts": [
         "cert.cyber.gouv.fr",
         "cert.ssi.gouv.fr",
@@ -1757,7 +1757,9 @@
           "terms": [
             "data breach",
             "data leak",
-            "breached"
+            "breached",
+            "fuite de données",
+            "vol de données"
           ]
         },
         {
@@ -1768,7 +1770,10 @@
             "scammers",
             "phishing",
             "ransomware",
-            "backdoors"
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
           ]
         },
         {
@@ -1780,7 +1785,11 @@
             "flaw",
             "security updates",
             "cve-",
-            "security advisory"
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
           ]
         }
       ]
@@ -1788,7 +1797,7 @@
     {
       "id": "news-cert-fr-advisories",
       "publisher": "CERT-FR Advisories",
-      "url": "https://www.cert.ssi.gouv.fr/avis/feed/",
+      "url": "https://cert.cyber.gouv.fr/avis/feed/",
       "hosts": [
         "cert.cyber.gouv.fr",
         "cert.ssi.gouv.fr",
@@ -1802,7 +1811,9 @@
           "terms": [
             "data breach",
             "data leak",
-            "breached"
+            "breached",
+            "fuite de données",
+            "vol de données"
           ]
         },
         {
@@ -1813,7 +1824,10 @@
             "scammers",
             "phishing",
             "ransomware",
-            "backdoors"
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
           ]
         },
         {
@@ -1825,7 +1839,11 @@
             "flaw",
             "security updates",
             "cve-",
-            "security advisory"
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
           ]
         }
       ]
@@ -1833,7 +1851,7 @@
     {
       "id": "news-cert-fr-cti",
       "publisher": "CERT-FR CTI",
-      "url": "https://www.cert.ssi.gouv.fr/cti/feed/",
+      "url": "https://cert.cyber.gouv.fr/cti/feed/",
       "hosts": [
         "cert.cyber.gouv.fr",
         "cert.ssi.gouv.fr",
@@ -1847,7 +1865,9 @@
           "terms": [
             "data breach",
             "data leak",
-            "breached"
+            "breached",
+            "fuite de données",
+            "vol de données"
           ]
         },
         {
@@ -1858,7 +1878,10 @@
             "scammers",
             "phishing",
             "ransomware",
-            "backdoors"
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
           ]
         },
         {
@@ -1870,7 +1893,11 @@
             "flaw",
             "security updates",
             "cve-",
-            "security advisory"
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
           ]
         }
       ]
@@ -6201,6 +6228,168 @@
       ],
       "type": "euvd",
       "enrichment_only": true
+    },
+    {
+      "id": "news-cert-fr-ioc",
+      "publisher": "CERT-FR IOC",
+      "url": "https://cert.cyber.gouv.fr/ioc/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached",
+            "fuite de données",
+            "vol de données"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-fr-dur",
+      "publisher": "CERT-FR Reports",
+      "url": "https://cert.cyber.gouv.fr/dur/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached",
+            "fuite de données",
+            "vol de données"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "news-cert-fr-actualite",
+      "publisher": "CERT-FR News",
+      "url": "https://cert.cyber.gouv.fr/actualite/feed/",
+      "hosts": [
+        "cert.cyber.gouv.fr",
+        "cert.ssi.gouv.fr",
+        "www.cert.cyber.gouv.fr",
+        "www.cert.ssi.gouv.fr"
+      ],
+      "categories": {},
+      "topics": [
+        {
+          "kind": "breach",
+          "terms": [
+            "data breach",
+            "data leak",
+            "breached",
+            "fuite de données",
+            "vol de données"
+          ]
+        },
+        {
+          "kind": "attack",
+          "terms": [
+            "cyberattack",
+            "hackers",
+            "scammers",
+            "phishing",
+            "ransomware",
+            "backdoors",
+            "campagne malveillante",
+            "rançongiciel",
+            "compromission"
+          ]
+        },
+        {
+          "kind": "vulnerability",
+          "terms": [
+            "vulnerability",
+            "vulnerabilities",
+            " bug ",
+            "flaw",
+            "security updates",
+            "cve-",
+            "security advisory",
+            "vulnérabilité",
+            "vulnérabilités",
+            "avis de sécurité",
+            "alerte de sécurité"
+          ]
+        }
+      ]
     }
   ],
   "image_hosts": [
