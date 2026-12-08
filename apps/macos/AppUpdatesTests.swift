@@ -347,89 +347,14 @@ import zlib
         precondition(system[1].requiresRestart && !system[0].requiresRestart)
         let oldSystemCache = try JSONDecoder().decode(SystemSoftwareUpdate.self, from: Data(#"{"label":"Fixture-1","title":"Fixture","version":"1"}"#.utf8))
         precondition(!oldSystemCache.requiresRestart && oldSystemCache.pendingRestart == nil)
-        let downloading = SystemInstallProgress.latest("Downloading: 12.5%\rDownloading: 55.0%")!
-        precondition(downloading.stage == "Downloading update…" && downloading.percent == 55)
-        let installing = SystemInstallProgress.latest("Downloaded Fixture\nInstalling: 23.5%")!
-        precondition(installing.stage == "Installing update…" && installing.percent == 23.5)
-        precondition(installing.fraction > downloading.fraction)
-        precondition(SystemInstallProgress.latest("Installing: 999%")?.percent == 100)
-        precondition(SystemInstallProgress.latest("no progress here") == nil)
-        try SystemUpdateInstaller.validate("Fixture Tools-2.0")
-        for label in ["", "--all", "Fixture\n--restart", String(repeating: "x", count: 513)] {
-            do { try SystemUpdateInstaller.validate(label); fatalError("Invalid label accepted") } catch {}
-        }
-        let installedSystem = try SystemUpdateInstaller.verify(system[0], exitCode: 0, output: "Done with Fixture Tools\nDone.", remaining: [])
-        precondition(installedSystem == .installed)
-        let preparedSystem = try SystemUpdateInstaller.verify(system[1], exitCode: 0, output: "Done with macOS Fixture. You must restart your computer.", remaining: [])
-        precondition(preparedSystem == .restartRequired)
-        do { _ = try SystemUpdateInstaller.verify(system[0], exitCode: 1, output: "Done with Fixture", remaining: []); fatalError("Failed exit accepted") } catch {}
-        do { _ = try SystemUpdateInstaller.verify(system[0], exitCode: 0, output: "No updates are available.", remaining: []); fatalError("No-op accepted as installed") } catch {}
-        do { _ = try SystemUpdateInstaller.verify(system[0], exitCode: 0, output: "Done with Fixture Tools", remaining: [system[0]]); fatalError("Still offered accepted") } catch {}
-        precondition(SystemUpdateInstaller.failure("Failed to authenticate as volume owner").localizedDescription.contains("owner authorization"))
-        precondition(!SystemUpdateInstaller.launchScript.contains("--restart"))
-        precondition(!SystemUpdateInstaller.launchScript.contains("--all"))
-        precondition(!SystemUpdateInstaller.launchScript.contains("--agree-to-license"))
-        // Exercise the production launch/progress/exit-file shell protocol with
-        // an unprivileged local fixture, never the real system updater.
-        let fakeUpdater = root.appendingPathComponent("fake-softwareupdate")
-        let argumentsFile = root.appendingPathComponent("native-arguments")
-        let fakeBody = "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + ServerEnrollmentCommand.quote(argumentsFile.path) + "\nprintf 'Downloading: 50%%\\n'\nsleep 0.2\nprintf 'Installing: 100%%\\nDone with Fixture Tools\\n'\n"
-        try Data(fakeBody.utf8).write(to: fakeUpdater)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fakeUpdater.path)
-        let fixtureScript = SystemUpdateInstaller.launchScript
-            .replacingOccurrences(of: "/usr/sbin/softwareupdate", with: ServerEnrollmentCommand.quote(fakeUpdater.path))
-            .replacingOccurrences(of: "/Library/Application Support/.ward-system-update.XXXXXXXX", with: root.path + "/native.XXXXXXXX")
-            .replacingOccurrences(of: "(/bin/sleep 600; /bin/rm -rf -- \"$work\") </dev/null >/dev/null 2>&1 &", with: ":")
-        let labelWithShellText = "Fixture Tools; $(echo should-not-run)"
-        let nativeRoot = try toolResult("/bin/sh", ["-c", fixtureScript, "fixture", labelWithShellText]).stdout
-        let statusFile = URL(fileURLWithPath: nativeRoot).appendingPathComponent("status")
-        for _ in 0..<100 {
-            if FileManager.default.fileExists(atPath: statusFile.path) { break }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        let exitStatus = try String(contentsOf: statusFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        precondition(exitStatus == "0")
-        let nativeArguments = try String(contentsOf: argumentsFile, encoding: .utf8).split(separator: "\n").map(String.init)
-        precondition(nativeArguments == ["--install", labelWithShellText, "--verbose"])
-        let progressOutput = try String(contentsOf: URL(fileURLWithPath: nativeRoot).appendingPathComponent("output"), encoding: .utf8)
-        precondition(SystemInstallProgress.latest(progressOutput)?.percent == 100)
-        precondition(SystemUpdateInstaller.requiresOwner(system[1], appleSilicon: true))
-        precondition(!SystemUpdateInstaller.requiresOwner(system[1], appleSilicon: false))
-        for (account, password) in [("bad;name", "fixture"), ("fixture", ""), ("fixture", "line\nbreak")] {
-            do { _ = try SystemOwnerCredential(username: account, password: password); fatalError("Invalid owner credential accepted") } catch {}
-        }
-        // Native FIFO -> anonymous stdin pipe -> fixture updater. This never
-        // invokes the real software updater, privilege approval or a real secret.
-        let ownerCapture = root.appendingPathComponent("owner-stdin")
-        let ownerUpdater = root.appendingPathComponent("owner-updater")
-        let ownerBody = "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + ServerEnrollmentCommand.quote(argumentsFile.path) + "\nIFS= read -r secret\nprintf '%s' \"$secret\" > " + ServerEnrollmentCommand.quote(ownerCapture.path) + "\nprintf 'Failed to authenticate\\n'\nexit 1\n"
-        try Data(ownerBody.utf8).write(to: ownerUpdater)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: ownerUpdater.path)
-        let ownerScript = fixtureScript.replacingOccurrences(of: ServerEnrollmentCommand.quote(fakeUpdater.path), with: ServerEnrollmentCommand.quote(ownerUpdater.path))
-        let ownerRoot = try toolResult("/bin/sh", ["-c", ownerScript, "fixture", labelWithShellText, NSUserName(), String(getuid())]).stdout
-        let credential = try SystemOwnerCredential(username: NSUserName(), password: "fixture only $ ; \\ spaces")
-        try await credential.send(to: URL(fileURLWithPath: ownerRoot), directoryOwner: getuid())
-        let ownerStatus = URL(fileURLWithPath: ownerRoot).appendingPathComponent("status")
-        for _ in 0..<100 {
-            if FileManager.default.fileExists(atPath: ownerStatus.path) { break }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        let delivered = try String(contentsOf: ownerCapture, encoding: .utf8)
-        precondition(delivered == "fixture only $ ; \\ spaces")
-        let ownerArgs = try String(contentsOf: argumentsFile, encoding: .utf8).split(separator: "\n").map(String.init)
-        precondition(ownerArgs == ["--install", labelWithShellText, "--verbose", "--user", NSUserName(), "--stdinpass"])
-        let ownerLog = try String(contentsOf: URL(fileURLWithPath: ownerRoot).appendingPathComponent("output"), encoding: .utf8)
-        precondition(!ownerLog.contains(delivered) && !ownerArgs.contains(delivered))
-        precondition(!FileManager.default.fileExists(atPath: URL(fileURLWithPath: ownerRoot).appendingPathComponent("credential").path))
-        let ownerExit = try String(contentsOf: ownerStatus, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        precondition(ownerExit == "1")
-        let regularRoot = root.appendingPathComponent("bad-channel")
-        try FileManager.default.createDirectory(at: regularRoot, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        try Data().write(to: regularRoot.appendingPathComponent("credential"))
-        let invalidChannel = try SystemOwnerCredential(username: NSUserName(), password: "fixture")
-        do { try await invalidChannel.send(to: regularRoot, directoryOwner: getuid()); fatalError("Regular credential file accepted") } catch {}
-        print("PASS: owner credential FIFO, exact stdin delivery, credential-free arguments/logs, failure status and unsafe channel rejection")
-        print("PASS: system installation staging, exact label arguments, streamed progress, failure/no-op rejection and restart result")
+        precondition(SystemSoftwareUpdateHandoff.settingsURL.scheme == "x-apple.systempreferences")
+        precondition(SystemSoftwareUpdateHandoff.settingsURL.absoluteString.contains("Software-Update-Settings.extension"))
+        precondition(SystemSoftwareUpdateHandoff.fullCheckInterval(foreground: false) > SystemSoftwareUpdateHandoff.fullCheckInterval(foreground: true))
+        precondition(!SystemSoftwareUpdateHandoff.acceptsCatalog([], fresh: false, monitoring: true))
+        precondition(SystemSoftwareUpdateHandoff.acceptsCatalog([], fresh: true, monitoring: true))
+        precondition(SystemSoftwareUpdateHandoff.acceptsCatalog(system, fresh: false, monitoring: true))
+        precondition(SystemSoftwareUpdateHandoff.acceptsCatalog([], fresh: false, monitoring: false))
+        print("PASS: native update settings destination and foreground/background reconciliation cadence")
 
         let app = root.appendingPathComponent("Fixture.app")
         let contents = app.appendingPathComponent("Contents")

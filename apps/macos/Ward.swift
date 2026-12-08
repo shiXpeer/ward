@@ -618,11 +618,35 @@ private struct WardPreferences: Codable {
     private var localVersionObservers = Set<AnyCancellable>()
     private var reconcilingLocalVersions = false
     private var nextSystemReconciliation = Date.distantPast
+    private var nextFullSystemReconciliation = Date.distantPast
+    private var monitoringSystemSettings = UserDefaults.standard.bool(forKey: SystemSoftwareUpdateHandoff.monitoringKey)
+
+    fileprivate func openSystemSoftwareUpdates() {
+        guard NSWorkspace.shared.open(SystemSoftwareUpdateHandoff.settingsURL) else {
+            systemUpdateCheckNote = "Could not open Software Update. Open System Settings → General → Software Update."
+            return
+        }
+        monitoringSystemSettings = true
+        UserDefaults.standard.set(true, forKey: SystemSoftwareUpdateHandoff.monitoringKey)
+        nextSystemReconciliation = .distantPast
+        nextFullSystemReconciliation = .distantPast
+        scheduleLocalVersionCheck()
+    }
+
+    private func receivedSystemUpdates(_ updates: [SystemSoftwareUpdate]) {
+        systemSoftwareUpdates = SystemSoftwareUpdate.mergingRestartPending(updates)
+        systemUpdateCheckNote = ""
+        if let data = try? JSONEncoder().encode(updates) { UserDefaults.standard.set(data, forKey: "ward.system-software-updates.v1") }
+        if systemSoftwareUpdates.isEmpty {
+            monitoringSystemSettings = false
+            UserDefaults.standard.set(false, forKey: SystemSoftwareUpdateHandoff.monitoringKey)
+        }
+    }
 
     private var hasPendingLocalVersions: Bool {
         appUpdateChecks.contains { id, record in
             record.newer && (availableAppUpdateIDs.contains(id) || installedApplicationURL(id) != nil)
-        } || systemSoftwareUpdates.contains { $0.pendingRestart != true }
+        } || !systemSoftwareUpdates.isEmpty || monitoringSystemSettings
     }
 
     private var versionsForeground: Bool {
@@ -667,15 +691,22 @@ private struct WardPreferences: Codable {
             AppUpdateStore.save(updated, at: checkedAt)
         }
         updateAppBadge(appUpdateChecks, for: Set(appUpdateChecks.keys))
-        if !systemSoftwareUpdates.isEmpty, Date() >= nextSystemReconciliation {
+        if (!systemSoftwareUpdates.isEmpty || monitoringSystemSettings), Date() >= nextSystemReconciliation {
             nextSystemReconciliation = Date().addingTimeInterval(versionsForeground ? 10 : 60)
+            let fresh = monitoringSystemSettings && Date() >= nextFullSystemReconciliation
+            if fresh { nextFullSystemReconciliation = Date().addingTimeInterval(SystemSoftwareUpdateHandoff.fullCheckInterval(foreground: versionsForeground)) }
             let before = systemSoftwareUpdates
-            let cachedCatalog = Task.detached { try SystemSoftwareUpdate.check(cachedOnly: true) }
-            if let remaining = try? await cachedCatalog.value,
-               !checkingAppVersions, !installingApplication, before == systemSoftwareUpdates {
-                systemSoftwareUpdates = SystemSoftwareUpdate.mergingRestartPending(remaining)
-                if let data = try? JSONEncoder().encode(systemSoftwareUpdates) { UserDefaults.standard.set(data, forKey: "ward.system-software-updates.v1") }
+            let catalog = await Task.detached { Result { try SystemSoftwareUpdate.check(cachedOnly: !fresh) } }.value
+            guard !checkingAppVersions, !installingApplication, before == systemSoftwareUpdates else { return }
+            switch catalog {
+            case .success(let remaining):
+                // An empty cached catalog during installation is not confirmation.
+                // Require a fresh Apple catalog before ending handoff monitoring.
+                if !SystemSoftwareUpdateHandoff.acceptsCatalog(remaining, fresh: fresh, monitoring: monitoringSystemSettings) { nextFullSystemReconciliation = .distantPast }
+                else { receivedSystemUpdates(remaining) }
                 updateAppBadge(appUpdateChecks, for: Set(appUpdateChecks.keys))
+            case .failure(let error):
+                systemUpdateCheckNote = error.localizedDescription + " Previous results retained."
             }
         }
     }
@@ -696,6 +727,7 @@ private struct WardPreferences: Codable {
             Task { @MainActor in
                 guard let self else { return }
                 self.nextSystemReconciliation = .distantPast
+                if self.monitoringSystemSettings { self.nextFullSystemReconciliation = .distantPast }
                 self.scheduleLocalVersionCheck(immediate: true)
             }
         }.store(in: &localVersionObservers)
@@ -1547,9 +1579,7 @@ private struct WardPreferences: Codable {
         applicationUpdateNote = "Checking macOS software updates…"
         switch await systemCheck {
         case .success(let updates):
-            systemSoftwareUpdates = SystemSoftwareUpdate.mergingRestartPending(updates)
-            systemUpdateCheckNote = ""
-            if let data = try? JSONEncoder().encode(updates) { UserDefaults.standard.set(data, forKey: "ward.system-software-updates.v1") }
+            receivedSystemUpdates(updates)
         case .failure(let error):
             systemUpdateCheckNote = error.localizedDescription + " Previous results retained."
         }
@@ -5295,281 +5325,18 @@ private struct SystemSoftwareUpdate: Codable, Identifiable, Equatable {
         let ids = Set(pending.map(\.id))
         return updates.filter { $0.pendingRestart != true && !ids.contains($0.id) } + pending
     }
-    static func rememberRestart(_ update: Self) {
-        var pending = mergingRestartPending([])
-        pending.removeAll { $0.id == update.id }
-        var item = update; item.pendingRestart = true; pending.append(item)
-        let defaults = UserDefaults.standard
-        defaults.set(Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime, forKey: "ward.system-update-restart-boot")
-        if let data = try? JSONEncoder().encode(pending) { defaults.set(data, forKey: "ward.system-update-restart-items") }
-    }
     static func load() -> [Self] {
         let data = UserDefaults.standard.data(forKey: "ward.system-software-updates.v1") ?? Data()
         return mergingRestartPending((try? JSONDecoder().decode([Self].self, from: data)) ?? [])
     }
 }
 
-private struct SystemInstallProgress: Equatable {
-    let stage: String
-    let percent: Double?
-    var fraction: Double {
-        let value = max(0, min(100, percent ?? 0)) / 100
-        switch stage {
-        case "Downloading update…": return 0.05 + 0.60 * value
-        case "Installing update…": return 0.70 + 0.28 * value
-        case "Verifying update…": return 0.99
-        default: return 0.02
-        }
-    }
-    static func latest(_ output: String) -> Self? {
-        var result: Self?
-        for line in output.components(separatedBy: .newlines).flatMap({ $0.components(separatedBy: "\r") }) {
-            let text = line.trimmingCharacters(in: .whitespaces)
-            let stage: String
-            if text.hasPrefix("Downloading") || text.hasPrefix("Downloaded") { stage = "Downloading update…" }
-            else if text.hasPrefix("Installing") || text.hasPrefix("Preparing") { stage = "Installing update…" }
-            else if text.hasPrefix("Verifying") { stage = "Verifying update…" }
-            else { continue }
-            let percent: Double?
-            if let range = text.range(of: #"[0-9]+(?:\.[0-9]+)?\s*%"#, options: .regularExpression) {
-                let value = Double(text[range].replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces))
-                percent = value.flatMap { $0.isFinite ? min(100, max(0, $0)) : nil }
-            } else { percent = text.hasPrefix("Downloaded") ? 100 : nil }
-            result = Self(stage: stage, percent: percent)
-        }
-        return result
-    }
-}
-
-// A short-lived buffer; credentials are never persisted or included in argv.
-private final class SystemOwnerCredential: @unchecked Sendable {
-    let username: String
-    private var bytes: Data
-    init(username: String, password: String) throws {
-        guard username.range(of: #"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$"#, options: .regularExpression) != nil,
-              !password.isEmpty, password.utf8.count <= 1024,
-              !password.contains("\n"), !password.contains("\r"), !password.contains("\0") else {
-            throw WardError("Enter a local owner account and its login password.")
-        }
-        self.username = username
-        bytes = Data(password.utf8); bytes.append(10)
-    }
-    func clear() { bytes.resetBytes(in: 0..<bytes.count); bytes.removeAll(keepingCapacity: false) }
-    deinit { clear() }
-    func send(to root: URL, directoryOwner: uid_t = 0) async throws {
-        defer { clear() }
-        var parent = stat()
-        guard lstat(root.path, &parent) == 0, parent.st_uid == directoryOwner,
-              parent.st_mode & S_IFMT == S_IFDIR, parent.st_mode & 0o022 == 0 else {
-            throw WardError("Owner authorization channel is not secure. Installation was not confirmed.")
-        }
-        let deadline = ContinuousClock.now + .seconds(15)
-        while true {
-            let fd = open(root.appendingPathComponent("credential").path, O_WRONLY | O_NONBLOCK | O_NOFOLLOW)
-            if fd >= 0 {
-                defer { close(fd) }
-                var info = stat()
-                guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFIFO,
-                      info.st_uid == getuid(), info.st_mode & 0o077 == 0, info.st_nlink == 1 else {
-                    throw WardError("Owner authorization channel is not secure. Installation was not confirmed.")
-                }
-                // No SIGPIPE if the privileged receiver timed out or exited.
-                guard fcntl(fd, F_SETNOSIGPIPE, 1) != -1 else { throw WardError("Owner authorization channel could not be opened.") }
-                let size = bytes.count
-                let written = bytes.withUnsafeBytes { write(fd, $0.baseAddress, size) }
-                guard written == size else { throw WardError("Owner authorization could not be delivered. Try again.") }
-                return
-            }
-            guard errno == ENXIO || errno == EINTR, ContinuousClock.now < deadline else {
-                throw WardError("Owner authorization channel did not become ready. Try again.")
-            }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-    }
-}
-
-private struct SystemUpdateStillRunning: LocalizedError {
-    var errorDescription: String? { "macOS is still updating. Installation has not been cancelled. Check updates before retrying." }
-}
-
-private enum SystemUpdateInstaller {
-    enum Outcome: Equatable { case installed, restartRequired }
-    // Only Apple's fixed updater is privileged; no user-provided executable,
-    // script, download URL or writable log path is executed as administrator.
-    static let launchScript = #"""
-        set -eu
-        label=$1
-        owner=${2:-}
-        client_uid=${3:-}
-        if [ -n "$owner" ]; then
-            case "$client_uid" in ''|*[!0-9]*) exit 64;; esac
-            [ "$client_uid" -gt 0 ] || exit 64
-            [ "$(/usr/bin/id -u "$owner")" -gt 0 ] || exit 64
-        fi
-        export LC_ALL=C LANG=en_US.UTF-8
-        work=$(/usr/bin/mktemp -d '/Library/Application Support/.ward-system-update.XXXXXXXX')
-        /bin/chmod 755 "$work"
-        : > "$work/output"
-        /bin/chmod 644 "$work/output"
-        if [ -n "$owner" ]; then
-            /usr/bin/mkfifo -m 600 "$work/credential"
-            /usr/sbin/chown "$client_uid" "$work/credential"
-        fi
-        (
-            set +e
-            if [ -n "$owner" ]; then
-                # The reader holds both FIFO ends so read's timeout also covers
-                # an app that exits before connecting. Only this short-lived
-                # child holds the password, then exits after writing to stdin.
-                (
-                    exec 3<> "$work/credential"
-                    if IFS= read -r -t 60 owner_password <&3; then
-                        exec 3>&-
-                        /bin/rm -f "$work/credential"
-                        printf '%s\n' "$owner_password"
-                        unset owner_password
-                    else
-                        /bin/rm -f "$work/credential"
-                        exit 1
-                    fi
-                ) | /usr/sbin/softwareupdate --install "$label" --verbose --user "$owner" --stdinpass > "$work/output" 2>&1
-            else
-                /usr/sbin/softwareupdate --install "$label" --verbose </dev/null > "$work/output" 2>&1
-            fi
-            result=$?
-            /usr/bin/printf '%s\n' "$result" > "$work/status.pending"
-            /bin/chmod 644 "$work/status.pending"
-            /bin/mv "$work/status.pending" "$work/status"
-            (/bin/sleep 600; /bin/rm -rf -- "$work") </dev/null >/dev/null 2>&1 &
-        ) </dev/null >/dev/null 2>&1 &
-        /usr/bin/printf '%s' "$work"
-        """#
-    static let authorizationScript = """
-        on run argv
-            set cmd to "/bin/sh -c " & quoted form of (item 1 of argv) & " ward-system-update " & quoted form of (item 2 of argv) & " " & quoted form of (item 3 of argv) & " " & quoted form of (item 4 of argv)
-            do shell script cmd with administrator privileges
-        end run
-        """
-    static var appleSilicon: Bool {
-        var value: Int32 = 0; var size = MemoryLayout<Int32>.size
-        return sysctlbyname("hw.optional.arm64", &value, &size, nil, 0) == 0 && value == 1
-    }
-    static func requiresOwner(_ update: SystemSoftwareUpdate, appleSilicon: Bool) -> Bool {
-        appleSilicon && (update.title.lowercased().hasPrefix("macos") || update.requiresRestart)
-    }
-    @MainActor static func requestOwner() throws -> SystemOwnerCredential {
-        let alert = NSAlert()
-        alert.messageText = "Authorize macOS update"
-        alert.informativeText = "Enter the login password for an owner account on this Mac. Ward sends it only to Apple's updater and does not save it. macOS may also ask for administrator approval."
-        alert.addButton(withTitle: "Continue"); alert.addButton(withTitle: "Cancel")
-        let account = NSTextField(string: NSUserName())
-        account.placeholderString = "Owner account"
-        let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
-        password.placeholderString = "Login password"
-        password.setAccessibilityLabel("Owner login password")
-        let stack = NSStackView(views: [NSTextField(labelWithString: "Account"), account,
-                                        NSTextField(labelWithString: "Password"), password])
-        stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 6
-        stack.frame = NSRect(x: 0, y: 0, width: 340, height: 110)
-        account.widthAnchor.constraint(equalToConstant: 340).isActive = true
-        password.widthAnchor.constraint(equalToConstant: 340).isActive = true
-        alert.accessoryView = stack; alert.window.initialFirstResponder = password
-        defer { password.stringValue = "" }
-        guard alert.runModal() == .alertFirstButtonReturn else { throw WardError("Owner authorization cancelled. Installation did not start.") }
-        return try SystemOwnerCredential(username: account.stringValue, password: password.stringValue)
-    }
-    static func validate(_ label: String) throws {
-        guard !label.isEmpty, label.utf8.count <= 512, !label.hasPrefix("-"),
-              !label.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {
-            throw WardError("Invalid system update label. Check updates again.")
-        }
-    }
-    static func failure(_ output: String) -> WardError {
-        let lower = output.lowercased()
-        if lower.contains("authenticate") || lower.contains("volume owner") || lower.contains("--stdinpass") {
-            return WardError("macOS owner authorization failed. Check the owner account and its login password, then try again.")
-        }
-        let detail = output.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty } ?? "Try again."
-        return WardError("System update failed. " + String(detail.prefix(200)))
-    }
-    static func verify(_ update: SystemSoftwareUpdate, exitCode: Int, output: String,
-                       remaining: [SystemSoftwareUpdate]) throws -> Outcome {
-        guard exitCode == 0 else { throw failure(output) }
-        let lower = output.lowercased()
-        guard lower.contains("done with ") || lower.contains("successfully installed") || lower.components(separatedBy: .newlines).contains(where: { $0.hasPrefix("installed ") }) else {
-            throw WardError("macOS did not confirm installation. Check updates again.")
-        }
-        let restart = update.requiresRestart || lower.contains("restart is required") || lower.contains("requires that you restart") || lower.contains("must restart") || lower.contains("restart your computer") || lower.contains("restart your mac")
-        if remaining.contains(where: { $0.label == update.label }) {
-            guard restart && (lower.contains("done with") || lower.contains("successfully installed")) else {
-                throw WardError("macOS still offers this update. Installation was not confirmed.")
-            }
-        }
-        return restart ? .restartRequired : .installed
-    }
-    static func install(_ update: SystemSoftwareUpdate,
-                        progress: @escaping @MainActor @Sendable (SystemInstallProgress) -> Void) async throws -> (Outcome, [SystemSoftwareUpdate]) {
-        try validate(update.label)
-        await progress(SystemInstallProgress(stage: "Checking update availability…", percent: nil))
-        let offered = try await Task.detached { try SystemSoftwareUpdate.check() }.value
-        guard offered.contains(where: { $0.label == update.label && $0.version == update.version }) else {
-            throw WardError("This update is no longer offered. Check updates again.")
-        }
-        var credential: SystemOwnerCredential?
-        if requiresOwner(update, appleSilicon: appleSilicon) {
-            await progress(SystemInstallProgress(stage: "Waiting for owner authorization…", percent: nil))
-            credential = try await requestOwner()
-        }
-        defer { credential?.clear() }
-        let owner = credential?.username ?? ""
-        let clientUID = String(getuid())
-        await progress(SystemInstallProgress(stage: "Waiting for macOS approval…", percent: nil))
-        let work: String
-        do {
-            work = try await Task.detached {
-                try toolResult("/usr/bin/osascript", ["-e", authorizationScript, launchScript, update.label, owner, clientUID]).stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-            }.value
-        } catch {
-            if error.localizedDescription.contains("-128") || error.localizedDescription.lowercased().contains("canceled") {
-                throw WardError("Administrator approval cancelled. Installation did not start.")
-            }
-            throw error
-        }
-        guard work.range(of: #"^/Library/Application Support/\.ward-system-update\.[A-Za-z0-9]+$"#, options: .regularExpression) != nil else {
-            throw WardError("System update could not start.")
-        }
-        let root = URL(fileURLWithPath: work)
-        if let credential {
-            try await Task.detached { try await credential.send(to: root) }.value
-        }
-        let deadline = ContinuousClock.now + .seconds(7200)
-        var previous: SystemInstallProgress?
-        var output = ""
-        while true {
-            let snapshot = try await Task.detached { () -> (String, Int?) in
-                let file = root.appendingPathComponent("output")
-                let handle = try FileHandle(forReadingFrom: file)
-                defer { try? handle.close() }
-                // Read a bounded tail, even if the system updater is verbose.
-                let length = try handle.seekToEnd()
-                try handle.seek(toOffset: length > 262144 ? length - 262144 : 0)
-                let data = try handle.read(upToCount: 262144) ?? Data()
-                let status = try? String(contentsOf: root.appendingPathComponent("status"), encoding: .utf8)
-                return (String(decoding: data, as: UTF8.self), status.flatMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) })
-            }.value
-            output = snapshot.0
-            if let value = SystemInstallProgress.latest(output), value != previous {
-                await progress(value); previous = value
-            }
-            if let status = snapshot.1 {
-                guard status == 0 else { throw failure(output) }
-                await progress(SystemInstallProgress(stage: "Verifying update…", percent: nil))
-                let remaining = try await Task.detached { try SystemSoftwareUpdate.check() }.value
-                return (try verify(update, exitCode: status, output: output, remaining: remaining), remaining)
-            }
-            guard ContinuousClock.now < deadline else { throw SystemUpdateStillRunning() }
-            try await Task.sleep(for: .milliseconds(300))
-        }
+private enum SystemSoftwareUpdateHandoff {
+    static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension")!
+    static let monitoringKey = "ward.system-update-settings-monitoring.v1"
+    static func fullCheckInterval(foreground: Bool) -> TimeInterval { foreground ? 60 : 300 }
+    static func acceptsCatalog(_ updates: [SystemSoftwareUpdate], fresh: Bool, monitoring: Bool) -> Bool {
+        !monitoring || fresh || !updates.isEmpty
     }
 }
 
@@ -6793,7 +6560,6 @@ private enum AppInstallKind {
     case sparkle
     case developerZip
     case vendorArchive
-    case system(SystemSoftwareUpdate)
 }
 
 private struct AppInstallRequest: Identifiable {
@@ -6803,10 +6569,7 @@ private struct AppInstallRequest: Identifiable {
     let fromVersion: String
     let toVersion: String
     let kind: AppInstallKind
-    var systemUpdate: SystemSoftwareUpdate? {
-        if case .system(let update) = kind { return update }
-        return nil
-    }
+
 }
 
 private struct UpdateFocusPolicy {
@@ -7943,12 +7706,10 @@ struct ReportView: View {
                         Spacer()
                         if update.pendingRestart == true {
                             Label("Restart required", systemImage: "restart").font(.callout).foregroundStyle(.orange)
-                        } else {
-                            Button("Update") {
-                                resetUpdateQueue()
-                                appInstall = systemInstallRequest(update)
-                            }.wardGlassButton(prominent: true).disabled(installing || checkingUpdates || model.busy)
                         }
+                        Button { model.openSystemSoftwareUpdates() } label: {
+                            Label("Open Software Update", systemImage: "arrow.up.forward.app")
+                        }.wardGlassButton(prominent: true)
                     }.padding(16).wardGlass(radius: 18)
                 }
             }
@@ -7983,7 +7744,6 @@ struct ReportView: View {
     private func applicationUpdateSheet(_ requests: [AppInstallRequest], batch: Bool) -> some View {
         let running = requests.contains { updateButtonTitle($0.bundleID) != "Update" }
         let canUpdate = !requests.isEmpty && requests.allSatisfy { request in
-            if request.systemUpdate != nil { return true }
             guard let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: request.bundleID) else { return false }
             return canReplaceInstalledApp(installed) || supportsAdminReplacement(installed)
         }
@@ -7993,8 +7753,6 @@ struct ReportView: View {
                     Text(updateAllFinished ? "Updates finished" : "Install updates").font(.title3.bold())
                     Text(installing ? "Updating \(min(requests.count, updateAllResults.count + 1)) of \(requests.count)"
                          : updateAllFinished ? "\(requests.count - failedUpdateIDs.count - (stopUpdateAll ? requests.filter { updateAllResults[$0.bundleID] == nil }.count : 0)) updated" + (failedUpdateIDs.isEmpty ? "" : " · \(failedUpdateIDs.count) failed") + (warningUpdateIDs.isEmpty ? "" : " · \(warningUpdateIDs.count) need attention")
-                         : requests.contains(where: { $0.systemUpdate?.requiresRestart == true }) ? "Restart required afterwards · no automatic restart."
-                         : requests.contains(where: { $0.systemUpdate != nil }) ? "macOS may ask for administrator approval."
                          : running ? "Open apps will quit and reopen." : "Install verified updates.")
                         .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -8046,12 +7804,11 @@ struct ReportView: View {
         let completed = updateAllResults[request.bundleID] != nil
         let tint: Color = failed ? .red : warning ? .orange : completed ? .green : .accentColor
         let detail = updateAllResults[request.bundleID] ?? (installing ? "Waiting…" : updateAllFinished ? "Skipped" : "Ready")
-        let status = failed ? (request.systemUpdate != nil ? "Installation stopped · " : "Update failed · ") + detail
+        let status = failed ? "Update failed · " + detail
             : active ? AppUpdateLifecycle.shortStage(installStage) : detail
         return HStack(alignment: .top, spacing: 12) {
             Group {
-                if request.systemUpdate != nil { Image(systemName: "gearshape.arrow.triangle.2.circlepath").resizable().scaledToFit().foregroundStyle(.blue) }
-                else { Image(nsImage: applicationIcon(request.bundleID)).resizable() }
+                Image(nsImage: applicationIcon(request.bundleID)).resizable()
             }.frame(width: 36, height: 36).padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
@@ -8318,10 +8075,6 @@ struct ReportView: View {
         }
     }
 
-    private func systemInstallRequest(_ update: SystemSoftwareUpdate) -> AppInstallRequest {
-        AppInstallRequest(bundleID: update.id, name: update.title, fromVersion: "", toVersion: update.version, kind: .system(update))
-    }
-
     private var availableInstallRequests: [AppInstallRequest] {
         let applications: [AppInstallRequest] = listedApplications.compactMap { app in
             guard let record = updateChecks[app.identifier], record.newer, record.canInstall,
@@ -8332,36 +8085,13 @@ struct ReportView: View {
                                      fromVersion: liveVersion(app), toVersion: record.reported,
                                      kind: applicationInstallKind(app))
         }
-        return applications + (device.id == "local" ? model.systemSoftwareUpdates.filter { $0.pendingRestart != true }.map(systemInstallRequest) : [])
+        return applications
     }
 
     private func performAppUpdate(_ request: AppInstallRequest) async throws {
         installStage = "Preparing " + request.name + "…"
         installBytes = 0
         installTotal = 0
-        if let update = request.systemUpdate {
-            installStage = "Waiting for macOS approval…"
-            let (outcome, remaining) = try await SystemUpdateInstaller.install(update) { progress in
-                installStage = progress.stage
-                installBytes = Int64(progress.percent ?? 0)
-                installTotal = progress.percent == nil ? 0 : 100
-                updateProgress[request.bundleID] = max(updateProgress[request.bundleID] ?? 0, progress.fraction)
-            }
-            if outcome == .restartRequired { SystemSoftwareUpdate.rememberRestart(update) }
-            model.systemSoftwareUpdates = SystemSoftwareUpdate.mergingRestartPending(remaining)
-            model.systemUpdateCheckNote = ""
-            if let data = try? JSONEncoder().encode(remaining) { UserDefaults.standard.set(data, forKey: "ward.system-software-updates.v1") }
-            model.updateAppBadge(updateChecks, for: Set(listedApplications.map(\.identifier)))
-            switch outcome {
-            case .installed: installMessage = "Updated"
-            case .restartRequired:
-                warningUpdateIDs.insert(request.bundleID)
-                installMessage = "Prepared · restart your Mac to finish"
-            }
-            installStage = "Update installed"
-            installTotal = 0
-            return
-        }
         guard let installed = NSWorkspace.shared.urlForApplication(withBundleIdentifier: request.bundleID) else {
             throw WardError("Application no longer installed.")
         }
@@ -8392,7 +8122,6 @@ struct ReportView: View {
             case .sparkle: reopenURL = try await installSparkleUpdate(request)
             case .developerZip: reopenURL = try await installDeveloperZip(request)
             case .vendorArchive: reopenURL = try await installVendorArchive(request)
-            case .system: throw WardError("Unexpected system update request.")
             }
             try await verifyInstalled()
         } catch let installationError {
@@ -8471,8 +8200,7 @@ struct ReportView: View {
                     updateAllResults[request.bundleID] = installMessage
                     updateProgress[request.bundleID] = 1
                 } catch {
-                    if error is SystemUpdateStillRunning { warningUpdateIDs.insert(request.bundleID) }
-                    else { failedUpdateIDs.insert(request.bundleID); updateProgress.removeValue(forKey: request.bundleID) }
+                    failedUpdateIDs.insert(request.bundleID); updateProgress.removeValue(forKey: request.bundleID)
                     updateAllResults[request.bundleID] = error.localizedDescription
                 }
             }

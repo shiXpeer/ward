@@ -92,21 +92,19 @@ ready. Reopening the window preserves the selected page rather than resetting it
 to Home. Settings' Send test notification emits an Applications navigation test;
 it does not fabricate update availability or install anything.
 
-## macOS owner authorization
+## macOS software updates
 
-Apple Silicon macOS updates request a local owner account and login password in
-Ward's secure input dialog. macOS separately grants temporary administrator
-approval to the existing fixed updater launcher. Intel and non-OS updates retain
-the standard path. The password is not placed in argv, environment, Keychain,
-regular files, report data or logs. A root-created FIFO, accessible only to the
-requesting UID, feeds a short-lived receiver and an anonymous pipe to Apple's
-`softwareupdate --user ACCOUNT --stdinpass`. The receiver has a 60-second timeout
-and removes the FIFO; the in-app byte buffer is cleared after transmission.
-This does not change account ownership, security policy or automatic restart.
+Ward opens **System Settings → General → Software Update** using Apple's settings
+URL. It does not collect owner passwords or execute privileged OS installations.
+System updates are excluded from **Update all**, which installs supported ordinary
+applications only. macOS owns authorization, download, progress and restart.
 
-Failed installations remove the stale progress bar and say Installation stopped
-with the cause. A monitoring timeout is distinguished from a confirmed failed
-exit: it does not claim that an ongoing system installation was cancelled.
-Fixture tests cover stdin delivery, credential-free arguments/logs, unsafe
-channels and failed completion. A live OS install requires the user's own login
-password and is not executed by the test suite.
+After opening settings, Ward refreshes Apple's update catalog on return to the
+foreground and checks locally while pending updates remain (fresh checks at most
+once per minute in front / five minutes in the background, cached checks between).
+A failed check preserves prior results with a visible error. An empty cached list
+requires fresh confirmation before clearing the handoff state. Successful fresh
+results update the list, tab/sidebar count and menu icon, and monitoring stops
+when no updates remain. The handoff state survives Ward relaunch; the normal
+startup check refreshes it after a reboot. Scan evidence still belongs to the last
+scan; startup scanning collects the updated OS inventory.
