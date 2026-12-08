@@ -5317,7 +5317,7 @@ private struct SystemInstallProgress: Equatable {
         switch stage {
         case "Downloading update…": return 0.05 + 0.60 * value
         case "Installing update…": return 0.70 + 0.28 * value
-        case "Verifying update…": return 0.68
+        case "Verifying update…": return 0.99
         default: return 0.02
         }
     }
@@ -5341,6 +5341,57 @@ private struct SystemInstallProgress: Equatable {
     }
 }
 
+// A short-lived buffer; credentials are never persisted or included in argv.
+private final class SystemOwnerCredential: @unchecked Sendable {
+    let username: String
+    private var bytes: Data
+    init(username: String, password: String) throws {
+        guard username.range(of: #"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,254}$"#, options: .regularExpression) != nil,
+              !password.isEmpty, password.utf8.count <= 1024,
+              !password.contains("\n"), !password.contains("\r"), !password.contains("\0") else {
+            throw WardError("Enter a local owner account and its login password.")
+        }
+        self.username = username
+        bytes = Data(password.utf8); bytes.append(10)
+    }
+    func clear() { bytes.resetBytes(in: 0..<bytes.count); bytes.removeAll(keepingCapacity: false) }
+    deinit { clear() }
+    func send(to root: URL, directoryOwner: uid_t = 0) async throws {
+        defer { clear() }
+        var parent = stat()
+        guard lstat(root.path, &parent) == 0, parent.st_uid == directoryOwner,
+              parent.st_mode & S_IFMT == S_IFDIR, parent.st_mode & 0o022 == 0 else {
+            throw WardError("Owner authorization channel is not secure. Installation was not confirmed.")
+        }
+        let deadline = ContinuousClock.now + .seconds(15)
+        while true {
+            let fd = open(root.appendingPathComponent("credential").path, O_WRONLY | O_NONBLOCK | O_NOFOLLOW)
+            if fd >= 0 {
+                defer { close(fd) }
+                var info = stat()
+                guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFIFO,
+                      info.st_uid == getuid(), info.st_mode & 0o077 == 0, info.st_nlink == 1 else {
+                    throw WardError("Owner authorization channel is not secure. Installation was not confirmed.")
+                }
+                // No SIGPIPE if the privileged receiver timed out or exited.
+                guard fcntl(fd, F_SETNOSIGPIPE, 1) != -1 else { throw WardError("Owner authorization channel could not be opened.") }
+                let size = bytes.count
+                let written = bytes.withUnsafeBytes { write(fd, $0.baseAddress, size) }
+                guard written == size else { throw WardError("Owner authorization could not be delivered. Try again.") }
+                return
+            }
+            guard errno == ENXIO || errno == EINTR, ContinuousClock.now < deadline else {
+                throw WardError("Owner authorization channel did not become ready. Try again.")
+            }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+    }
+}
+
+private struct SystemUpdateStillRunning: LocalizedError {
+    var errorDescription: String? { "macOS is still updating. Installation has not been cancelled. Check updates before retrying." }
+}
+
 private enum SystemUpdateInstaller {
     enum Outcome: Equatable { case installed, restartRequired }
     // Only Apple's fixed updater is privileged; no user-provided executable,
@@ -5348,14 +5399,43 @@ private enum SystemUpdateInstaller {
     static let launchScript = #"""
         set -eu
         label=$1
+        owner=${2:-}
+        client_uid=${3:-}
+        if [ -n "$owner" ]; then
+            case "$client_uid" in ''|*[!0-9]*) exit 64;; esac
+            [ "$client_uid" -gt 0 ] || exit 64
+            [ "$(/usr/bin/id -u "$owner")" -gt 0 ] || exit 64
+        fi
         export LC_ALL=C LANG=en_US.UTF-8
         work=$(/usr/bin/mktemp -d '/Library/Application Support/.ward-system-update.XXXXXXXX')
         /bin/chmod 755 "$work"
         : > "$work/output"
         /bin/chmod 644 "$work/output"
+        if [ -n "$owner" ]; then
+            /usr/bin/mkfifo -m 600 "$work/credential"
+            /usr/sbin/chown "$client_uid" "$work/credential"
+        fi
         (
             set +e
-            /usr/sbin/softwareupdate --install "$label" --verbose </dev/null > "$work/output" 2>&1
+            if [ -n "$owner" ]; then
+                # The reader holds both FIFO ends so read's timeout also covers
+                # an app that exits before connecting. Only this short-lived
+                # child holds the password, then exits after writing to stdin.
+                (
+                    exec 3<> "$work/credential"
+                    if IFS= read -r -t 60 owner_password <&3; then
+                        exec 3>&-
+                        /bin/rm -f "$work/credential"
+                        printf '%s\n' "$owner_password"
+                        unset owner_password
+                    else
+                        /bin/rm -f "$work/credential"
+                        exit 1
+                    fi
+                ) | /usr/sbin/softwareupdate --install "$label" --verbose --user "$owner" --stdinpass > "$work/output" 2>&1
+            else
+                /usr/sbin/softwareupdate --install "$label" --verbose </dev/null > "$work/output" 2>&1
+            fi
             result=$?
             /usr/bin/printf '%s\n' "$result" > "$work/status.pending"
             /bin/chmod 644 "$work/status.pending"
@@ -5366,10 +5446,38 @@ private enum SystemUpdateInstaller {
         """#
     static let authorizationScript = """
         on run argv
-            set cmd to "/bin/sh -c " & quoted form of (item 1 of argv) & " ward-system-update " & quoted form of (item 2 of argv)
+            set cmd to "/bin/sh -c " & quoted form of (item 1 of argv) & " ward-system-update " & quoted form of (item 2 of argv) & " " & quoted form of (item 3 of argv) & " " & quoted form of (item 4 of argv)
             do shell script cmd with administrator privileges
         end run
         """
+    static var appleSilicon: Bool {
+        var value: Int32 = 0; var size = MemoryLayout<Int32>.size
+        return sysctlbyname("hw.optional.arm64", &value, &size, nil, 0) == 0 && value == 1
+    }
+    static func requiresOwner(_ update: SystemSoftwareUpdate, appleSilicon: Bool) -> Bool {
+        appleSilicon && (update.title.lowercased().hasPrefix("macos") || update.requiresRestart)
+    }
+    @MainActor static func requestOwner() throws -> SystemOwnerCredential {
+        let alert = NSAlert()
+        alert.messageText = "Authorize macOS update"
+        alert.informativeText = "Enter the login password for an owner account on this Mac. Ward sends it only to Apple's updater and does not save it. macOS may also ask for administrator approval."
+        alert.addButton(withTitle: "Continue"); alert.addButton(withTitle: "Cancel")
+        let account = NSTextField(string: NSUserName())
+        account.placeholderString = "Owner account"
+        let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 340, height: 24))
+        password.placeholderString = "Login password"
+        password.setAccessibilityLabel("Owner login password")
+        let stack = NSStackView(views: [NSTextField(labelWithString: "Account"), account,
+                                        NSTextField(labelWithString: "Password"), password])
+        stack.orientation = .vertical; stack.alignment = .leading; stack.spacing = 6
+        stack.frame = NSRect(x: 0, y: 0, width: 340, height: 110)
+        account.widthAnchor.constraint(equalToConstant: 340).isActive = true
+        password.widthAnchor.constraint(equalToConstant: 340).isActive = true
+        alert.accessoryView = stack; alert.window.initialFirstResponder = password
+        defer { password.stringValue = "" }
+        guard alert.runModal() == .alertFirstButtonReturn else { throw WardError("Owner authorization cancelled. Installation did not start.") }
+        return try SystemOwnerCredential(username: account.stringValue, password: password.stringValue)
+    }
     static func validate(_ label: String) throws {
         guard !label.isEmpty, label.utf8.count <= 512, !label.hasPrefix("-"),
               !label.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else {
@@ -5379,7 +5487,7 @@ private enum SystemUpdateInstaller {
     static func failure(_ output: String) -> WardError {
         let lower = output.lowercased()
         if lower.contains("authenticate") || lower.contains("volume owner") || lower.contains("--stdinpass") {
-            return WardError("macOS requires owner authorization for this update. Complete it in Software Update.")
+            return WardError("macOS owner authorization failed. Check the owner account and its login password, then try again.")
         }
         let detail = output.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty } ?? "Try again."
         return WardError("System update failed. " + String(detail.prefix(200)))
@@ -5407,14 +5515,33 @@ private enum SystemUpdateInstaller {
         guard offered.contains(where: { $0.label == update.label && $0.version == update.version }) else {
             throw WardError("This update is no longer offered. Check updates again.")
         }
+        var credential: SystemOwnerCredential?
+        if requiresOwner(update, appleSilicon: appleSilicon) {
+            await progress(SystemInstallProgress(stage: "Waiting for owner authorization…", percent: nil))
+            credential = try await requestOwner()
+        }
+        defer { credential?.clear() }
+        let owner = credential?.username ?? ""
+        let clientUID = String(getuid())
         await progress(SystemInstallProgress(stage: "Waiting for macOS approval…", percent: nil))
-        let work = try await Task.detached {
-            try toolResult("/usr/bin/osascript", ["-e", authorizationScript, launchScript, update.label]).stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-        }.value
+        let work: String
+        do {
+            work = try await Task.detached {
+                try toolResult("/usr/bin/osascript", ["-e", authorizationScript, launchScript, update.label, owner, clientUID]).stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+            }.value
+        } catch {
+            if error.localizedDescription.contains("-128") || error.localizedDescription.lowercased().contains("canceled") {
+                throw WardError("Administrator approval cancelled. Installation did not start.")
+            }
+            throw error
+        }
         guard work.range(of: #"^/Library/Application Support/\.ward-system-update\.[A-Za-z0-9]+$"#, options: .regularExpression) != nil else {
             throw WardError("System update could not start.")
         }
         let root = URL(fileURLWithPath: work)
+        if let credential {
+            try await Task.detached { try await credential.send(to: root) }.value
+        }
         let deadline = ContinuousClock.now + .seconds(7200)
         var previous: SystemInstallProgress?
         var output = ""
@@ -5440,7 +5567,7 @@ private enum SystemUpdateInstaller {
                 let remaining = try await Task.detached { try SystemSoftwareUpdate.check() }.value
                 return (try verify(update, exitCode: status, output: output, remaining: remaining), remaining)
             }
-            guard ContinuousClock.now < deadline else { throw WardError("macOS is still updating. Check updates before retrying; installation has not been cancelled.") }
+            guard ContinuousClock.now < deadline else { throw SystemUpdateStillRunning() }
             try await Task.sleep(for: .milliseconds(300))
         }
     }
@@ -7918,7 +8045,9 @@ struct ReportView: View {
         let warning = warningUpdateIDs.contains(request.bundleID)
         let completed = updateAllResults[request.bundleID] != nil
         let tint: Color = failed ? .red : warning ? .orange : completed ? .green : .accentColor
-        let status = active ? AppUpdateLifecycle.shortStage(installStage) : updateAllResults[request.bundleID] ?? (installing ? "Waiting…" : updateAllFinished ? "Skipped" : "Ready")
+        let detail = updateAllResults[request.bundleID] ?? (installing ? "Waiting…" : updateAllFinished ? "Skipped" : "Ready")
+        let status = failed ? (request.systemUpdate != nil ? "Installation stopped · " : "Update failed · ") + detail
+            : active ? AppUpdateLifecycle.shortStage(installStage) : detail
         return HStack(alignment: .top, spacing: 12) {
             Group {
                 if request.systemUpdate != nil { Image(systemName: "gearshape.arrow.triangle.2.circlepath").resizable().scaledToFit().foregroundStyle(.blue) }
@@ -7931,9 +8060,14 @@ struct ReportView: View {
                     Text(request.fromVersion.isEmpty ? request.toVersion : "\(request.fromVersion) → \(request.toVersion)")
                         .font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                 }
-                ProgressView(value: updateProgress[request.bundleID] ?? 0).tint(tint)
-                    .progressViewStyle(.linear).frame(height: 4)
-                    .animation(.easeInOut(duration: 0.2), value: updateProgress[request.bundleID] ?? 0)
+                Group {
+                    if failed { Color.clear }
+                    else {
+                        ProgressView(value: updateProgress[request.bundleID] ?? 0).tint(tint)
+                            .progressViewStyle(.linear)
+                            .animation(.easeInOut(duration: 0.2), value: updateProgress[request.bundleID] ?? 0)
+                    }
+                }.frame(height: 4)
                 HStack(alignment: .top, spacing: 6) {
                     if completed { Image(systemName: failed ? "exclamationmark.circle" : warning ? "exclamationmark.triangle" : "checkmark.circle.fill").foregroundStyle(tint) }
                     Text(status).font(.caption).foregroundStyle(failed || warning ? tint : .secondary)
@@ -8337,7 +8471,8 @@ struct ReportView: View {
                     updateAllResults[request.bundleID] = installMessage
                     updateProgress[request.bundleID] = 1
                 } catch {
-                    failedUpdateIDs.insert(request.bundleID)
+                    if error is SystemUpdateStillRunning { warningUpdateIDs.insert(request.bundleID) }
+                    else { failedUpdateIDs.insert(request.bundleID); updateProgress.removeValue(forKey: request.bundleID) }
                     updateAllResults[request.bundleID] = error.localizedDescription
                 }
             }

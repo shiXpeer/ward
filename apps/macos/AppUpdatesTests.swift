@@ -393,6 +393,42 @@ import zlib
         precondition(nativeArguments == ["--install", labelWithShellText, "--verbose"])
         let progressOutput = try String(contentsOf: URL(fileURLWithPath: nativeRoot).appendingPathComponent("output"), encoding: .utf8)
         precondition(SystemInstallProgress.latest(progressOutput)?.percent == 100)
+        precondition(SystemUpdateInstaller.requiresOwner(system[1], appleSilicon: true))
+        precondition(!SystemUpdateInstaller.requiresOwner(system[1], appleSilicon: false))
+        for (account, password) in [("bad;name", "fixture"), ("fixture", ""), ("fixture", "line\nbreak")] {
+            do { _ = try SystemOwnerCredential(username: account, password: password); fatalError("Invalid owner credential accepted") } catch {}
+        }
+        // Native FIFO -> anonymous stdin pipe -> fixture updater. This never
+        // invokes the real software updater, privilege approval or a real secret.
+        let ownerCapture = root.appendingPathComponent("owner-stdin")
+        let ownerUpdater = root.appendingPathComponent("owner-updater")
+        let ownerBody = "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + ServerEnrollmentCommand.quote(argumentsFile.path) + "\nIFS= read -r secret\nprintf '%s' \"$secret\" > " + ServerEnrollmentCommand.quote(ownerCapture.path) + "\nprintf 'Failed to authenticate\\n'\nexit 1\n"
+        try Data(ownerBody.utf8).write(to: ownerUpdater)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: ownerUpdater.path)
+        let ownerScript = fixtureScript.replacingOccurrences(of: ServerEnrollmentCommand.quote(fakeUpdater.path), with: ServerEnrollmentCommand.quote(ownerUpdater.path))
+        let ownerRoot = try toolResult("/bin/sh", ["-c", ownerScript, "fixture", labelWithShellText, NSUserName(), String(getuid())]).stdout
+        let credential = try SystemOwnerCredential(username: NSUserName(), password: "fixture only $ ; \\ spaces")
+        try await credential.send(to: URL(fileURLWithPath: ownerRoot), directoryOwner: getuid())
+        let ownerStatus = URL(fileURLWithPath: ownerRoot).appendingPathComponent("status")
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: ownerStatus.path) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let delivered = try String(contentsOf: ownerCapture, encoding: .utf8)
+        precondition(delivered == "fixture only $ ; \\ spaces")
+        let ownerArgs = try String(contentsOf: argumentsFile, encoding: .utf8).split(separator: "\n").map(String.init)
+        precondition(ownerArgs == ["--install", labelWithShellText, "--verbose", "--user", NSUserName(), "--stdinpass"])
+        let ownerLog = try String(contentsOf: URL(fileURLWithPath: ownerRoot).appendingPathComponent("output"), encoding: .utf8)
+        precondition(!ownerLog.contains(delivered) && !ownerArgs.contains(delivered))
+        precondition(!FileManager.default.fileExists(atPath: URL(fileURLWithPath: ownerRoot).appendingPathComponent("credential").path))
+        let ownerExit = try String(contentsOf: ownerStatus, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        precondition(ownerExit == "1")
+        let regularRoot = root.appendingPathComponent("bad-channel")
+        try FileManager.default.createDirectory(at: regularRoot, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        try Data().write(to: regularRoot.appendingPathComponent("credential"))
+        let invalidChannel = try SystemOwnerCredential(username: NSUserName(), password: "fixture")
+        do { try await invalidChannel.send(to: regularRoot, directoryOwner: getuid()); fatalError("Regular credential file accepted") } catch {}
+        print("PASS: owner credential FIFO, exact stdin delivery, credential-free arguments/logs, failure status and unsafe channel rejection")
         print("PASS: system installation staging, exact label arguments, streamed progress, failure/no-op rejection and restart result")
 
         let app = root.appendingPathComponent("Fixture.app")

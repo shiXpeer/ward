@@ -91,3 +91,22 @@ Cold-launch clicks are queued until the model/window navigation connection is
 ready. Reopening the window preserves the selected page rather than resetting it
 to Home. Settings' Send test notification emits an Applications navigation test;
 it does not fabricate update availability or install anything.
+
+## macOS owner authorization
+
+Apple Silicon macOS updates request a local owner account and login password in
+Ward's secure input dialog. macOS separately grants temporary administrator
+approval to the existing fixed updater launcher. Intel and non-OS updates retain
+the standard path. The password is not placed in argv, environment, Keychain,
+regular files, report data or logs. A root-created FIFO, accessible only to the
+requesting UID, feeds a short-lived receiver and an anonymous pipe to Apple's
+`softwareupdate --user ACCOUNT --stdinpass`. The receiver has a 60-second timeout
+and removes the FIFO; the in-app byte buffer is cleared after transmission.
+This does not change account ownership, security policy or automatic restart.
+
+Failed installations remove the stale progress bar and say Installation stopped
+with the cause. A monitoring timeout is distinguished from a confirmed failed
+exit: it does not claim that an ongoing system installation was cancelled.
+Fixture tests cover stdin delivery, credential-free arguments/logs, unsafe
+channels and failed completion. A live OS install requires the user's own login
+password and is not executed by the test suite.
