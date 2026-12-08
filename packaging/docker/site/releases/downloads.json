@@ -2,15 +2,15 @@
   "downloads": [
     {
       "arch": "arm64",
-      "version": "0.6.25",
-      "url": "https://github.com/shiXpeer/ward/releases/download/v0.6.25/Ward-0.6.25-arm64.dmg",
-      "sha256": "42387318264561fb5842874c94a0eeeedad460866d69c40608cdcdb4187c8653"
+      "version": "0.6.31",
+      "url": "https://github.com/shiXpeer/ward/releases/download/v0.6.31/Ward-0.6.31-arm64.dmg",
+      "sha256": "222fd4de4404e4e74163c433b3cd2a576f71b4000fd12b0338b50902475e0a36"
     },
     {
       "arch": "x86_64",
-      "version": "0.6.25",
-      "url": "https://github.com/shiXpeer/ward/releases/download/v0.6.25/Ward-0.6.25-x86_64.dmg",
-      "sha256": "13d08246a7bf5633a048e0946ba884676c51f07c461a291abbd66b7263465716"
+      "version": "0.6.31",
+      "url": "https://github.com/shiXpeer/ward/releases/download/v0.6.31/Ward-0.6.31-x86_64.dmg",
+      "sha256": "adf278b8a67db0a54ef2785cdebb90a55e35ba65742bf9b345d2aafba60c8067"
     }
   ]
 }
