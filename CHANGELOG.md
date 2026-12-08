@@ -3,6 +3,21 @@
 Versions follow Semantic Versioning. While pre-1.0, any breaking change is explicit
 in release notes. Software tags are `vMAJOR.MINOR.PATCH`; data tags are separate.
 
+## 0.6.31 — 2026-12-08
+
+- Add CERT-FR/ANSSI alerts and six news feeds, preserving separate evidence for each CVE and source attribution.
+- Deliver daily cached MISP Warning Lists through the signed database, with local IP/CIDR, domain and hash matching.
+- Add warning-list context to file IOC checks while retaining suspicious evidence and distinguishing shared infrastructure from possible false positives.
+- Open macOS updates in System Settings and reconcile Ward's status afterward, without collecting owner passwords.
+- Wait for verified article translations and show feed freshness.
+- Standardize local installation and launch from Applications, keeping one Ward instance.
+
+macOS 14 or later; Apple Silicon and Intel. Coverage remains partial. The full
+historical CERT-FR advisory archive is opt-in pending backfill; default imports
+its alert collection. Warning lists provide context, not a safety verdict or
+continuous network monitoring. Relay delivery still retains only the latest
+server report; Mac history includes reports actually received.
+
 ## 0.6.25 — 2026-12-07
 
 - Add a dedicated Threats view with readable security stories, product matching and safe local checks with saved evidence.

@@ -15,7 +15,7 @@ The historical Bash experiment remains on the developer machine under ignored
 
 ## Software release
 
-Use Semantic Versioning: choose a tag from the 0.4 series matching the change. Document
+Use Semantic Versioning: choose a 0.x tag matching the change. Document
 breaking command/schema/state changes explicitly. Do not label a scaffold as stable.
 
 The tag workflow runs checks, builds Linux/macOS amd64/arm64 binaries with no CGO,

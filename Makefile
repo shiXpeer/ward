@@ -1,4 +1,4 @@
-VERSION ?= 0.4.8-dev
+VERSION ?= 0.6.31
 LDFLAGS = -s -w -X shixpeer.com/ward/internal/buildinfo.Version=$(VERSION)
 .PHONY: build test check fmt clean
 build:

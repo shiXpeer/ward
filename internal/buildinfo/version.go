@@ -1,4 +1,4 @@
 // Package buildinfo is populated by release builds, without embedding secrets.
 package buildinfo
 
-var Version = "0.4.8-dev"
+var Version = "0.6.31-dev"

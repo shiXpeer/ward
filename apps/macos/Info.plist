@@ -6,8 +6,8 @@
 <key>CFBundleIconFile</key><string>WardMatte.icns</string>
 <key>CFBundleName</key><string>Shixpeer Ward</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.6.31</string>
+<key>CFBundleVersion</key><string>2026120804</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>SUFeedURL</key><string>https://ward.shixpeer.com/releases/appcast.xml</string>

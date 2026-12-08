@@ -44,6 +44,9 @@ for key, value in [('title', f'Ward {version}'), (q('version'), build),
                    (q('shortVersionString'), version), (q('minimumSystemVersion'), '14.0'),
                    (q('hardwareRequirements'), arch)]:
     ET.SubElement(item, key).text = value
+notes = site / f'notes-{version}.html'
+if notes.is_file():
+    ET.SubElement(item, q('releaseNotesLink')).text = f'https://ward.shixpeer.com/releases/{notes.name}'
 ET.SubElement(item, 'enclosure', {'url': url, 'length': str(archive.stat().st_size),
                                 'type': 'application/octet-stream', q('edSignature'): signature})
 tree.write(feed, encoding='utf-8', xml_declaration=True)
