@@ -16,3 +16,13 @@
 - No keys, real host inventories, credentials or generated state in source/release assets.
 - Follow CONTRIBUTING.md, Conventional Commits and explicit contract versioning.
 - The ignored `tests/` directory is a historical experiment, not part of the Go product.
+
+## Local macOS builds
+
+- Use `bash apps/macos/build-and-run.sh` for local build/install/relaunch, with
+  explicit WARD_VERSION and WARD_BUILD when changing the version. It installs and
+  launches `/Applications/Shixpeer Ward.app`; never launch `dist/macos/` directly.
+- Keep one Ward instance. Stop the staged and installed copies before replacing
+  the installed app, then verify the running executable is under `/Applications`.
+- `apps/macos/build.sh` is staging-only for release/cross-architecture packaging;
+  it must not be used as the local launch destination.
