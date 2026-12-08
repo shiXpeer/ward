@@ -173,6 +173,10 @@ struct ThreatsPage: View {
     @State private var translating = false
     @State private var translationFailed = false
     @State private var translationRetry = 0
+    @State private var completedTranslationIdentity = ""
+    private var waitingForTranslation: Bool {
+        targetLanguage != "original" && !articles.isEmpty && completedTranslationIdentity != translationIdentity
+    }
     private var targetLanguage: String { NewsLanguage.target(newsLanguage) }
     private var translationIdentity: String { targetLanguage + (model.activeFeed?.uuidString ?? "") + (model.threatPublication?.catalog?.translation_key ?? "") + String(translationRetry) + articles.map { NewsTranslatedStory.fingerprint($0) }.joined() }
     @State private var reading: ThreatArticle?
@@ -203,14 +207,18 @@ struct ThreatsPage: View {
         } else { feed.id("news-feed").transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: -24))) }
         }.animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.9), value: reading?.id)
         .task(id: translationIdentity) {
+            let identity = translationIdentity
             translations = [:]; translationFailed = false; translating = false
+            defer {
+                if !Task.isCancelled && identity == translationIdentity { completedTranslationIdentity = identity; translating = false }
+            }
             guard targetLanguage != "original", !articles.isEmpty else { return }
             translating = true
-            defer { translating = false }
             do {
-                let result = try await NewsTranslationAssets.load(language: targetLanguage, beacon: model.beacons.first { $0.id == model.activeFeed }, key: model.threatPublication?.catalog?.translation_key)
+                let result = try await NewsTranslationAssets.load(language: targetLanguage, beacon: model.beacons.first { $0.id == model.activeFeed }, key: model.threatPublication?.catalog?.translation_key, stories: articles)
                 try Task.checkCancellation()
                 for item in articles { if let value = result.stories?.first(where: { $0.matches(item) }) { translations[item.id] = value } }
+                translationFailed = !NewsTranslationAssets.covers(result, stories: articles)
             } catch { if !Task.isCancelled { translationFailed = true } }
         }
         .onChange(of: model.newsHomeRevision) { _, _ in reading = nil; search = ""; filter = "devices" }
@@ -223,7 +231,10 @@ struct ThreatsPage: View {
                 HStack(spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Threats").font(.largeTitle.bold())
-                        Text("Find what may affect your devices, check it safely and see what to do next.").foregroundStyle(.secondary)
+                        Text("Related threats and safe checks. More security stories in News.").foregroundStyle(.secondary)
+                        if let latest = articles.compactMap({ ThreatPublication.date($0.published ?? "") }).max() {
+                            Text("Latest publication · " + latest.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     Spacer()
                     Button {
@@ -244,13 +255,13 @@ struct ThreatsPage: View {
                 HStack(spacing: 10) {
                     newsFilter("For my devices", value: "devices", count: cases.filter(\.related).count)
                     newsFilter("Can check", value: "checkable", count: cases.filter(\.canCheck).count)
-                    newsFilter("News", value: "news")
+                    newsFilter("News", value: "news", count: newsArticles.count)
                     Spacer()
                 }
                 if targetLanguage != "original" {
                     HStack(spacing: 8) {
-                        if translating { ProgressView().controlSize(.small) }
-                        Label(translating ? "Translating news…" : translationFailed ? "Translation unavailable · original shown" : "Machine-translated news", systemImage: "character.bubble")
+                        if waitingForTranslation { ProgressView().controlSize(.small) }
+                        Label(waitingForTranslation ? "Loading translation…" : translationFailed ? "Translation unavailable · original shown" : "Machine-translated news", systemImage: "character.bubble")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
@@ -258,7 +269,10 @@ struct ThreatsPage: View {
                     Label("Threat information could not be refreshed. Try again shortly.", systemImage: "info.circle")
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                if filter == "news" {
+                if waitingForTranslation || (articles.isEmpty && model.loadingThreats) {
+                    HStack(spacing: 10) { ProgressView().controlSize(.small); Text(waitingForTranslation ? "Loading news in your language…" : "Loading threats…").foregroundStyle(.secondary) }
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                } else if filter == "news" {
                     Text("From the wider security world").font(.title3.weight(.semibold))
                     if newsArticles.isEmpty {
                         ContentUnavailableView("No news to show", systemImage: "newspaper", description: Text("Refresh to check for new publications."))
@@ -610,6 +624,9 @@ private struct NewsArticleText: View {
     let language: String
     let translationKey: String?
     @State private var translatedBlocks: [NewsArticleDocument.Block]?
+    @State private var completedArticleIdentity = ""
+    private var articleIdentity: String { (item.article?.sha256 ?? "") + (beacon?.feed ?? "") + language }
+    private var waitingForArticleTranslation: Bool { language != "original" && completedArticleIdentity != articleIdentity }
     @State private var translationUnavailable = false
     @State private var document: NewsArticleDocument?
     @State private var loading = false
@@ -617,8 +634,10 @@ private struct NewsArticleText: View {
     private var hasEditorialText: Bool { displayItem.summary?.isEmpty == false && displayItem.summary != displayItem.dek }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let document {
-                ForEach(Array((translatedBlocks ?? document.blocks).enumerated()), id: \.offset) { _, block in
+            if waitingForArticleTranslation {
+                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Loading article in your language…").font(.callout).foregroundStyle(.secondary) }
+            } else if let document {
+                ForEach(Array((language == "original" ? document.blocks : translatedBlocks ?? document.blocks).enumerated()), id: \.offset) { _, block in
                     if block.text.trimmingCharacters(in: .whitespacesAndNewlines) != displayItem.dek {
                         if block.kind == "heading" { Text(block.text).font(.title3.weight(.semibold)).padding(.top, 6) }
                         else if block.kind == "list" { HStack(alignment: .top, spacing: 10) { Text("•"); Text(block.text) }.font(.system(size: 17)).lineSpacing(5) }
@@ -635,16 +654,17 @@ private struct NewsArticleText: View {
                 Label(failed ? "Article text could not be loaded. Open the source below." : "This source has not provided readable article text. Open the original below.", systemImage: "doc.text")
                     .font(.callout).foregroundStyle(.secondary)
             }
-            if language != "original", document != nil {
+            if language != "original", document != nil, !waitingForArticleTranslation {
                 if loading { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Translating article…").font(.callout).foregroundStyle(.secondary) } }
                 else if translationUnavailable { Text("Translation unavailable · original text is shown.").font(.callout).foregroundStyle(.secondary) }
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
-            .task(id: (item.article?.sha256 ?? "") + (beacon?.feed ?? "") + language) {
+            .task(id: articleIdentity) {
+                let identity = articleIdentity
+                defer { if !Task.isCancelled && identity == articleIdentity { completedArticleIdentity = identity; loading = false } }
                 document = nil; translatedBlocks = nil; translationUnavailable = false; failed = false; loading = false
                 guard let article = item.article else { return }
                 loading = true
-                defer { loading = false }
                 do {
                     let loaded = try await NewsArticleAssets.load(article, beacon: beacon); try Task.checkCancellation(); document = loaded
                     if language != "original" {

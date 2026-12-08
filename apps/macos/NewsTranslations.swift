@@ -50,7 +50,13 @@ struct NewsTranslatedDocument: Decodable {
     var source, id, article_sha256: String?
     var blocks: [NewsArticleDocument.Block]?
 }
-enum NewsTranslationAssets {
+@MainActor enum NewsTranslationAssets {
+    private static let cache: NSCache<NSString, NSData> = {
+        let value = NSCache<NSString, NSData>(); value.countLimit = 64; value.totalCostLimit = 16 * 1024 * 1024; return value
+    }()
+    static func covers(_ document: NewsTranslatedDocument, stories: [ThreatArticle]) -> Bool {
+        stories.allSatisfy { item in document.stories?.contains(where: { $0.matches(item) }) == true }
+    }
     static func decode(_ data: Data, key: String, language: String) throws -> NewsTranslatedDocument {
         struct Envelope: Decodable { let payload, signature: Data }
         guard data.count <= 1024 * 1024, let publicData = Data(base64Encoded: key), publicData.count == 32 else { throw WardError("Invalid translation key.") }
@@ -73,15 +79,22 @@ enum NewsTranslationAssets {
         }
         return parts.url!
     }
-    static func load(language: String, beacon: Beacon?, key: String?, item: ThreatArticle? = nil) async throws -> NewsTranslatedDocument {
+    static func load(language: String, beacon: Beacon?, key: String?, item: ThreatArticle? = nil, stories: [ThreatArticle] = []) async throws -> NewsTranslatedDocument {
         guard let beacon, let key, !key.isEmpty else { throw WardError("Translation unavailable for this source.") }
         let url = try requestURL(origin: Wire.origin(beacon.feed), language: language, item: item)
+        let cacheID = (url.absoluteString + "\0" + key) as NSString
+        if let saved = cache.object(forKey: cacheID), let document = try? decode(saved as Data, key: key, language: language),
+           item != nil || covers(document, stories: stories) { return document }
         let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
-        let (bytes, response) = try await session.bytes(for: URLRequest(url: url, timeoutInterval: 90))
+        var request = URLRequest(url: url, timeoutInterval: 90)
+        request.setValue("shixpeer-ward", forHTTPHeaderField: "User-Agent")
+        let (bytes, response) = try await session.bytes(for: request)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.mimeType == "application/json" else { throw WardError("Translation unavailable. Original text is shown.") }
         var data = Data()
         for try await byte in bytes { guard data.count < 1024 * 1024 else { throw WardError("Translation exceeds limit.") }; data.append(byte) }
-        return try decode(data, key: key, language: language)
+        let document = try decode(data, key: key, language: language)
+        cache.setObject(data as NSData, forKey: cacheID, cost: data.count)
+        return document
     }
 }

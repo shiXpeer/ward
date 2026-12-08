@@ -57,6 +57,13 @@ import zlib
         precondition(translated.language == "ru" && NewsLanguage.target("ru") == "ru" && NewsLanguage.target("original") == "original")
         do { _ = try NewsTranslationAssets.decode(translationEnvelope, key: translationKey.publicKey.rawRepresentation.base64EncodedString(), language: "de"); preconditionFailure("cross-language translation accepted") } catch {}
         do { _ = try NewsTranslationAssets.decode(translationEnvelope, key: Curve25519.Signing.PrivateKey().publicKey.rawRepresentation.base64EncodedString(), language: "ru"); preconditionFailure("untrusted translation key accepted") } catch {}
+        let translationStory = try JSONDecoder().decode(ThreatArticle.self, from: Data(#"{"source":"fixture","id":"story-1","headline":"Original","dek":"Preview"}"#.utf8))
+        let translatedStory = NewsTranslatedStory(source: "fixture", id: "story-1", fingerprint: NewsTranslatedStory.fingerprint(translationStory), headline: "Перевод", dek: "Кратко", summary: "", advice: "")
+        let coveredDocument = NewsTranslatedDocument(purpose: "ward.news-translation.v1", language: "ru", version: 1, stories: [translatedStory])
+        precondition(NewsTranslationAssets.covers(coveredDocument, stories: [translationStory]))
+        precondition(!NewsTranslationAssets.covers(translated, stories: [translationStory]))
+        var editedStory = translationStory; editedStory.headline = "Changed original"
+        precondition(!NewsTranslationAssets.covers(coveredDocument, stories: [editedStory]))
         let translationURL = try NewsTranslationAssets.requestURL(origin: URL(string: "https://ward.example.test")!, language: "ru")
         precondition(translationURL.host == "ward.example.test" && translationURL.path == "/v1/news-translations")
         print("PASS: signed translations bind language and backend origin; untrusted keys and wrong languages are rejected")
